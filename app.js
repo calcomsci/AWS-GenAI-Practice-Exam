@@ -982,9 +982,114 @@
     });
   }
 
+  // ---------- Update History (Synced with GitHub) ----------
+  function initUpdateHistory() {
+    const btn = $('updateHistoryBtn');
+    const dropdown = $('updateHistoryDropdown');
+    const wrap = $('updateHistoryWrap');
+    const dateEl = $('lastUpdatedDate');
+    const summaryEl = $('lastUpdatedSummary');
+    const historyListEl = $('updateHistoryList');
+
+    if (btn && dropdown) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = dropdown.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (dropdown.classList.contains('open') && wrap && !wrap.contains(e.target)) {
+          dropdown.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    if (!dateEl) return;
+
+    const formatDateTime = (d) => {
+      const datePart = d.toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      const timePart = d.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+      return `${datePart} (${timePart})`;
+    };
+
+    const formatCommitMessage = (rawMessage) => {
+      const lines = (rawMessage || '').split('\n').map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return 'Updated practice exam';
+      if (lines.length > 1) return `${lines[0]} — ${lines.slice(1).join(' ')}`;
+      return lines[0];
+    };
+
+    fetch('https://api.github.com/repos/calcomsci/AWS-GenAI-Practice-Exam/commits?per_page=10', {
+      headers: { Accept: 'application/vnd.github.v3+json' }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((commits) => {
+        if (!Array.isArray(commits) || !commits.length) return;
+        const latest = commits[0];
+        const latestDateStr = latest.commit?.committer?.date || latest.commit?.author?.date;
+        if (latestDateStr) {
+          const parsed = new Date(latestDateStr);
+          if (!isNaN(parsed.getTime())) {
+            dateEl.textContent = formatDateTime(parsed);
+          }
+        }
+        if (summaryEl) {
+          summaryEl.textContent = formatCommitMessage(latest.commit?.message);
+        }
+
+        if (historyListEl) {
+          historyListEl.innerHTML = '';
+          commits.slice(0, 10).forEach((c) => {
+            const cDateStr = c.commit?.committer?.date || c.commit?.author?.date;
+            const cDate = cDateStr ? new Date(cDateStr) : null;
+            const dateLabel = cDate && !isNaN(cDate.getTime()) ? formatDateTime(cDate) : 'Recent Commit';
+            const shortSha = (c.sha || '').slice(0, 7);
+            const url = c.html_url || `https://github.com/calcomsci/AWS-GenAI-Practice-Exam/commit/${shortSha}`;
+
+            const li = document.createElement('li');
+            li.className = 'update-history-item';
+
+            const meta = document.createElement('div');
+            meta.className = 'update-history-meta';
+
+            const dSpan = document.createElement('span');
+            dSpan.className = 'update-history-date';
+            dSpan.textContent = dateLabel;
+            meta.appendChild(dSpan);
+
+            const a = document.createElement('a');
+            a.className = 'update-history-sha';
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = shortSha;
+            meta.appendChild(a);
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'update-history-msg';
+            msgDiv.textContent = formatCommitMessage(c.commit?.message);
+
+            li.appendChild(meta);
+            li.appendChild(msgDiv);
+            historyListEl.appendChild(li);
+          });
+        }
+      })
+      .catch(() => {});
+  }
+
   // ---------- Boot ----------
   async function init() {
     initTheme();
+    initUpdateHistory();
     bindEvents();
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -12,25 +12,59 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Top Site Header -->
+  <!-- Top Site Header (Unified with Master Study Guide) -->
   <header class="site-header">
-    <div class="header-inner">
-      <div class="brand-cluster" id="btn-home-logo" role="button" tabindex="0" title="Return to Exam Home">
-        <img src="aws-genai-pro-badge.png" alt="AWS Certified Generative AI Developer Professional Badge" class="brand-badge" />
-        <div class="brand-text">
-          <div class="brand-title">AIP-C01 Practice Exam Simulator</div>
-          <div class="brand-sub">AWS Certified Generative AI Developer — Professional (75 Questions)</div>
+    <div class="header-shell">
+      <div class="header-top-actions">
+        <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer" class="header-nav-link" title="Open the AWS AIP-C01 Master Study Guide">
+          Study Guide ↗
+        </a>
+        <button type="button" id="theme-toggle" class="header-theme-btn" aria-label="Toggle Light and Dark Theme" title="Switch White/Black Reading Mode">
+          <img id="theme-logo" src="aws-logo-black-text.png" alt="AWS Logo" class="header-theme-logo" />
+          <span id="theme-label">Light</span>
+        </button>
+      </div>
+
+      <div class="header-logo-wrap">
+        <div id="btn-home-logo" class="header-home-trigger" role="button" tabindex="0" title="Return to Exam Home">
+          <img src="aws-genai-pro-badge.png" alt="AWS Certified Generative AI Developer — Professional (AIP-C01) Badge" class="header-logo" />
         </div>
       </div>
 
-      <div class="header-actions">
-        <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
-          Study Guide ↗
-        </a>
-        <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light and Dark Theme" title="Switch White/Black Reading Mode">
-          <img id="theme-logo" src="aws-logo-black-text.png" alt="AWS Logo" class="theme-logo-img" />
-          <span id="theme-label">Theme</span>
-        </button>
+      <div class="header-inner">
+        <div>
+          <h1 class="site-h1">AWS Certified Generative AI Developer — Professional (AIP-C01)</h1>
+          <div class="subtitle">75-Question Practice Exam Simulator • Timed Exam &amp; Study Modes • Find the Right Decisive Answers and Eliminate Distractors • <a href="https://github.com/calcomsci/AWS-GenAI-Practice-Exam" target="_blank" rel="noopener noreferrer">Return to Hector Perio's Github</a></div>
+        </div>
+      </div>
+
+      <div class="last-updated-bar">
+        <span class="last-updated-badge">Last Updated</span>
+        <span class="last-updated-text" id="lastUpdatedText"><strong id="lastUpdatedDate">December 8, 2026</strong> • <span id="lastUpdatedSummary">Unified top banner, GitHub return link, and Update History log with Master Study Guide</span></span>
+        <div class="update-history-wrap" id="updateHistoryWrap">
+          <button type="button" class="update-history-btn" id="updateHistoryBtn" aria-expanded="false" title="View the 10 most recent updates to this practice exam">
+            Update History ▾
+          </button>
+          <div class="update-history-dropdown" id="updateHistoryDropdown" role="region" aria-label="10 Most Recent Exam Updates">
+            <div class="update-history-header">
+              <span>10 Most Recent Updates (Version Control Log)</span>
+              <span class="update-history-sync-note">Synced with GitHub</span>
+            </div>
+            <ol class="update-history-list" id="updateHistoryList">
+              <li class="update-history-item">
+                <div class="update-history-meta"><span class="update-history-date">December 8, 2026</span><span class="update-history-sha">5c76076</span></div>
+                <div class="update-history-msg">Fix Study Session button text spacing.</div>
+              </li>
+              <li class="update-history-item">
+                <div class="update-history-meta"><span class="update-history-date">December 8, 2026</span><span class="update-history-sha">02e10e8</span></div>
+                <div class="update-history-msg">Initial release: 75-question AWS AIP-C01 Practice Exam Simulator (Timed &amp; Study Modes).</div>
+              </li>
+            </ol>
+            <div class="update-history-footer">
+              <a href="https://github.com/calcomsci/AWS-GenAI-Practice-Exam/commits/main" target="_blank" rel="noopener noreferrer">View Full Commit History on GitHub ↗</a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </header>
