@@ -211,6 +211,14 @@ a:hover { text-decoration: underline; }
   margin-top: 0.15rem;
   text-align: center;
 }
+.subtitle a {
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.subtitle a:hover {
+  text-decoration: none;
+  color: var(--accent-bright);
+}
 
 .last-updated-bar {
   max-width: 1400px;
