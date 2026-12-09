@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#007185" />
+  <title>AWS Certified Generative AI Developer (AIP-C01) — 75-Question Practice Exam</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Site Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-cluster" id="btn-home-logo" role="button" tabindex="0" title="Return to Exam Home">
+        <img src="aws-genai-pro-badge.png" alt="AWS Certified Generative AI Developer Professional Badge" class="brand-badge" />
+        <div class="brand-text">
+          <div class="brand-title">AIP-C01 Practice Exam Simulator</div>
+          <div class="brand-sub">AWS Certified Generative AI Developer — Professional (75 Questions)</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+          Study Guide ↗
+        </a>
+        <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light and Dark Theme" title="Switch White/Black Reading Mode">
+          <img id="theme-logo" src="aws-logo-black-text.png" alt="AWS Logo" class="theme-logo-img" />
+          <span id="theme-label">Theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- Loading State -->
+    <section id="view-loading" class="view active">
+      <div class="panel loading-panel">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading 75 AIP-C01 exam questions…</p>
+      </div>
+    </section>
+
+    <!-- Error State -->
+    <section id="view-error" class="view">
+      <div class="panel error-panel">
+        <h2>Unable to load question bank</h2>
+        <p id="error-message">Please open this page through a local web server or GitHub Pages.</p>
+      </div>
+    </section>
+
+    <!-- HOME / SETUP VIEW -->
+    <section id="view-home" class="view">
+      <!-- Resume Banner -->
+      <div id="resume-banner" class="resume-banner hidden">
+        <div class="resume-info">
+          <strong>Session in progress:</strong>
+          <span id="resume-summary">Timed Exam — Question 1 of 75</span>
+        </div>
+        <div class="resume-actions">
+          <button type="button" id="btn-resume" class="btn btn-primary btn-sm">Resume Session</button>
+          <button type="button" id="btn-discard-saved" class="btn btn-ghost btn-sm">Discard</button>
+        </div>
+      </div>
+
+      <!-- Hero -->
+      <div class="hero-card">
+        <div class="hero-kicker">Official 5-Domain Blueprint Simulation • Cross-Device Web &amp; Mobile App</div>
+        <h1>Prepare for AWS AIP-C01 on Any Device</h1>
+        <p class="hero-desc">
+          75 original, Professional-level scenario questions weighted to the official AWS Certified Generative AI Developer – Professional blueprint. Includes single-select, multi-select (Pick TWO / Pick THREE), and sequential ordering questions—plus built-in distractor strikethrough for the <strong>Cut the Crap</strong> elimination method.
+        </p>
+        <div class="hero-stats" id="hero-stats">
+          <div class="stat-pill"><strong id="stat-total">75</strong> Questions</div>
+          <div class="stat-pill"><strong>180</strong> Minutes (Exam Mode)</div>
+          <div class="stat-pill"><strong>750 / 1000</strong> Passing Score</div>
+          <div class="stat-pill"><strong>5</strong> Exam Domains</div>
+        </div>
+      </div>
+
+      <!-- Mode Selection Grid -->
+      <div class="mode-grid">
+        <!-- Timed Exam Mode Card -->
+        <article class="mode-card mode-exam">
+          <div class="mode-badge badge-amber">Full Exam Simulation</div>
+          <h2>Timed Exam Mode</h2>
+          <p class="mode-desc">
+            Closely emulates the real proctored AIP-C01 exam: all 75 questions, 180-minute countdown timer, flag-for-review, and scaled 100–1000 scoring revealed only after you submit.
+          </p>
+          <ul class="mode-features">
+            <li>75 questions across all 5 domains (exact blueprint split)</li>
+            <li>180-minute countdown timer with pause/resume</li>
+            <li>Distractor strikethrough &amp; question navigator grid</li>
+            <li>Full 5-domain scorecard &amp; option-by-option review after submit</li>
+          </ul>
+          <div class="mode-controls">
+            <label class="checkbox-row">
+              <input type="checkbox" id="exam-shuffle" checked />
+              <span>Shuffle question order</span>
+            </label>
+          </div>
+          <button type="button" id="btn-start-exam" class="btn btn-primary btn-block btn-lg">
+            Start 75-Question Timed Exam
+          </button>
+        </article>
+
+        <!-- Study Mode Card -->
+        <article class="mode-card mode-study">
+          <div class="mode-badge badge-teal">Interactive Dissection</div>
+          <h2>Study &amp; Drill Mode</h2>
+          <p class="mode-desc">
+            Practice at your own pace with instant answer verification, full ✅/❌ option-by-option dissections, and direct references back to your Master Study Guide.
+          </p>
+
+          <div class="study-filters">
+            <div class="form-group">
+              <label for="study-domain">Filter by Domain</label>
+              <select id="study-domain">
+                <option value="all">All 5 Domains (75 Questions)</option>
+                <option value="1">Domain 1: FM Integration, Data &amp; Compliance (23)</option>
+                <option value="2">Domain 2: Implementation &amp; Integration (20)</option>
+                <option value="3">Domain 3: AI Safety, Security &amp; Governance (15)</option>
+                <option value="4">Domain 4: Operational Efficiency &amp; Optimization (9)</option>
+                <option value="5">Domain 5: Testing, Validation &amp; Troubleshooting (8)</option>
+              </select>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="study-type">Question Format</label>
+                <select id="study-type">
+                  <option value="all">All Formats</option>
+                  <option value="single">Single Select</option>
+                  <option value="multi">Multi-Select (Pick 2/3)</option>
+                  <option value="ordering">Sequential Ordering</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="study-count">Question Count</label>
+                <select id="study-count">
+                  <option value="10">10 Questions</option>
+                  <option value="20" selected>20 Questions</option>
+                  <option value="35">35 Questions</option>
+                  <option value="all">All Matching</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="study-shuffle" checked />
+              <span>Shuffle questions</span>
+            </label>
+          </div>
+
+          <button type="button" id="btn-start-study" class="btn btn-accent btn-block btn-lg">
+            Start Study Session (<span id="study-match-count">20</span> Questions)
+          </button>
+        </article>
+      </div>
+
+      <!-- Blueprint Table -->
+      <section class="panel blueprint-panel">
+        <div class="panel-header">
+          <h3>AIP-C01 Official Blueprint Coverage</h3>
+          <span class="muted-note">Passing score: 750 / 1000 (~75% scored items)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="blueprint-table">
+            <thead>
+              <tr>
+                <th>Exam Domain</th>
+                <th class="num">Official Weight</th>
+                <th class="num">Bank Questions</th>
+                <th class="num">Bank Share</th>
+              </tr>
+            </thead>
+            <tbody id="blueprint-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Attempt History -->
+      <section id="history-panel" class="panel history-panel hidden">
+        <div class="panel-header">
+          <h3>Recent Attempts (Saved Locally on This Device)</h3>
+          <button type="button" id="btn-clear-history" class="btn btn-ghost btn-xs">Clear History</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+    </section>
+
+    <!-- ACTIVE EXAM / STUDY VIEW -->
+    <section id="view-exam" class="view">
+      <!-- Sticky Exam Status Bar -->
+      <div class="exam-topbar">
+        <div class="exam-topbar-left">
+          <span id="active-mode-badge" class="mode-pill">Timed Exam</span>
+          <span id="question-counter" class="q-counter">Question 1 of 75</span>
+        </div>
+
+        <div class="exam-topbar-center">
+          <div class="progress-track" aria-label="Exam completion progress">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <span id="answered-counter" class="answered-counter">0 / 75 answered</span>
+        </div>
+
+        <div class="exam-topbar-right">
+          <div class="timer-box" id="timer-box" title="Click to pause or resume timer">
+            <span id="timer-display">180:00</span>
+            <button type="button" id="btn-pause-timer" class="icon-btn" aria-label="Pause or resume timer">⏸</button>
+          </div>
+          <button type="button" id="btn-mobile-nav" class="btn btn-outline btn-sm mobile-only">
+            Grid
+          </button>
+          <button type="button" id="btn-finish-exam" class="btn btn-primary btn-sm">
+            Submit
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-Column Exam Layout -->
+      <div class="exam-layout">
+        <!-- Main Question Column -->
+        <div class="exam-main">
+          <article class="question-card" id="question-card">
+            <div class="question-meta">
+              <div class="meta-tags">
+                <span id="q-id-pill" class="q-id-pill">Q01</span>
+                <span id="q-domain-pill" class="domain-pill">Domain 1</span>
+                <span id="q-type-pill" class="type-pill">Single Select</span>
+              </div>
+              <button type="button" id="btn-flag" class="flag-btn" aria-pressed="false">
+                <span class="flag-icon">⚑</span> <span id="flag-label">Flag</span>
+              </button>
+            </div>
+
+            <div id="q-topic" class="q-topic"></div>
+            <div id="q-stem" class="q-stem"></div>
+
+            <div class="options-hint-bar">
+              <span id="q-instruction" class="q-instruction">Select one answer.</span>
+              <span class="strikethrough-tip">Tip: Click <strong>✕</strong> on any option to cross out a distractor.</span>
+            </div>
+
+            <!-- Options Container (Single / Multi / Ordering) -->
+            <div id="options-container" class="options-container"></div>
+
+            <!-- Study Mode Check Answer Bar -->
+            <div id="study-action-bar" class="study-action-bar hidden">
+              <button type="button" id="btn-check-answer" class="btn btn-accent">
+                Check Answer &amp; Reveal Dissection
+              </button>
+              <span id="study-check-hint" class="muted-note"></span>
+            </div>
+
+            <!-- Inline Dissection (Study Mode after check) -->
+            <div id="inline-dissection" class="dissection-box hidden"></div>
+          </article>
+
+          <!-- Bottom Navigation Bar -->
+          <div class="exam-footer-nav">
+            <button type="button" id="btn-prev" class="btn btn-outline">← Previous</button>
+            <div class="footer-center-actions">
+              <button type="button" id="btn-exit-home" class="btn btn-ghost btn-sm">Save &amp; Exit</button>
+            </div>
+            <button type="button" id="btn-next" class="btn btn-primary">Next →</button>
+          </div>
+        </div>
+
+        <!-- Question Navigator Sidebar / Drawer -->
+        <aside id="navigator-drawer" class="navigator-panel" aria-label="Question Navigator">
+          <div class="nav-header">
+            <h3>Question Navigator</h3>
+            <button type="button" id="btn-close-nav" class="icon-btn mobile-only" aria-label="Close navigator">✕</button>
+          </div>
+
+          <div class="nav-filters">
+            <button type="button" class="nav-filter-btn active" data-filter="all">All</button>
+            <button type="button" class="nav-filter-btn" data-filter="unanswered">Unanswered</button>
+            <button type="button" class="nav-filter-btn" data-filter="flagged">Flagged</button>
+          </div>
+
+          <div id="nav-grid" class="nav-grid"></div>
+
+          <div class="nav-legend">
+            <span><i class="dot dot-current"></i> Current</span>
+            <span><i class="dot dot-answered"></i> Answered</span>
+            <span><i class="dot dot-flagged"></i> Flagged</span>
+            <span><i class="dot dot-empty"></i> Unanswered</span>
+          </div>
+
+          <div class="kbd-hints">
+            Shortcuts: <kbd>←</kbd>/<kbd>→</kbd> navigate • <kbd>F</kbd> flag
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- RESULTS & REVIEW VIEW -->
+    <section id="view-results" class="view">
+      <!-- Score Summary Card -->
+      <div class="results-hero" id="results-hero">
+        <div class="results-verdict-row">
+          <span id="res-verdict-pill" class="verdict-pill">PASS</span>
+          <span id="res-mode-label" class="muted-note">Timed Exam Mode</span>
+        </div>
+        <div class="results-score-grid">
+          <div class="score-block primary-score">
+            <div class="score-label">AWS Scaled Score</div>
+            <div class="score-value" id="res-scaled">820</div>
+            <div class="score-sub">Passing threshold: 750 / 1000</div>
+          </div>
+          <div class="score-block">
+            <div class="score-label">Raw Accuracy</div>
+            <div class="score-value" id="res-raw">60 / 75</div>
+            <div class="score-sub" id="res-percent">80.0% correct</div>
+          </div>
+          <div class="score-block">
+            <div class="score-label">Time Used</div>
+            <div class="score-value" id="res-time">112:34</div>
+            <div class="score-sub" id="res-flagged-count">0 flagged</div>
+          </div>
+        </div>
+        <p class="exam-math-note">
+          <strong>Exam Passing Context:</strong> On the real 75-question AIP-C01 exam, 10 questions are unscored research items. Aiming for at least <strong>~79%–80% raw accuracy (59–60 / 75)</strong> gives a reliable cushion above the 750/1000 passing bar.
+        </p>
+
+        <div class="results-actions">
+          <button type="button" id="btn-retry-missed" class="btn btn-primary">Retry Missed Questions</button>
+          <button type="button" id="btn-retry-flagged" class="btn btn-outline">Retry Flagged Questions</button>
+          <button type="button" id="btn-back-home" class="btn btn-accent">Back to Home</button>
+        </div>
+      </div>
+
+      <!-- 5-Domain Breakdown -->
+      <section class="panel domain-results-panel">
+        <h3>Performance by AIP-C01 Domain</h3>
+        <div id="domain-bars" class="domain-bars"></div>
+      </section>
+
+      <!-- Full Review Section -->
+      <section class="panel review-panel">
+        <div class="review-header">
+          <h3>Question-by-Question Dissection Review</h3>
+          <div class="review-controls">
+            <div class="review-tabs" id="review-tabs">
+              <button type="button" class="tab-btn active" data-rfilter="all">All</button>
+              <button type="button" class="tab-btn" data-rfilter="incorrect">Incorrect</button>
+              <button type="button" class="tab-btn" data-rfilter="correct">Correct</button>
+              <button type="button" class="tab-btn" data-rfilter="flagged">Flagged</button>
+            </div>
+            <select id="review-domain-filter" aria-label="Filter review by domain">
+              <option value="all">All Domains</option>
+              <option value="1">Domain 1</option>
+              <option value="2">Domain 2</option>
+              <option value="3">Domain 3</option>
+              <option value="4">Domain 4</option>
+              <option value="5">Domain 5</option>
+            </select>
+          </div>
+        </div>
+        <div id="review-list" class="review-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Submit Confirmation Modal -->
+  <div id="modal-submit" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-submit-title">
+    <div class="modal-card">
+      <h3 id="modal-submit-title">Submit &amp; Score Session?</h3>
+      <div id="modal-submit-summary" class="modal-summary"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-submit" class="btn btn-outline">Continue Reviewing</button>
+        <button type="button" id="btn-confirm-submit" class="btn btn-primary">Submit &amp; View Score</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay Modal -->
+  <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pause-title">
+    <div class="modal-card">
+      <h3 id="modal-pause-title">Exam Paused</h3>
+      <p class="muted-note">Your timer is paused and your progress is saved automatically in your browser.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-resume-timer" class="btn btn-primary btn-block">Resume Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Backdrop for Navigator Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Companion Practice Exam to the <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer">AWS AIP-C01 Master Study Guide</a></span>
+      <span>75 Original Practice Questions • Not affiliated with Amazon Web Services</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "AWS AIP-C01 Practice Exam Simulator",
+  "short_name": "AIP-C01 Exam",
+  "description": "75-question AWS Certified Generative AI Developer - Professional (AIP-C01) practice exam simulator with Timed Exam Mode and Study Mode.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eaeded",
+  "theme_color": "#007185",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ]
+}
