@@ -848,6 +848,7 @@ body[data-theme="dark"] .btn-accent { color: #05070b; }
   color: var(--heading);
   margin-bottom: 1.05rem;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .options-hint-bar {
@@ -877,6 +878,7 @@ body[data-theme="dark"] .btn-accent { color: #05070b; }
 
 .option-btn {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: 0.8rem;
@@ -891,6 +893,10 @@ body[data-theme="dark"] .btn-accent { color: #05070b; }
   line-height: 1.5;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
+}
+.option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .option-btn:hover:not(:disabled) { border-color: var(--accent); }
 .option-btn.selected {
@@ -1043,6 +1049,7 @@ body[data-theme="dark"] .option-btn.selected .option-letter { color: #05070b; }
   line-height: 1.5;
   border-left: 4px solid var(--border);
   background: var(--panel);
+  overflow-wrap: anywhere;
 }
 .dissection-item.correct { border-left-color: var(--green); background: var(--green-bg); }
 .dissection-item.eliminate { border-left-color: var(--red); }
@@ -1370,12 +1377,13 @@ body[data-theme="dark"] .tab-btn.active { color: #05070b; }
 
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
-  .mode-grid { grid-template-columns: 1fr; }
+  .mode-grid { grid-template-columns: minmax(0, 1fr); }
   .exam-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.9rem;
   }
-  .results-score-grid { grid-template-columns: 1fr; }
+  .exam-main, .navigator-panel, .question-card { min-width: 0; }
+  .results-score-grid { grid-template-columns: minmax(0, 1fr); }
 
   /* Always show Question Navigator inline right below the timer bar on mobile/tablet */
   .navigator-panel {
