@@ -244,7 +244,12 @@
           </div>
 
           <div class="exam-topbar-right">
-            <div class="timer-box" id="timer-box" title="Click to pause or resume timer">
+            <div class="timer-box q-timer-box" id="q-timer-box" title="Per-question pace timer (target: under 2:00 per question — flashes yellow at 1:00, red at 2:00+)">
+              <span class="timer-tag">Q</span>
+              <span id="q-timer-display">00:00</span>
+            </div>
+            <div class="timer-box" id="timer-box" title="Total session time (click ⏸ to pause or resume)">
+              <span class="timer-tag">Total</span>
               <span id="timer-display">180:00</span>
               <button type="button" id="btn-pause-timer" class="icon-btn" aria-label="Pause or resume timer">⏸</button>
             </div>

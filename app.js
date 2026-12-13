@@ -278,6 +278,8 @@
       checked: {},
       remainingSec: mode === 'exam' ? 180 * 60 : 0,
       elapsedSec: 0,
+      questionElapsedSec: 0,
+      questionTimerStopped: false,
       startedAt: Date.now(),
       paused: false
     };
@@ -291,6 +293,11 @@
 
   function openActiveSession() {
     const s = state.session;
+    if (typeof s.questionElapsedSec !== 'number') s.questionElapsedSec = 0;
+    if (typeof s.questionTimerStopped !== 'boolean') {
+      const curId = s.questionIds[s.currentIndex];
+      s.questionTimerStopped = s.mode === 'study' && !!s.checked[curId];
+    }
     const badge = $('active-mode-badge');
     badge.textContent = s.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
     badge.classList.toggle('study', s.mode === 'study');
@@ -302,12 +309,33 @@
   }
 
   // ---------- Timer ----------
+  function resetQuestionTimer(stop = false) {
+    if (!state.session) return;
+    state.session.questionElapsedSec = 0;
+    state.session.questionTimerStopped = stop;
+    updateTimerDisplay();
+  }
+
+  function navigateToQuestion(nextIndex) {
+    const s = state.session;
+    s.currentIndex = nextIndex;
+    const nextId = s.questionIds[nextIndex];
+    const alreadyChecked = s.mode === 'study' && !!s.checked[nextId];
+    resetQuestionTimer(alreadyChecked);
+    saveSession();
+    renderCurrentQuestion();
+    renderNavigator();
+  }
+
   function startTimer() {
     stopTimer();
     updateTimerDisplay();
     state.timerId = setInterval(() => {
       if (!state.session || state.session.paused) return;
       state.session.elapsedSec += 1;
+      if (!state.session.questionTimerStopped) {
+        state.session.questionElapsedSec = (state.session.questionElapsedSec || 0) + 1;
+      }
       if (state.session.mode === 'exam') {
         state.session.remainingSec -= 1;
         if (state.session.remainingSec <= 0) {
@@ -338,6 +366,15 @@
     } else {
       $('timer-display').textContent = formatTime(state.session.elapsedSec);
       box.classList.remove('warning');
+    }
+
+    const qSec = state.session.questionElapsedSec || 0;
+    const qBox = $('q-timer-box');
+    const qDisp = $('q-timer-display');
+    if (qDisp) qDisp.textContent = formatTime(qSec);
+    if (qBox) {
+      qBox.classList.toggle('pace-warn', qSec >= 60 && qSec < 120);
+      qBox.classList.toggle('pace-danger', qSec >= 120);
     }
   }
 
@@ -517,7 +554,11 @@
           }
         }
         nextArr[slotIdx] = val;
+        const wasAnswered = isAnswered(q, state.session.answers[q.id]);
         state.session.answers[q.id] = nextArr;
+        if (!wasAnswered && isAnswered(q, nextArr)) {
+          resetQuestionTimer(false);
+        }
         saveSession();
         renderCurrentQuestion();
         renderNavigator();
@@ -536,6 +577,7 @@
     const s = state.session;
     if (s.mode === 'study' && s.checked[q.id]) return;
 
+    const wasAnswered = isAnswered(q, s.answers[q.id]);
     const current = (s.answers[q.id] || []).slice();
     if (q.type === 'single') {
       s.answers[q.id] = [optId];
@@ -556,6 +598,10 @@
     // Un-strike if selected
     if (s.struck[q.id]) {
       s.struck[q.id] = s.struck[q.id].filter((id) => id !== optId);
+    }
+
+    if (!wasAnswered && isAnswered(q, s.answers[q.id])) {
+      resetQuestionTimer(false);
     }
 
     saveSession();
@@ -644,10 +690,7 @@
       if (idx === s.currentIndex) btn.classList.add('current');
 
       btn.addEventListener('click', () => {
-        s.currentIndex = idx;
-        saveSession();
-        renderCurrentQuestion();
-        renderNavigator();
+        navigateToQuestion(idx);
       });
 
       grid.appendChild(btn);
@@ -882,6 +925,7 @@
     $('btn-check-answer').addEventListener('click', () => {
       const qId = state.session.questionIds[state.session.currentIndex];
       state.session.checked[qId] = true;
+      resetQuestionTimer(true);
       saveSession();
       renderCurrentQuestion();
       renderNavigator();
@@ -889,19 +933,13 @@
 
     $('btn-prev').addEventListener('click', () => {
       if (state.session.currentIndex > 0) {
-        state.session.currentIndex -= 1;
-        saveSession();
-        renderCurrentQuestion();
-        renderNavigator();
+        navigateToQuestion(state.session.currentIndex - 1);
       }
     });
 
     $('btn-next').addEventListener('click', () => {
       if (state.session.currentIndex < state.session.questionIds.length - 1) {
-        state.session.currentIndex += 1;
-        saveSession();
-        renderCurrentQuestion();
-        renderNavigator();
+        navigateToQuestion(state.session.currentIndex + 1);
       } else {
         openSubmitModal();
       }
