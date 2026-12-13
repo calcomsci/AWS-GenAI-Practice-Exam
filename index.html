@@ -247,9 +247,6 @@
             <span id="timer-display">180:00</span>
             <button type="button" id="btn-pause-timer" class="icon-btn" aria-label="Pause or resume timer">⏸</button>
           </div>
-          <button type="button" id="btn-mobile-nav" class="btn btn-outline btn-sm mobile-only">
-            Grid
-          </button>
           <button type="button" id="btn-finish-exam" class="btn btn-primary btn-sm">
             Submit
           </button>
@@ -305,11 +302,10 @@
           </div>
         </div>
 
-        <!-- Question Navigator Sidebar / Drawer -->
+        <!-- Question Navigator (Right Sidebar on Desktop, Always Visible Below Timer on Mobile) -->
         <aside id="navigator-drawer" class="navigator-panel" aria-label="Question Navigator">
           <div class="nav-header">
             <h3>Question Navigator</h3>
-            <button type="button" id="btn-close-nav" class="icon-btn mobile-only" aria-label="Close navigator">✕</button>
           </div>
 
           <div class="nav-filters">
@@ -424,9 +420,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Mobile Backdrop for Navigator Drawer -->
-  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
 
   <footer class="site-footer">
     <div class="footer-inner">

@@ -648,7 +648,6 @@
         saveSession();
         renderCurrentQuestion();
         renderNavigator();
-        closeMobileDrawer();
       });
 
       grid.appendChild(btn);
@@ -656,17 +655,18 @@
 
     if (!grid.children.length) {
       grid.innerHTML = `<div class="muted-note" style="grid-column:1/-1;text-align:center;padding:0.75rem 0;">No ${state.navFilter} questions.</div>`;
+    } else {
+      const activeCell = grid.querySelector('.nav-cell.current');
+      if (activeCell) {
+        const cellTop = activeCell.offsetTop;
+        const cellBottom = cellTop + activeCell.offsetHeight;
+        if (cellTop < grid.scrollTop) {
+          grid.scrollTop = Math.max(0, cellTop - 4);
+        } else if (cellBottom > grid.scrollTop + grid.clientHeight) {
+          grid.scrollTop = cellBottom - grid.clientHeight + 4;
+        }
+      }
     }
-  }
-
-  function openMobileDrawer() {
-    $('navigator-drawer').classList.add('open');
-    $('drawer-backdrop').classList.remove('hidden');
-  }
-
-  function closeMobileDrawer() {
-    $('navigator-drawer').classList.remove('open');
-    $('drawer-backdrop').classList.add('hidden');
   }
 
   // ---------- Submit & Results ----------
@@ -689,7 +689,6 @@
     stopTimer();
     $('modal-submit').classList.add('hidden');
     $('modal-pause').classList.add('hidden');
-    closeMobileDrawer();
 
     const s = state.session;
     const items = s.questionIds.map((id, idx) => {
@@ -929,10 +928,6 @@
       state.session.paused = false;
       $('modal-pause').classList.add('hidden');
     });
-
-    $('btn-mobile-nav').addEventListener('click', openMobileDrawer);
-    $('btn-close-nav').addEventListener('click', closeMobileDrawer);
-    $('drawer-backdrop').addEventListener('click', closeMobileDrawer);
 
     document.querySelectorAll('.nav-filter-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
