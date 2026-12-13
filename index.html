@@ -187,6 +187,11 @@
               <input type="checkbox" id="study-shuffle" checked />
               <span>Shuffle questions</span>
             </label>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="study-hints" checked />
+              <span>Underline key constraint &amp; trigger hints in questions</span>
+            </label>
           </div>
 
           <button type="button" id="btn-start-study" class="btn btn-accent btn-block btn-lg">
@@ -298,9 +303,14 @@
                 <span id="q-domain-pill" class="domain-pill">Domain 1</span>
                 <span id="q-type-pill" class="type-pill">Single Select</span>
               </div>
-              <button type="button" id="btn-flag" class="flag-btn" aria-pressed="false">
-                <span class="flag-icon">⚑</span> <span id="flag-label">Flag</span>
-              </button>
+              <div class="question-meta-actions">
+                <button type="button" id="btn-toggle-hints" class="hint-toggle-btn hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
+                  <span id="hint-toggle-label">Keyword Hints: ON</span>
+                </button>
+                <button type="button" id="btn-flag" class="flag-btn" aria-pressed="false">
+                  <span class="flag-icon">⚑</span> <span id="flag-label">Flag</span>
+                </button>
+              </div>
             </div>
 
             <div id="q-topic" class="q-topic"></div>

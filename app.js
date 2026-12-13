@@ -56,6 +56,43 @@
       .replace(/'/g, '&#39;');
   }
 
+  function renderHighlightedStem(stem, keywords) {
+    if (!Array.isArray(keywords) || !keywords.length) return escapeHtml(stem);
+    const lowerStem = stem.toLowerCase();
+    const sorted = keywords.slice().sort((a, b) => b.length - a.length);
+    const ranges = [];
+
+    sorted.forEach((kw) => {
+      if (!kw) return;
+      const needle = kw.toLowerCase();
+      let startIdx = 0;
+      while (startIdx < lowerStem.length) {
+        const found = lowerStem.indexOf(needle, startIdx);
+        if (found === -1) break;
+        const end = found + needle.length;
+        const overlaps = ranges.some((r) => !(end <= r.start || found >= r.end));
+        if (!overlaps) {
+          ranges.push({ start: found, end });
+          break;
+        }
+        startIdx = found + 1;
+      }
+    });
+
+    if (!ranges.length) return escapeHtml(stem);
+    ranges.sort((a, b) => a.start - b.start);
+
+    let out = '';
+    let cursor = 0;
+    ranges.forEach((r) => {
+      if (r.start > cursor) out += escapeHtml(stem.slice(cursor, r.start));
+      out += `<span class="kw-hint">${escapeHtml(stem.slice(r.start, r.end))}</span>`;
+      cursor = r.end;
+    });
+    if (cursor < stem.length) out += escapeHtml(stem.slice(cursor));
+    return out;
+  }
+
   function isAnswered(q, userAns) {
     if (!userAns || !Array.isArray(userAns)) return false;
     if (q.type === 'ordering') {
@@ -266,7 +303,7 @@
   }
 
   // ---------- Start Session ----------
-  function startSession({ mode, questions, shuffle }) {
+  function startSession({ mode, questions, shuffle, showHints }) {
     const ordered = shuffle ? shuffleArray(questions) : questions.slice();
     state.session = {
       mode,
@@ -276,6 +313,7 @@
       struck: {},
       flagged: {},
       checked: {},
+      showHints: mode === 'study' ? (showHints !== false) : false,
       remainingSec: mode === 'exam' ? 180 * 60 : 0,
       elapsedSec: 0,
       questionElapsedSec: 0,
@@ -294,6 +332,7 @@
   function openActiveSession() {
     const s = state.session;
     if (typeof s.questionElapsedSec !== 'number') s.questionElapsedSec = 0;
+    if (typeof s.showHints !== 'boolean') s.showHints = s.mode === 'study';
     if (typeof s.questionTimerStopped !== 'boolean') {
       const curId = s.questionIds[s.currentIndex];
       s.questionTimerStopped = s.mode === 'study' && !!s.checked[curId];
@@ -393,7 +432,23 @@
     $('q-id-pill').textContent = q.id;
     $('q-domain-pill').textContent = q.domainName;
     $('q-topic').textContent = q.topic;
-    $('q-stem').textContent = q.stem;
+
+    const hintBtn = $('btn-toggle-hints');
+    const showHintsNow = s.mode === 'study' && !!s.showHints;
+    if (s.mode === 'study') {
+      hintBtn.classList.remove('hidden');
+      hintBtn.classList.toggle('active', showHintsNow);
+      hintBtn.setAttribute('aria-pressed', String(showHintsNow));
+      $('hint-toggle-label').textContent = showHintsNow ? 'Keyword Hints: ON' : 'Keyword Hints: OFF';
+    } else {
+      hintBtn.classList.add('hidden');
+    }
+
+    if (showHintsNow && Array.isArray(q.keywords) && q.keywords.length) {
+      $('q-stem').innerHTML = renderHighlightedStem(q.stem, q.keywords);
+    } else {
+      $('q-stem').textContent = q.stem;
+    }
 
     let typeText = 'Single Select';
     let instrText = 'Select ONE answer.';
@@ -893,7 +948,12 @@
       if (shuffle) pool = shuffleArray(pool);
       const cnt = $('study-count').value;
       if (cnt !== 'all') pool = pool.slice(0, Number(cnt));
-      startSession({ mode: 'study', questions: pool, shuffle: false });
+      startSession({
+        mode: 'study',
+        questions: pool,
+        shuffle: false,
+        showHints: $('study-hints').checked
+      });
     });
 
     $('btn-resume').addEventListener('click', () => {
@@ -912,6 +972,13 @@
     $('btn-clear-history').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEYS.HISTORY);
       renderHistory();
+    });
+
+    $('btn-toggle-hints').addEventListener('click', () => {
+      if (!state.session || state.session.mode !== 'study') return;
+      state.session.showHints = !state.session.showHints;
+      saveSession();
+      renderCurrentQuestion();
     });
 
     $('btn-flag').addEventListener('click', () => {

@@ -883,6 +883,36 @@ body[data-theme="dark"] .q-timer-box.pace-danger {
   border: 1px solid var(--amber-border);
 }
 
+.question-meta-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.hint-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--card-bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.35rem 0.7rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hint-toggle-btn:hover {
+  border-color: var(--accent);
+}
+.hint-toggle-btn.active {
+  background: var(--fact-bg);
+  color: var(--accent);
+  border-color: var(--fact-border);
+}
+
 .flag-btn {
   display: inline-flex;
   align-items: center;
@@ -915,6 +945,13 @@ body[data-theme="dark"] .q-timer-box.pace-danger {
   margin-bottom: 1.05rem;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+.kw-hint {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-bright);
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 3px;
+  font-weight: 600;
 }
 
 .options-hint-bar {

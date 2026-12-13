@@ -32,7 +32,14 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Golden Rule 1 (Managed-First / Binding Constraint) & Section 4 (Foundation Models & Amazon Bedrock)"
+    "guideRef": "Golden Rule 1 (Managed-First / Binding Constraint) & Section 4 (Foundation Models & Amazon Bedrock)",
+    "keywords": [
+      "typed adjuster notes, four accident photos, and a 30-second dashcam video clip",
+      "single Amazon Bedrock Converse API call",
+      "P95 latency under 3 seconds",
+      "minimize per-claim inference cost",
+      "without building custom frame-extraction pipelines"
+    ]
   },
   {
     "id": "Q02",
@@ -67,7 +74,12 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 4 (Foundation Models & Model Customization Boundaries) & Section 9 (Master Keyword Table)"
+    "guideRef": "Section 4 (Foundation Models & Model Customization Boundaries) & Section 9 (Master Keyword Table)",
+    "keywords": [
+      "45 GB of unlabeled",
+      "does not have labeled prompt-completion pairs",
+      "base model itself to internalize this specialized domain language"
+    ]
   },
   {
     "id": "Q03",
@@ -102,7 +114,14 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Golden Rule 1 (Managed-First) & Section 7 (Cost Optimization, Caching & Performance Signals)"
+    "guideRef": "Golden Rule 1 (Managed-First) & Section 7 (Cost Optimization, Caching & Performance Signals)",
+    "keywords": [
+      "P95 latency (4.8 seconds) and monthly token spend",
+      "20,000 historical production prompts",
+      "no human-written gold labels",
+      "smaller, faster model that preserves the frontier model's domain quality",
+      "minimal custom ML engineering"
+    ]
   },
   {
     "id": "Q04",
@@ -137,7 +156,13 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Golden Rule 2 (Match the Architectural Layer) & Section 3 (7-Step RAG Pipeline & Chunking Strategies)"
+    "guideRef": "Golden Rule 2 (Match the Architectural Layer) & Section 3 (7-Step RAG Pipeline & Chunking Strategies)",
+    "keywords": [
+      "fixed-size 300-token chunking",
+      "governing definitions and parent section exceptions sit outside",
+      "Increasing fixed chunks to 2,000 tokens drops retrieval precision",
+      "least custom code"
+    ]
   },
   {
     "id": "Q05",
@@ -172,7 +197,14 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Golden Rule 1 (Optimize for the Binding Constraint) & Section 3 (Vector Store Selection Trade-Offs)"
+    "guideRef": "Golden Rule 1 (Optimize for the Binding Constraint) & Section 3 (Vector Store Selection Trade-Offs)",
+    "keywords": [
+      "90 million",
+      "Queries are infrequent",
+      "tolerate sub-second retrieval latency",
+      "minimizing monthly vector storage and idle compute costs",
+      "zero cluster management"
+    ]
   },
   {
     "id": "Q06",
@@ -213,7 +245,14 @@
       "A",
       "D"
     ],
-    "guideRef": "Section 2 (Pairing Techniques — Split-Constraint Principle) & Section 3 (Metadata Filtering & Multi-Tenant RAG)"
+    "guideRef": "Section 2 (Pairing Techniques — Split-Constraint Principle) & Section 3 (Metadata Filtering & Multi-Tenant RAG)",
+    "keywords": [
+      "600 enterprise tenants",
+      "single Amazon Bedrock Knowledge Base",
+      "prohibit employees of one tenant from ever retrieving documents belonging to another tenant",
+      "scope searches by `country` and `effective_year`",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q07",
@@ -248,7 +287,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Golden Rule 2 (Match the Failure Domain — Ingestion Parsing) & Section 3 (Multimodal RAG Ingestion)"
+    "guideRef": "Golden Rule 2 (Match the Failure Domain — Ingestion Parsing) & Section 3 (Multimodal RAG Ingestion)",
+    "keywords": [
+      "dense multi-column torque tables, wiring schematics, and embedded performance charts",
+      "default text parser",
+      "table values are scrambled",
+      "minimal custom code"
+    ]
   },
   {
     "id": "Q08",
@@ -283,7 +328,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Golden Rule 1 (Tier 1 Managed Service) & Section 3 (Structured Data / Text-to-SQL RAG)"
+    "guideRef": "Golden Rule 1 (Tier 1 Managed Service) & Section 3 (Structured Data / Text-to-SQL RAG)",
+    "keywords": [
+      "natural-language analytical questions",
+      "400 million daily sales rows stored in Amazon Redshift",
+      "accurate aggregations",
+      "least custom orchestration code"
+    ]
   },
   {
     "id": "Q09",
@@ -324,7 +375,14 @@
       "B",
       "E"
     ],
-    "guideRef": "Section 2 (Multi-Select Complementary Pairs) & Section 3 (Data Preparation, Deduplication & PII Scrubbing)"
+    "guideRef": "Section 2 (Multi-Select Complementary Pairs) & Section 3 (Data Preparation, Deduplication & PII Scrubbing)",
+    "keywords": [
+      "6 TB",
+      "exact and near-duplicate records be removed",
+      "all patient PII/PHI be redacted",
+      "serverless AWS data preparation architecture",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q10",
@@ -359,7 +417,14 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Golden Rule 1 (Tier 1 Serverless First) & Section 8 (Bedrock Custom Model Import vs. SageMaker)"
+    "guideRef": "Golden Rule 1 (Tier 1 Serverless First) & Section 8 (Bedrock Custom Model Import vs. SageMaker)",
+    "keywords": [
+      "open-weight Llama 3.1 70B",
+      "Hugging Face SafeTensors weights to Amazon S3",
+      "idle for the remaining 21 hours",
+      "standard Amazon Bedrock API alongside Bedrock Guardrails",
+      "without managing GPU instances or paying for idle 24/7 GPU capacity"
+    ]
   },
   {
     "id": "Q11",
@@ -394,7 +459,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Golden Rule 3 (100% Requirement Coverage) & Section 8 (SageMaker AI Inference Deployment Modes)"
+    "guideRef": "Golden Rule 3 (100% Requirement Coverage) & Section 8 (SageMaker AI Inference Deployment Modes)",
+    "keywords": [
+      "200 MB video-and-document bundles",
+      "5 to 9 minutes on a GPU instance",
+      "do not wait synchronously",
+      "scale down to zero when the queue is empty"
+    ]
   },
   {
     "id": "Q12",
@@ -441,7 +512,13 @@
       "C",
       "F"
     ],
-    "guideRef": "Golden Rule 3 (100% Requirement Coverage) & Section 6 (Security, Governance & Auditability)"
+    "guideRef": "Golden Rule 3 (100% Requirement Coverage) & Section 6 (Security, Governance & Auditability)",
+    "keywords": [
+      "exact point-in-time dataset snapshots",
+      "centralized schema cataloging with fine-grained table/column access controls",
+      "immutable audit log of every identity that read, modified, or trained",
+      "Select THREE"
+    ]
   },
   {
     "id": "Q13",
@@ -476,7 +553,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Golden Rule 1 (Named-Feature Rule) & Section 3 (Near-Real-Time Knowledge Base Ingestion)"
+    "guideRef": "Golden Rule 1 (Named-Feature Rule) & Section 3 (Near-Real-Time Knowledge Base Ingestion)",
+    "keywords": [
+      "`StartIngestionJob` to sync the entire S3 data source",
+      "took 6 to 10 minutes",
+      "inserted, updated, or deleted in the vector index within seconds",
+      "without scanning the full S3 bucket"
+    ]
   },
   {
     "id": "Q14",
@@ -511,7 +594,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 3 (Embedding Consistency, Embedding Drift & Dimensionality Reduction) & Section 7 (Cost Optimization)"
+    "guideRef": "Section 3 (Embedding Consistency, Embedding Drift & Dimensionality Reduction) & Section 7 (Cost Optimization)",
+    "keywords": [
+      "1536-dimensional 32-bit floating-point embeddings",
+      "Vector memory and OCU costs are 2.8x above budget",
+      "lower-dimensional normalized embeddings",
+      "cuts vector index memory footprint by more than half"
+    ]
   },
   {
     "id": "Q15",
@@ -546,7 +635,13 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Golden Rule 2 (Match the Failure Domain — Retrieval Layer) & Section 3 (Multilingual RAG)"
+    "guideRef": "Golden Rule 2 (Match the Failure Domain — Retrieval Layer) & Section 3 (Multilingual RAG)",
+    "keywords": [
+      "authoritative service manuals in English and German",
+      "query an Amazon Bedrock Knowledge Base in their native languages",
+      "English-centric embedding model produces low retrieval recall",
+      "lowest storage overhead and operational complexity"
+    ]
   },
   {
     "id": "Q16",
@@ -581,7 +676,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Golden Rule 1 (Named-Feature Rule) & Section 3 (GraphRAG with Amazon Neptune Analytics)"
+    "guideRef": "Golden Rule 1 (Named-Feature Rule) & Section 3 (GraphRAG with Amazon Neptune Analytics)",
+    "keywords": [
+      "multi-hop questions",
+      "linked facts sit across four separate documents",
+      "extracts entities and traverses multi-hop relationships",
+      "minimal custom graph code"
+    ]
   },
   {
     "id": "Q17",
@@ -616,7 +717,14 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Golden Rule 1 (Tier 1 Managed-Service Override) & Section 8 (Amazon Q Business vs. Bedrock Knowledge Bases)"
+    "guideRef": "Golden Rule 1 (Tier 1 Managed-Service Override) & Section 8 (Amazon Q Business vs. Bedrock Knowledge Bases)",
+    "keywords": [
+      "within 10 business days",
+      "SharePoint, Atlassian Confluence, Slack, and Salesforce",
+      "enforce existing per-user document ACLs",
+      "no engineering bandwidth to build custom connectors",
+      "LEAST operational overhead"
+    ]
   },
   {
     "id": "Q18",
@@ -657,7 +765,14 @@
       "C",
       "E"
     ],
-    "guideRef": "Section 2 (Pairing Techniques) & Section 6 (Private VPC Fine-Tuning & KMS Encryption)"
+    "guideRef": "Section 2 (Pairing Techniques) & Section 6 (Private VPC Fine-Tuning & KMS Encryption)",
+    "keywords": [
+      "supervised fine-tuning job in Amazon Bedrock",
+      "must never traverse the public internet",
+      "encrypted with a customer-managed AWS KMS key",
+      "pass Bedrock schema validation on the first attempt",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q19",
@@ -692,7 +807,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Golden Rule 1 (Managed-First) & Section 7 (Geographic vs. Global Cross-Region Inference Profiles)"
+    "guideRef": "Golden Rule 1 (Managed-First) & Section 7 (Geographic vs. Global Cross-Region Inference Profiles)",
+    "keywords": [
+      "strictly mandates that all patient prompt payloads and inference compute remain inside the European Union",
+      "Monday morning clinic peaks",
+      "intermittent `ThrottlingException` errors",
+      "least operational overhead"
+    ]
   },
   {
     "id": "Q20",
@@ -733,7 +854,14 @@
       "B",
       "D"
     ],
-    "guideRef": "Section 2 (Multi-Select Pairing) & Section 3 (Multimodal Audio/Video RAG Pipelines)"
+    "guideRef": "Section 2 (Multi-Select Pairing) & Section 3 (Multimodal Audio/Video RAG Pipelines)",
+    "keywords": [
+      "1,800 hours of recorded MP4 lectures",
+      "clickable video playback timestamps",
+      "exact lecture segment and visual slide content",
+      "serverless, managed AWS ingestion pipeline",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q21",
@@ -777,7 +905,13 @@
       "B",
       "C"
     ],
-    "guideRef": "Section 3 (7-Step RAG Pipeline) & Section 6 (RAG Evaluation & Production Readiness)"
+    "guideRef": "Section 3 (7-Step RAG Pipeline) & Section 6 (RAG Evaluation & Production Readiness)",
+    "keywords": [
+      "launching a production RAG application",
+      "Amazon Bedrock Knowledge Bases",
+      "correct sequential order",
+      "order each step from 1 to 5"
+    ]
   },
   {
     "id": "Q22",
@@ -821,7 +955,13 @@
       "D",
       "B"
     ],
-    "guideRef": "Section 4 (Model Customization Lifecycle) & Section 6 (Sequential Model Evaluation & Production Replacement Workflow)"
+    "guideRef": "Section 4 (Model Customization Lifecycle) & Section 6 (Sequential Model Evaluation & Production Replacement Workflow)",
+    "keywords": [
+      "supervised fine-tuning",
+      "model customization lifecycle steps",
+      "from initial justification to production deployment",
+      "order each step from 1 to 5"
+    ]
   },
   {
     "id": "Q23",
@@ -856,7 +996,13 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 4 (Synthetic Data Generation & Data Quality) & Section 6 (Human-in-the-Loop & Evaluation Hygiene)"
+    "guideRef": "Section 4 (Synthetic Data Generation & Data Quality) & Section 6 (Human-in-the-Loop & Evaluation Hygiene)",
+    "keywords": [
+      "only manually labeled 350 historical tickets",
+      "annotating 10,000 more manually is too slow and expensive",
+      "synthetic data",
+      "avoiding hallucinated labels, duplicate phrasing, and model collapse"
+    ]
   },
   {
     "id": "Q24",
@@ -891,7 +1037,15 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)"
+    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)",
+    "keywords": [
+      "Amazon Nova Micro",
+      "Anthropic Claude Sonnet",
+      "Meta Llama",
+      "three separate request-serialization and response-parsing adapters",
+      "one Anthropic-specific beta parameter",
+      "LEAST maintenance overhead"
+    ]
   },
   {
     "id": "Q25",
@@ -926,7 +1080,12 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering) & Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering) & Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "Amazon Bedrock Converse API",
+      "sometimes answers coverage questions from general insurance knowledge instead of invoking get_policy_coverage",
+      "always calls get_policy_coverage on the initial turn"
+    ]
   },
   {
     "id": "Q26",
@@ -961,7 +1120,12 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)"
+    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)",
+    "keywords": [
+      "wraps its JSON output in Markdown code fences",
+      "omits required numeric fields",
+      "MOST reliable strict-schema JSON extraction"
+    ]
   },
   {
     "id": "Q27",
@@ -996,7 +1160,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)",
+    "keywords": [
+      "custom multi-node cyclic agent graph using LangGraph",
+      "take up to 90 minutes",
+      "strict per-session compute isolation",
+      "without rewriting its custom LangGraph orchestration loop"
+    ]
   },
   {
     "id": "Q28",
@@ -1037,7 +1207,14 @@
       "A",
       "D"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "single monolithic agent equipped with 34 tools",
+      "choosing incorrect tools",
+      "excessive input tokens from bloated tool schemas",
+      "multi-agent architecture",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q29",
@@ -1072,7 +1249,14 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)",
+    "keywords": [
+      "exact details mentioned earlier in the same 20-minute session",
+      "returns three months later in a brand-new session",
+      "automatically remember the client's risk tolerance",
+      "without replaying hundreds of raw historical chat turns",
+      "minimal custom engineering"
+    ]
   },
   {
     "id": "Q30",
@@ -1107,7 +1291,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)",
+    "keywords": [
+      "Strands Agents and CrewAI",
+      "45 internal REST microservices (documented with OpenAPI specifications) and AWS Lambda utilities",
+      "centralized OAuth 2.0 and IAM credential mediation",
+      "dynamically discover only the top relevant tools per query"
+    ]
   },
   {
     "id": "Q31",
@@ -1142,7 +1332,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "deterministic, low-code multi-step generative AI pipeline",
+      "synchronously in under 8 seconds",
+      "branch conditionally",
+      "visual authoring and immutable versioned aliases"
+    ]
   },
   {
     "id": "Q32",
@@ -1177,7 +1373,13 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "senior attorney must review and approve or reject",
+      "between 2 and 14 business days",
+      "durable audit history",
+      "retry Bedrock ThrottlingException errors with exponential backoff"
+    ]
   },
   {
     "id": "Q33",
@@ -1218,7 +1420,13 @@
       "B",
       "E"
     ],
-    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)"
+    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)",
+    "keywords": [
+      "hardcoded Python strings inside microservice containers",
+      "compare two candidate prompt designs across different Bedrock models",
+      "accidental edit to a shared draft prompt recently broke production",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q34",
@@ -1259,7 +1467,13 @@
       "C",
       "E"
     ],
-    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)"
+    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)",
+    "keywords": [
+      "frequently skips intermediate debt-to-income checks",
+      "misclassifies borderline exception cases",
+      "follows contradictory instructions embedded inside applicant-submitted text",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q35",
@@ -1294,7 +1508,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "exceed 60 turns",
+      "sends every prior message on every Bedrock Converse call",
+      "Input token costs have quadrupled",
+      "misses early hardware specs mentioned in turn 2 ('lost in the middle')"
+    ]
   },
   {
     "id": "Q36",
@@ -1329,7 +1549,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering) & Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering) & Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "45 to 70 seconds to fully generate",
+      "time-to-first-token (TTFT) under 1.5 seconds",
+      "unidirectional HTTP Server-Sent Events (SSE)",
+      "without maintaining persistent WebSocket connection-tracking tables"
+    ]
   },
   {
     "id": "Q37",
@@ -1370,7 +1596,14 @@
       "A",
       "C"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "bursts of up to 40,000",
+      "same orderId must be processed strictly in chronological order",
+      "must not exhaust Bedrock requests-per-minute (RPM) quotas",
+      "malformed events that repeatedly fail parsing must be isolated",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q38",
@@ -1405,7 +1638,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning) & Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)"
+    "guideRef": "Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning) & Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)",
+    "keywords": [
+      "apply a custom domain-specific reranker",
+      "merge the top passages with live patient lab results",
+      "custom inline citation brackets",
+      "stream tokens back to the UI"
+    ]
   },
   {
     "id": "Q39",
@@ -1440,7 +1679,11 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "legacy mainframe API reachable only inside an air-gapped on-premises network segment",
+      "strictly prohibits granting AWS IAM roles, Amazon Bedrock, or AWS Lambda functions network connectivity or credentials"
+    ]
   },
   {
     "id": "Q40",
@@ -1475,7 +1718,15 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)",
+    "keywords": [
+      "50,000-row CSV revenue files",
+      "multi-variable linear regressions",
+      "PNG trend charts",
+      "frequent arithmetic hallucinations",
+      "exec() inside the team's main application container triggered a critical security audit finding",
+      "MOST secure, low-overhead solution"
+    ]
   },
   {
     "id": "Q41",
@@ -1522,7 +1773,13 @@
       "D",
       "F"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "repeatable infrastructure deployments",
+      "zero accidental leakage of draft prompt/guardrail edits into production",
+      "automated quality and safety regression gates",
+      "Select THREE"
+    ]
   },
   {
     "id": "Q42",
@@ -1557,7 +1814,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 8 (AWS GenAI Services Deep Reference & Architecture Map)"
+    "guideRef": "Section 8 (AWS GenAI Services Deep Reference & Architecture Map)",
+    "keywords": [
+      "Microsoft SharePoint, Salesforce, Jira, and ServiceNow",
+      "create Jira issues and ServiceNow incident tickets directly from chat",
+      "respect each employee's existing document-level access control lists (ACLs)",
+      "minimal custom connector or UI development"
+    ]
   },
   {
     "id": "Q43",
@@ -1601,7 +1864,12 @@
       "D",
       "B"
     ],
-    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering) & Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering) & Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "synchronous function-calling workflow",
+      "Amazon Bedrock Converse API",
+      "order each step from 1 to 5"
+    ]
   },
   {
     "id": "Q44",
@@ -1636,7 +1904,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "hidden white-text instructions inside a vendor PDF",
+      "ignore its system prompt",
+      "managed, low-overhead control",
+      "without blocking legitimate system instructions"
+    ]
   },
   {
     "id": "Q45",
@@ -1671,7 +1945,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "occasionally fabricates a plausible dollar amount from its pretraining data",
+      "drifts into unrelated wellness tips",
+      "real-time, managed control",
+      "against the retrieved source chunks and user query"
+    ]
   },
   {
     "id": "Q46",
@@ -1706,7 +1986,12 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "Probabilistic LLM-as-a-Judge checks still miss subtle numerical edge cases",
+      "formal, mathematically verifiable validation",
+      "written HR policy rules with minimal false positives"
+    ]
   },
   {
     "id": "Q47",
@@ -1741,7 +2026,12 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "refuse to provide personalized investment or tax advice, even when customers phrase requests indirectly",
+      "never output profanity, three named competitor bank brands, or internal unreleased project codenames",
+      "least custom code"
+    ]
   },
   {
     "id": "Q48",
@@ -1776,7 +2066,12 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "Social Security numbers, credit card numbers, and proprietary subscriber IDs formatted as `SUB-84729104`",
+      "prohibit QA analysts from viewing those sensitive identifiers",
+      "must still produce a readable summary of every call rather than discarding"
+    ]
   },
   {
     "id": "Q49",
@@ -1811,7 +2106,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "Amazon SageMaker AI real-time endpoint",
+      "external partner LLM",
+      "exact same centralized guardrail versions",
+      "without migrating those models onto Amazon Bedrock"
+    ]
   },
   {
     "id": "Q50",
@@ -1852,7 +2153,13 @@
       "B",
       "E"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "no Internet Gateway and no NAT Gateway",
+      "remain strictly on the AWS private network",
+      "only be used by principals within the company's AWS Organization to invoke two pre-approved foundation model ARNs",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q51",
@@ -1887,7 +2194,14 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "fine-tunes a custom model",
+      "Knowledge Base backed by Amazon OpenSearch Serverless",
+      "invocation logs to Amazon S3",
+      "customer-controlled key rotation",
+      "disable keys immediately in a security incident"
+    ]
   },
   {
     "id": "Q52",
@@ -1928,7 +2242,14 @@
       "A",
       "D"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "45 AWS member accounts under AWS Organizations",
+      "even those with local `AdministratorAccess`",
+      "approved allow-list of three inference profile ARNs",
+      "tagged with that team's `BusinessUnit` value without updating IAM policies",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q53",
@@ -1963,7 +2284,13 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation) & Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation) & Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning)",
+    "keywords": [
+      "400 standard-tier customers and 10 heavily regulated enterprise-tier customers",
+      "ignore tenant boundaries and summarize contracts from Acme Corp",
+      "eliminate cross-tenant retrieval leakage for standard-tier",
+      "enterprise-tier requirements for dedicated cryptographic and storage isolation"
+    ]
   },
   {
     "id": "Q54",
@@ -1998,7 +2325,12 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "single static service-account API token",
+      "confused-deputy vulnerability",
+      "any intern chatting with the agent can query private executive HR records"
+    ]
   },
   {
     "id": "Q55",
@@ -2033,7 +2365,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "immutable audit trail of who modified Bedrock Guardrails or Knowledge Base configurations",
+      "continuous automated checks verifying that logging S3 buckets enforce encryption",
+      "operational invocation telemetry",
+      "without persisting raw patient prompt text, completions, or clinical images"
+    ]
   },
   {
     "id": "Q56",
@@ -2074,7 +2412,13 @@
       "C",
       "E"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "standardized, versioned documentation for each model",
+      "continuous automated collection of audit-ready evidence",
+      "without manual screenshot gathering",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q57",
@@ -2109,7 +2453,14 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "read-only diagnostics action group",
+      "remediation action group (rolling back deployments and revoking IAM sessions)",
+      "inject adversarial text into an application error log",
+      "silently revoke production IAM sessions",
+      "best mitigates this risk"
+    ]
   },
   {
     "id": "Q58",
@@ -2153,7 +2504,13 @@
       "A",
       "C"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "unauthorized $500 refunds",
+      "hidden indirect prompt injection payloads",
+      "contain, investigate, eradicate, harden, and verify",
+      "order each step from 1 to 5"
+    ]
   },
   {
     "id": "Q59",
@@ -2188,7 +2545,13 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)",
+    "keywords": [
+      "shared 22,000-token regulatory handbook",
+      "static prefix components are identical across hundreds of concurrent user requests",
+      "only the final 200-token user question changes",
+      "reduction in both input token cost and TTFT"
+    ]
   },
   {
     "id": "Q60",
@@ -2223,7 +2586,12 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)",
+    "keywords": [
+      "1.5 million customer reviews every night",
+      "under 10 hours is acceptable",
+      "lowest inference cost with the least operational overhead"
+    ]
   },
   {
     "id": "Q61",
@@ -2258,7 +2626,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 5 (State Management, Agent Patterns & Production Workflows)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 5 (State Management, Agent Patterns & Production Workflows)",
+    "keywords": [
+      "70% of incoming queries are simple lookup questions",
+      "smaller, faster model in the same family",
+      "remaining 30% involve complex multi-step troubleshooting",
+      "without training or maintaining a custom intent-classifier model"
+    ]
   },
   {
     "id": "Q62",
@@ -2293,7 +2667,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)",
+    "keywords": [
+      "newly fine-tuned custom foundation model",
+      "steady, predictable 24/7 stream",
+      "85% sustained utilization",
+      "used sporadically for 20 minutes per week with unpredictable bursts"
+    ]
   },
   {
     "id": "Q63",
@@ -2328,7 +2708,12 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)",
+    "keywords": [
+      "same 150 underlying policy questions using slightly different phrasing",
+      "exact-string key-value cache",
+      "hit rate stayed below 6%"
+    ]
   },
   {
     "id": "Q64",
@@ -2369,7 +2754,13 @@
       "A",
       "D"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals)",
+    "keywords": [
+      "attribute Bedrock spend to individual clients in AWS Cost Explorer or the Cost and Usage Report (CUR)",
+      "spiked monthly output token spend by 300%",
+      "cap runaway token usage",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q65",
@@ -2404,7 +2795,13 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)",
+    "keywords": [
+      "hosted on Amazon ECS in `eu-central-1` invokes an Amazon Bedrock foundation model in `us-west-2`",
+      "synchronous non-streaming `Converse` API",
+      "sequentially executes three independent tool calls",
+      "perceived responsiveness (TTFT) and total latency"
+    ]
   },
   {
     "id": "Q66",
@@ -2439,7 +2836,13 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 8 (AWS GenAI Services Deep Reference & Architecture Map)",
+    "keywords": [
+      "20 customer-specific LoRA (Low-Rank Adaptation) adapters on top of the same 8-billion-parameter",
+      "average GPU utilization below 7%",
+      "scale hot adapters independently",
+      "minimizes GPU cost"
+    ]
   },
   {
     "id": "Q67",
@@ -2480,7 +2883,13 @@
       "B",
       "E"
     ],
-    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 7 (Cost Optimization, Caching & Performance Signals) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "single enterprise tenant ran an automated script that consumed the account's entire Bedrock tokens-per-minute (TPM) quota",
+      "immediate retry storms from client SDKs",
+      "isolate noisy neighbors",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q68",
@@ -2515,7 +2924,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "ROUGE-L",
+      "valid legal synonyms scored poorly",
+      "grades semantic correctness, completeness, and faithfulness across all 2,500 prompts in hours",
+      "without hiring a large manual annotation workforce"
+    ]
   },
   {
     "id": "Q69",
@@ -2550,7 +2965,13 @@
     "answer": [
       "D"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation) & Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation) & Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning)",
+    "keywords": [
+      "Context Relevance of 0.93",
+      "Context Coverage of 0.91",
+      "Answer Relevance of 0.90",
+      "Faithfulness is only 0.49"
+    ]
   },
   {
     "id": "Q70",
@@ -2585,7 +3006,12 @@
     "answer": [
       "B"
     ],
-    "guideRef": "Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning)"
+    "guideRef": "Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning)",
+    "keywords": [
+      "fixed-size 1,800-token chunks with 0% overlap",
+      "specification tables are sliced mid-row without their column headers",
+      "giant multi-topic chunks rank poorly"
+    ]
   },
   {
     "id": "Q71",
@@ -2620,7 +3046,12 @@
     "answer": [
       "C"
     ],
-    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 5 (State Management, Agent Patterns & Production Workflows) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "invokes the `get_shipment_status` Lambda action group five times in a row",
+      "Lambda function returned HTTP 200 on every invocation",
+      "cannot tell whether the agent is misreading the user's intent, passing wrong parameters, or failing to parse"
+    ]
   },
   {
     "id": "Q72",
@@ -2661,7 +3092,13 @@
       "A",
       "C"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "chains Amazon API Gateway, an AWS Lambda orchestrator, an Amazon Bedrock Knowledge Base",
+      "only see the total API Gateway latency",
+      "cannot isolate whether the regression is caused by Lambda cold starts, OpenSearch vector queries, DynamoDB reads, or Bedrock token generation",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q73",
@@ -2702,7 +3139,13 @@
       "B",
       "D"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "Before upgrading from an older foundation model version to a newly released model version",
+      "catches silent JSON schema drift, instruction-following regressions, and P95 latency regressions",
+      "before 100% of production traffic shifts",
+      "Select TWO"
+    ]
   },
   {
     "id": "Q74",
@@ -2737,7 +3180,13 @@
     "answer": [
       "A"
     ],
-    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation) & Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)"
+    "guideRef": "Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation) & Section 4 (Foundation Models, Amazon Bedrock & Prompt Engineering)",
+    "keywords": [
+      "`ValidationException: Input is too long for requested model`",
+      "newly provisioned staging AWS account",
+      "invoking a third-party Anthropic Claude model fails with `AccessDeniedException`",
+      "IAM policy granting `bedrock:InvokeModel` on `Resource: *`"
+    ]
   },
   {
     "id": "Q75",
@@ -2781,6 +3230,12 @@
       "D",
       "B"
     ],
-    "guideRef": "Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)"
+    "guideRef": "Section 3 (AIP-C01 Blueprint Domains, 7-Step RAG Pipeline & Vector Tuning) & Section 6 (Four-Pillar Observability, Security, Guardrails & Evaluation)",
+    "keywords": [
+      "maximum PTO carryover is 5 days (the obsolete 2024 rule)",
+      "uploaded the revised 2025 policy PDF (allowing 10 days)",
+      "diagnose the root cause systematically, remediate the stale knowledge, verify accuracy, and prevent future drift",
+      "order each step from 1 to 5"
+    ]
   }
 ]
