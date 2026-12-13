@@ -228,32 +228,61 @@
 
     <!-- ACTIVE EXAM / STUDY VIEW -->
     <section id="view-exam" class="view">
-      <!-- Sticky Exam Status Bar -->
+      <!-- Unified Sticky Top Bar: Study/Exam Status + Timer + Question Navigator (Always Visible Together on Desktop & Mobile) -->
       <div class="exam-topbar">
-        <div class="exam-topbar-left">
-          <span id="active-mode-badge" class="mode-pill">Timed Exam</span>
-          <span id="question-counter" class="q-counter">Question 1 of 75</span>
+        <div class="exam-topbar-row">
+          <div class="exam-topbar-left">
+            <span id="active-mode-badge" class="mode-pill">Timed Exam</span>
+            <span id="question-counter" class="q-counter">Question 1 of 75</span>
+          </div>
+
+          <div class="exam-topbar-center">
+            <div class="progress-track" aria-label="Exam completion progress">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <span id="answered-counter" class="answered-counter">0 / 75 answered</span>
+          </div>
+
+          <div class="exam-topbar-right">
+            <div class="timer-box" id="timer-box" title="Click to pause or resume timer">
+              <span id="timer-display">180:00</span>
+              <button type="button" id="btn-pause-timer" class="icon-btn" aria-label="Pause or resume timer">⏸</button>
+            </div>
+            <button type="button" id="btn-finish-exam" class="btn btn-primary btn-sm">
+              Submit
+            </button>
+          </div>
         </div>
 
-        <div class="exam-topbar-center">
-          <div class="progress-track" aria-label="Exam completion progress">
-            <div id="progress-fill" class="progress-fill"></div>
+        <!-- Question Navigator: Unseparated Right Below Timer, Above Question/Answer Section -->
+        <aside id="navigator-drawer" class="navigator-panel" aria-label="Question Navigator">
+          <div class="nav-toolbar">
+            <div class="nav-title-group">
+              <h3>Question Navigator</h3>
+              <div class="nav-filters">
+                <button type="button" class="nav-filter-btn active" data-filter="all">All</button>
+                <button type="button" class="nav-filter-btn" data-filter="unanswered">Unanswered</button>
+                <button type="button" class="nav-filter-btn" data-filter="flagged">Flagged</button>
+              </div>
+            </div>
+            <div class="nav-meta-right">
+              <div class="nav-legend">
+                <span><i class="dot dot-current"></i> Current</span>
+                <span><i class="dot dot-answered"></i> Answered</span>
+                <span><i class="dot dot-flagged"></i> Flagged</span>
+                <span><i class="dot dot-empty"></i> Unanswered</span>
+              </div>
+              <div class="kbd-hints">
+                <kbd>←</kbd>/<kbd>→</kbd> navigate • <kbd>F</kbd> flag
+              </div>
+            </div>
           </div>
-          <span id="answered-counter" class="answered-counter">0 / 75 answered</span>
-        </div>
 
-        <div class="exam-topbar-right">
-          <div class="timer-box" id="timer-box" title="Click to pause or resume timer">
-            <span id="timer-display">180:00</span>
-            <button type="button" id="btn-pause-timer" class="icon-btn" aria-label="Pause or resume timer">⏸</button>
-          </div>
-          <button type="button" id="btn-finish-exam" class="btn btn-primary btn-sm">
-            Submit
-          </button>
-        </div>
+          <div id="nav-grid" class="nav-grid"></div>
+        </aside>
       </div>
 
-      <!-- 2-Column Exam Layout -->
+      <!-- Full-Width Question & Answer Layout -->
       <div class="exam-layout">
         <!-- Main Question Column -->
         <div class="exam-main">
@@ -301,32 +330,6 @@
             <button type="button" id="btn-next" class="btn btn-primary">Next →</button>
           </div>
         </div>
-
-        <!-- Question Navigator (Right Sidebar on Desktop, Always Visible Below Timer on Mobile) -->
-        <aside id="navigator-drawer" class="navigator-panel" aria-label="Question Navigator">
-          <div class="nav-header">
-            <h3>Question Navigator</h3>
-          </div>
-
-          <div class="nav-filters">
-            <button type="button" class="nav-filter-btn active" data-filter="all">All</button>
-            <button type="button" class="nav-filter-btn" data-filter="unanswered">Unanswered</button>
-            <button type="button" class="nav-filter-btn" data-filter="flagged">Flagged</button>
-          </div>
-
-          <div id="nav-grid" class="nav-grid"></div>
-
-          <div class="nav-legend">
-            <span><i class="dot dot-current"></i> Current</span>
-            <span><i class="dot dot-answered"></i> Answered</span>
-            <span><i class="dot dot-flagged"></i> Flagged</span>
-            <span><i class="dot dot-empty"></i> Unanswered</span>
-          </div>
-
-          <div class="kbd-hints">
-            Shortcuts: <kbd>←</kbd>/<kbd>→</kbd> navigate • <kbd>F</kbd> flag
-          </div>
-        </aside>
       </div>
     </section>
 
