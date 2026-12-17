@@ -609,11 +609,7 @@
           }
         }
         nextArr[slotIdx] = val;
-        const wasAnswered = isAnswered(q, state.session.answers[q.id]);
         state.session.answers[q.id] = nextArr;
-        if (!wasAnswered && isAnswered(q, nextArr)) {
-          resetQuestionTimer(false);
-        }
         saveSession();
         renderCurrentQuestion();
         renderNavigator();
@@ -632,7 +628,6 @@
     const s = state.session;
     if (s.mode === 'study' && s.checked[q.id]) return;
 
-    const wasAnswered = isAnswered(q, s.answers[q.id]);
     const current = (s.answers[q.id] || []).slice();
     if (q.type === 'single') {
       s.answers[q.id] = [optId];
@@ -653,10 +648,6 @@
     // Un-strike if selected
     if (s.struck[q.id]) {
       s.struck[q.id] = s.struck[q.id].filter((id) => id !== optId);
-    }
-
-    if (!wasAnswered && isAnswered(q, s.answers[q.id])) {
-      resetQuestionTimer(false);
     }
 
     saveSession();
