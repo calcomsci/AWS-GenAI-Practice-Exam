@@ -1003,15 +1003,10 @@
     const blob = await canvasToBlobAsync(canvas);
     if (!blob) return;
 
-    let caption;
-    if (isChecked) {
-      const ok = isCorrectAnswer(q, userAns);
-      caption = ok
-        ? `Just nailed ${q.id} (${q.topic}) on the AWS AIP-C01 Practice Exam Simulator! #AWS #GenAI #AIPC01`
-        : `Working through ${q.id} (${q.topic}) on the AWS AIP-C01 Practice Exam Simulator—tough one! What would you have picked? #AWS #GenAI #AIPC01`;
-    } else {
-      caption = `Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) — how would you solve ${q.id} (${q.topic})? #AWS #GenAI #AIPC01`;
-    }
+    const gotItRight = isChecked && isCorrectAnswer(q, userAns);
+    const caption = gotItRight
+      ? 'I just got this AWS Generative AI question right! Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) #AWS #GenAI #AIPC01'
+      : 'Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) #AWS #GenAI #AIPC01';
 
     await openShareModal({
       title: `Share Question ${q.id}`,
