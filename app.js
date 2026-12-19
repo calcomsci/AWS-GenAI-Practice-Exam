@@ -20,7 +20,8 @@
   const state = {
     bank: [],
     bankById: {},
-    session: null, // { mode, questionIds, currentIndex, answers, struck, flagged, checked, remainingSec, elapsedSec, startedAt, paused }
+    pendingSession: null,
+    session: null, // { mode, questionIds, currentIndex, answers, struck, flagged, checked, showHints, remainingSec, elapsedSec, questionElapsedSec, questionTimerStopped, startedAt, paused }
     navFilter: 'all',
     reviewFilter: 'all',
     reviewDomain: 'all',
@@ -302,6 +303,465 @@
     }).join('');
   }
 
+  // ---------- Welcome / Readiness Briefing ----------
+  function showWelcome(config) {
+    stopTimer();
+    state.pendingSession = config;
+    const isExam = config.mode === 'exam';
+    const count = config.questions.length;
+
+    const badge = $('welcome-badge');
+    badge.textContent = isExam ? 'Timed Exam Briefing' : 'Study & Drill Briefing';
+    badge.className = `mode-badge ${isExam ? 'badge-amber' : 'badge-teal'}`;
+
+    $('welcome-title').textContent = isExam
+      ? 'Get Ready for Your 75-Question Timed Exam'
+      : `Get Ready for Your ${count}-Question Study Session`;
+
+    $('welcome-subtitle').textContent = isExam
+      ? 'Take a moment to get settled before the clock starts. This full simulation mirrors the real AWS Certified Generative AI Developer — Professional (AIP-C01) proctored test environment.'
+      : 'Set up your study space before starting the clock. Study & Drill Mode lets you pause anytime, check option-by-option dissections, and save questions directly to your notes.';
+
+    const pills = isExam
+      ? [
+          `<strong>${count}</strong> Questions`,
+          '<strong>180</strong> Minutes Total (3 Hours)',
+          '<strong>2 min / Q</strong> Pace Target',
+          '<strong>750 / 1000</strong> Passing Score'
+        ]
+      : [
+          `<strong>${count}</strong> Questions`,
+          `<strong>${escapeHtml(config.domainLabel || 'All 5 Domains')}</strong>`,
+          '<strong>2 min / Q</strong> Pace Alert',
+          `Keyword Hints: <strong>${config.showHints ? 'ON' : 'OFF'}</strong>`
+        ];
+    $('welcome-pills').innerHTML = pills.map((p) => `<div class="stat-pill">${p}</div>`).join('');
+
+    const tips = isExam
+      ? [
+          {
+            icon: '💧',
+            html: '<strong>Bring a clear bottle of water:</strong> Keep a clear bottle of water (label removed) within reach—just like you are allowed during the real proctored AWS exam.'
+          },
+          {
+            icon: '🍽️',
+            html: '<strong>Be well fed and well rested:</strong> Make sure you have eaten, used the restroom, and feel rested before attempting this exam—it is a demanding <strong>180-minute (3-hour) testing marathon</strong> (150 minutes for 75 questions at 2 minutes each, leaving 30 minutes to review flagged answers).'
+          },
+          {
+            icon: '⏱️',
+            html: '<strong>Respect the 2-minute pace alerts:</strong> Watch the per-question <code>Q</code> timer in the top bar—it flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00+</strong> so you stay on schedule for the full 75-question run.'
+          },
+          {
+            icon: '⚑',
+            html: '<strong>Eliminate distractors &amp; flag tough items:</strong> Use the <strong>✕</strong> strikethrough buttons to cut wrong answers, flag tricky questions in the Question Navigator, and return to them during your final 30-minute review buffer.'
+          }
+        ]
+      : [
+          {
+            icon: '💧',
+            html: '<strong>Keep a clear bottle of water nearby:</strong> Stay hydrated while studying with a clear water bottle—building the exact habits you are allowed to bring into the actual proctored exam.'
+          },
+          {
+            icon: '⏸️',
+            html: '<strong>Hit Pause (⏸) anytime you need a break:</strong> Need to use the restroom, stretch, or write down detailed notes? Click the <strong>Pause (⏸)</strong> button next to the <code>TOTAL</code> timer to freeze both timers cleanly.'
+          },
+          {
+            icon: '📋',
+            html: '<strong>Copy &amp; Screenshot hard questions for your records:</strong> Whenever you encounter a tough scenario or a concept you want to review later, use the built-in <strong>📋 Copy</strong> and <strong>📸 Screenshot</strong> buttons at the top of the question (especially after clicking <em>Check Answer</em>) to save the question, verified answer, and full dissection straight to your notes.'
+          },
+          {
+            icon: '🎯',
+            html: '<strong>Practice under the 2-minute clock:</strong> The <code>Q</code> timer flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00+</strong> and resets automatically when you answer or move on—helping you build real exam speed.'
+          }
+        ];
+
+    $('welcome-tips').innerHTML = tips
+      .map((t) => `<li class="welcome-tip-item"><span class="welcome-tip-icon" aria-hidden="true">${t.icon}</span><span>${t.html}</span></li>`)
+      .join('');
+
+    const beginBtn = $('btn-welcome-begin');
+    beginBtn.textContent = isExam
+      ? "I'm Ready — Begin Exam & Start Timer →"
+      : "I'm Ready — Begin Study Session →";
+    beginBtn.className = `btn ${isExam ? 'btn-primary' : 'btn-accent'} btn-lg`;
+
+    showView('view-welcome');
+  }
+
+  // ---------- Study Mode Copy & Screenshot Utilities ----------
+  function buildCopyText(q, userAns, isChecked) {
+    let typeLabel = 'Single Select';
+    if (q.type === 'multi') typeLabel = `Select ${q.selectCount}`;
+    else if (q.type === 'ordering') typeLabel = `Ordering (1 -> ${q.selectCount})`;
+
+    const lines = [
+      `[AWS AIP-C01] ${q.id} — ${q.domainName}`,
+      `Topic: ${q.topic}`,
+      `Format: ${typeLabel}`,
+      '',
+      'QUESTION:',
+      q.stem,
+      '',
+      q.type === 'ordering' ? 'STEPS (SCRAMBLED):' : 'OPTIONS:'
+    ];
+
+    q.options.forEach((opt) => {
+      lines.push(`${opt.id}. ${opt.text}`);
+    });
+
+    if (isChecked) {
+      const correct = isCorrectAnswer(q, userAns);
+      lines.push('');
+      lines.push(`OFFICIAL VERIFIED ANSWER: ${formatAnswerDisplay(q, q.answer)}`);
+      lines.push(`YOUR ANSWER: ${formatAnswerDisplay(q, userAns)} (${correct ? 'Correct' : 'Incorrect'})`);
+      lines.push('');
+      lines.push('OPTION-BY-OPTION DISSECTION:');
+      if (q.type === 'ordering') {
+        q.answer.forEach((stepId, idx) => {
+          const opt = q.options.find((o) => o.id === stepId);
+          lines.push(`- Step ${idx + 1} (${stepId}): ${opt ? opt.text : ''} — ${opt ? opt.explanation : ''}`);
+        });
+      } else {
+        q.options.forEach((opt) => {
+          const isRight = q.answer.includes(opt.id);
+          lines.push(`- ${isRight ? '✅' : '❌'} Option ${opt.id} (${isRight ? 'CORRECT' : 'ELIMINATE'}): ${opt.explanation}`);
+        });
+      }
+      lines.push('');
+      lines.push(`STUDY GUIDE REFERENCE: ${q.guideRef}`);
+      lines.push(`Study Guide: ${STUDY_GUIDE_URL}`);
+    } else {
+      lines.push('');
+      lines.push('(Tip: Click "Check Answer & Reveal Dissection" first to also include the verified answer & full breakdown when copying.)');
+    }
+
+    return lines.join('\n');
+  }
+
+  async function copyCurrentQuestion() {
+    if (!state.session) return;
+    const s = state.session;
+    const q = state.bankById[s.questionIds[s.currentIndex]];
+    const userAns = s.answers[q.id] || [];
+    const isChecked = s.mode === 'study' && !!s.checked[q.id];
+    const text = buildCopyText(q, userAns, isChecked);
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const btn = $('btn-copy-question');
+      const lbl = $('copy-btn-label');
+      btn.classList.add('done');
+      lbl.textContent = 'Copied ✓';
+      setTimeout(() => {
+        btn.classList.remove('done');
+        lbl.textContent = 'Copy';
+      }, 2000);
+    } catch (_) {
+      const lbl = $('copy-btn-label');
+      lbl.textContent = 'Copy Failed';
+      setTimeout(() => { lbl.textContent = 'Copy'; }, 2000);
+    }
+  }
+
+  function wrapCanvasLines(ctx, text, maxWidth) {
+    const paragraphs = String(text || '').split('\n');
+    const out = [];
+    paragraphs.forEach((para, pIdx) => {
+      const trimmed = para.trim();
+      if (!trimmed) {
+        if (pIdx > 0) out.push('');
+        return;
+      }
+      const words = trimmed.split(/\s+/);
+      let line = '';
+      words.forEach((word) => {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          line = test;
+        } else {
+          if (line) out.push(line);
+          if (ctx.measureText(word).width <= maxWidth) {
+            line = word;
+          } else {
+            // Hard-wrap long unbroken identifier
+            let chunk = '';
+            for (const ch of word) {
+              if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+                out.push(chunk);
+                chunk = ch;
+              } else {
+                chunk += ch;
+              }
+            }
+            line = chunk;
+          }
+        }
+      });
+      if (line) out.push(line);
+    });
+    return out;
+  }
+
+  function captureCurrentQuestionScreenshot() {
+    if (!state.session) return;
+    const s = state.session;
+    const q = state.bankById[s.questionIds[s.currentIndex]];
+    const userAns = s.answers[q.id] || [];
+    const isChecked = s.mode === 'study' && !!s.checked[q.id];
+    const isDark = document.body.getAttribute('data-theme') === 'dark';
+
+    const colors = isDark
+      ? {
+          bg: '#05070b',
+          card: '#0d121a',
+          subcard: '#131b26',
+          border: '#263548',
+          text: '#f3f4f6',
+          heading: '#ffffff',
+          muted: '#9ca3af',
+          accent: '#38bdf8',
+          amber: '#febd69',
+          green: '#22c55e',
+          greenBg: 'rgba(34, 197, 94, 0.16)',
+          red: '#f87171',
+          redBg: 'rgba(239, 68, 68, 0.16)',
+          factBg: 'rgba(56, 189, 248, 0.12)'
+        }
+      : {
+          bg: '#eaeded',
+          card: '#ffffff',
+          subcard: '#f8fafc',
+          border: '#d5d9d9',
+          text: '#0f1111',
+          heading: '#0f1111',
+          muted: '#4b5563',
+          accent: '#007185',
+          amber: '#c45500',
+          green: '#067d62',
+          greenBg: 'rgba(6, 125, 98, 0.10)',
+          red: '#cc0c39',
+          redBg: 'rgba(204, 12, 57, 0.09)',
+          factBg: '#f0f9ff'
+        };
+
+    const width = 1040;
+    const padX = 44;
+    const innerW = width - padX * 2;
+    const scale = 2;
+
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d');
+    const fontBase = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+    // Build layout blocks first so height is exact
+    const blocks = [];
+    let y = 38;
+
+    // Header meta
+    let typeLabel = 'Single Select';
+    if (q.type === 'multi') typeLabel = `Select ${q.selectCount}`;
+    else if (q.type === 'ordering') typeLabel = `Ordering (1 -> ${q.selectCount})`;
+    const headerMeta = `AWS AIP-C01 Study Note  •  ${q.id}  •  ${q.domainName}  •  ${typeLabel}`;
+    mctx.font = `700 15px ${fontBase}`;
+    const metaLines = wrapCanvasLines(mctx, headerMeta, innerW);
+    blocks.push({ kind: 'text', lines: metaLines, x: padX, y, lineH: 22, font: `700 15px ${fontBase}`, color: colors.accent });
+    y += metaLines.length * 22 + 12;
+
+    // Topic
+    mctx.font = `700 22px ${fontBase}`;
+    const topicLines = wrapCanvasLines(mctx, q.topic, innerW);
+    blocks.push({ kind: 'text', lines: topicLines, x: padX, y, lineH: 30, font: `700 22px ${fontBase}`, color: colors.heading });
+    y += topicLines.length * 30 + 14;
+
+    // Stem
+    mctx.font = `400 18px ${fontBase}`;
+    const stemLines = wrapCanvasLines(mctx, q.stem, innerW);
+    blocks.push({ kind: 'text', lines: stemLines, x: padX, y, lineH: 27, font: `400 18px ${fontBase}`, color: colors.text });
+    y += stemLines.length * 27 + 22;
+
+    // Options
+    q.options.forEach((opt) => {
+      const isRight = q.answer.includes(opt.id);
+      const isSelected = userAns.includes(opt.id);
+      let prefix = `${opt.id}. `;
+      let bg = colors.subcard;
+      let stripe = colors.border;
+      if (isChecked && q.type !== 'ordering') {
+        if (isRight) {
+          prefix = `✓ ${opt.id}. `;
+          bg = colors.greenBg;
+          stripe = colors.green;
+        } else if (isSelected) {
+          prefix = `✗ ${opt.id}. `;
+          bg = colors.redBg;
+          stripe = colors.red;
+        }
+      } else if (isSelected) {
+        bg = colors.factBg;
+        stripe = colors.accent;
+      }
+
+      mctx.font = `500 16px ${fontBase}`;
+      const optLines = wrapCanvasLines(mctx, `${prefix}${opt.text}`, innerW - 36);
+      const boxH = optLines.length * 24 + 22;
+      blocks.push({ kind: 'box', x: padX, y, w: innerW, h: boxH, bg, border: colors.border, stripe });
+      blocks.push({ kind: 'text', lines: optLines, x: padX + 20, y: y + 12, lineH: 24, font: `500 16px ${fontBase}`, color: colors.text });
+      y += boxH + 10;
+    });
+
+    // If checked, include Answer + Full Dissection + Study Guide Reference
+    if (isChecked) {
+      y += 12;
+      const correct = isCorrectAnswer(q, userAns);
+      const verdictText = `${correct ? '✓ CORRECT' : '✗ INCORRECT'}  |  Official Verified Answer: ${formatAnswerDisplay(q, q.answer)}  |  Your Answer: ${formatAnswerDisplay(q, userAns)}`;
+      mctx.font = `700 16px ${fontBase}`;
+      const vLines = wrapCanvasLines(mctx, verdictText, innerW - 32);
+      const vBoxH = vLines.length * 24 + 22;
+      blocks.push({
+        kind: 'box',
+        x: padX,
+        y,
+        w: innerW,
+        h: vBoxH,
+        bg: correct ? colors.greenBg : colors.redBg,
+        border: correct ? colors.green : colors.red,
+        stripe: correct ? colors.green : colors.red
+      });
+      blocks.push({ kind: 'text', lines: vLines, x: padX + 18, y: y + 12, lineH: 24, font: `700 16px ${fontBase}`, color: correct ? colors.green : colors.red });
+      y += vBoxH + 16;
+
+      // Dissection heading
+      blocks.push({ kind: 'text', lines: ['Option-by-Option Dissection'], x: padX, y, lineH: 24, font: `700 17px ${fontBase}`, color: colors.heading });
+      y += 30;
+
+      const items = q.type === 'ordering'
+        ? q.answer.map((stepId, idx) => {
+            const opt = q.options.find((o) => o.id === stepId);
+            return { isRight: true, text: `Step ${idx + 1} (${stepId}): ${opt ? opt.text : ''} — ${opt ? opt.explanation : ''}` };
+          })
+        : q.options.map((opt) => {
+            const isRight = q.answer.includes(opt.id);
+            return { isRight, text: `${isRight ? '✓' : '✗'} Option ${opt.id} (${isRight ? 'CORRECT' : 'ELIMINATE'}): ${opt.explanation}` };
+          });
+
+      items.forEach((it) => {
+        mctx.font = `400 15px ${fontBase}`;
+        const dLines = wrapCanvasLines(mctx, it.text, innerW - 32);
+        const dBoxH = dLines.length * 22 + 18;
+        blocks.push({
+          kind: 'box',
+          x: padX,
+          y,
+          w: innerW,
+          h: dBoxH,
+          bg: it.isRight ? colors.greenBg : colors.subcard,
+          border: colors.border,
+          stripe: it.isRight ? colors.green : colors.red
+        });
+        blocks.push({ kind: 'text', lines: dLines, x: padX + 18, y: y + 10, lineH: 22, font: `400 15px ${fontBase}`, color: colors.text });
+        y += dBoxH + 8;
+      });
+
+      y += 8;
+      mctx.font = `600 15px ${fontBase}`;
+      const refLines = wrapCanvasLines(mctx, `How the Study Guide Proves This: ${q.guideRef}`, innerW - 32);
+      const refH = refLines.length * 22 + 20;
+      blocks.push({ kind: 'box', x: padX, y, w: innerW, h: refH, bg: colors.factBg, border: colors.accent, stripe: colors.accent });
+      blocks.push({ kind: 'text', lines: refLines, x: padX + 18, y: y + 11, lineH: 22, font: `600 15px ${fontBase}`, color: colors.text });
+      y += refH + 16;
+    } else {
+      y += 8;
+      mctx.font = `400 14px ${fontBase}`;
+      const tipLines = wrapCanvasLines(mctx, 'Tip: Click "Check Answer & Reveal Dissection" before taking a screenshot to include the verified answer & full breakdown.', innerW);
+      blocks.push({ kind: 'text', lines: tipLines, x: padX, y, lineH: 20, font: `400 14px ${fontBase}`, color: colors.muted });
+      y += tipLines.length * 20 + 14;
+    }
+
+    // Footer
+    const dateStamp = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    blocks.push({
+      kind: 'text',
+      lines: [`Saved ${dateStamp}  •  calcomsci.github.io/AWS-GenAI-Practice-Exam`],
+      x: padX,
+      y,
+      lineH: 20,
+      font: `600 13px ${fontBase}`,
+      color: colors.muted
+    });
+    y += 38;
+
+    // Render onto high-DPI canvas
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = y * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // Outer background & card container
+    ctx.fillStyle = colors.bg;
+    ctx.fillRect(0, 0, width, y);
+
+    ctx.fillStyle = colors.card;
+    ctx.strokeStyle = colors.border;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(16, 16, width - 32, y - 32);
+    ctx.strokeRect(16, 16, width - 32, y - 32);
+
+    ctx.textBaseline = 'top';
+    blocks.forEach((b) => {
+      if (b.kind === 'box') {
+        ctx.fillStyle = b.bg;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = b.border;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+        if (b.stripe) {
+          ctx.fillStyle = b.stripe;
+          ctx.fillRect(b.x, b.y, 5, b.h);
+        }
+      } else if (b.kind === 'text') {
+        ctx.font = b.font;
+        ctx.fillStyle = b.color;
+        b.lines.forEach((line, idx) => {
+          ctx.fillText(line, b.x, b.y + idx * b.lineH);
+        });
+      }
+    });
+
+    const filename = `AIP-C01-${q.id}${isChecked ? '-with-answer' : ''}.png`;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+      const btn = $('btn-screenshot-question');
+      const lbl = $('screenshot-btn-label');
+      btn.classList.add('done');
+      lbl.textContent = 'Saved ✓';
+      setTimeout(() => {
+        btn.classList.remove('done');
+        lbl.textContent = 'Screenshot';
+      }, 2200);
+    }, 'image/png');
+  }
+
   // ---------- Start Session ----------
   function startSession({ mode, questions, shuffle, showHints }) {
     const ordered = shuffle ? shuffleArray(questions) : questions.slice();
@@ -434,14 +894,20 @@
     $('q-topic').textContent = q.topic;
 
     const hintBtn = $('btn-toggle-hints');
+    const copyBtn = $('btn-copy-question');
+    const shotBtn = $('btn-screenshot-question');
     const showHintsNow = s.mode === 'study' && !!s.showHints;
     if (s.mode === 'study') {
       hintBtn.classList.remove('hidden');
       hintBtn.classList.toggle('active', showHintsNow);
       hintBtn.setAttribute('aria-pressed', String(showHintsNow));
       $('hint-toggle-label').textContent = showHintsNow ? 'Keyword Hints: ON' : 'Keyword Hints: OFF';
+      copyBtn.classList.remove('hidden');
+      shotBtn.classList.remove('hidden');
     } else {
       hintBtn.classList.add('hidden');
+      copyBtn.classList.add('hidden');
+      shotBtn.classList.add('hidden');
     }
 
     if (showHintsNow && Array.isArray(q.keywords) && q.keywords.length) {
@@ -926,10 +1392,11 @@
     $('study-count').addEventListener('change', updateStudyMatchCount);
 
     $('btn-start-exam').addEventListener('click', () => {
-      startSession({
+      showWelcome({
         mode: 'exam',
         questions: state.bank,
-        shuffle: $('exam-shuffle').checked
+        shuffle: $('exam-shuffle').checked,
+        showHints: false
       });
     });
 
@@ -939,12 +1406,27 @@
       if (shuffle) pool = shuffleArray(pool);
       const cnt = $('study-count').value;
       if (cnt !== 'all') pool = pool.slice(0, Number(cnt));
-      startSession({
+      const domSel = $('study-domain');
+      const domText = domSel.options[domSel.selectedIndex]?.textContent || 'All 5 Domains';
+      showWelcome({
         mode: 'study',
         questions: pool,
         shuffle: false,
-        showHints: $('study-hints').checked
+        showHints: $('study-hints').checked,
+        domainLabel: domText.replace(/\s*\(\d+.*?\)\s*$/, '')
       });
+    });
+
+    $('btn-welcome-back').addEventListener('click', () => {
+      state.pendingSession = null;
+      renderHome();
+    });
+
+    $('btn-welcome-begin').addEventListener('click', () => {
+      if (!state.pendingSession) return;
+      const cfg = state.pendingSession;
+      state.pendingSession = null;
+      startSession(cfg);
     });
 
     $('btn-resume').addEventListener('click', () => {
@@ -964,6 +1446,9 @@
       localStorage.removeItem(STORAGE_KEYS.HISTORY);
       renderHistory();
     });
+
+    $('btn-copy-question').addEventListener('click', copyCurrentQuestion);
+    $('btn-screenshot-question').addEventListener('click', captureCurrentQuestionScreenshot);
 
     $('btn-toggle-hints').addEventListener('click', () => {
       if (!state.session || state.session.mode !== 'study') return;

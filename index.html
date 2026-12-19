@@ -231,6 +231,31 @@
       </section>
     </section>
 
+    <!-- PRE-SESSION WELCOME / READINESS BRIEFING VIEW -->
+    <section id="view-welcome" class="view">
+      <div class="welcome-card" id="welcome-card">
+        <div id="welcome-badge" class="mode-badge badge-amber">Timed Exam Briefing</div>
+        <h2 id="welcome-title" class="welcome-title">Before You Begin Your Timed Exam</h2>
+        <p id="welcome-subtitle" class="welcome-subtitle"></p>
+
+        <div id="welcome-pills" class="hero-stats welcome-pills"></div>
+
+        <div class="welcome-checklist-wrap">
+          <div class="welcome-checklist-heading">Readiness Checklist &amp; Tips</div>
+          <ul id="welcome-tips" class="welcome-tips-list"></ul>
+        </div>
+
+        <div class="welcome-note" id="welcome-note">
+          Your timer will <strong>not</strong> start until you click the button below.
+        </div>
+
+        <div class="welcome-actions">
+          <button type="button" id="btn-welcome-back" class="btn btn-outline btn-lg">← Back to Setup</button>
+          <button type="button" id="btn-welcome-begin" class="btn btn-primary btn-lg">I'm Ready — Begin &amp; Start Timer →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ACTIVE EXAM / STUDY VIEW -->
     <section id="view-exam" class="view">
       <!-- Unified Sticky Top Bar: Study/Exam Status + Timer + Question Navigator (Always Visible Together on Desktop & Mobile) -->
@@ -304,6 +329,12 @@
                 <span id="q-type-pill" class="type-pill">Single Select</span>
               </div>
               <div class="question-meta-actions">
+                <button type="button" id="btn-copy-question" class="study-tool-btn hidden" title="Copy this question, options, and revealed answer dissection to your clipboard for note-taking">
+                  <span aria-hidden="true">📋</span> <span id="copy-btn-label">Copy</span>
+                </button>
+                <button type="button" id="btn-screenshot-question" class="study-tool-btn hidden" title="Download a high-resolution PNG screenshot of this question and answer for your study records">
+                  <span aria-hidden="true">📸</span> <span id="screenshot-btn-label">Screenshot</span>
+                </button>
                 <button type="button" id="btn-toggle-hints" class="hint-toggle-btn hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
                   <span id="hint-toggle-label">Keyword Hints: ON</span>
                 </button>

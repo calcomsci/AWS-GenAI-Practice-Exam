@@ -889,6 +889,113 @@ body[data-theme="dark"] .q-timer-box.pace-danger {
   gap: 0.45rem;
   flex-wrap: wrap;
 }
+.study-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--card-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.35rem 0.68rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.study-tool-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.study-tool-btn.done {
+  background: var(--green-bg);
+  color: var(--green);
+  border-color: var(--green-border);
+}
+
+/* Welcome / Readiness Briefing Screen */
+.welcome-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 2rem;
+  max-width: 820px;
+  margin: 0.5rem auto 1.5rem;
+  box-shadow: var(--shadow);
+}
+.welcome-title {
+  margin: 0.65rem 0 0.5rem;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  color: var(--heading);
+}
+.welcome-subtitle {
+  margin: 0 0 1.15rem;
+  color: var(--muted);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+.welcome-pills {
+  margin-bottom: 1.3rem;
+}
+.welcome-checklist-wrap {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.15rem 1.25rem;
+  margin-bottom: 1.15rem;
+}
+.welcome-checklist-heading {
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+.welcome-tips-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.welcome-tip-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+.welcome-tip-icon {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+.welcome-note {
+  background: var(--fact-bg);
+  border: 1px solid var(--fact-border);
+  border-radius: 8px;
+  padding: 0.7rem 0.95rem;
+  font-size: 0.88rem;
+  color: var(--text);
+  margin-bottom: 1.35rem;
+}
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .welcome-card { padding: 1.25rem 1rem; }
+  .welcome-actions { flex-direction: column-reverse; align-items: stretch; }
+}
+
 .hint-toggle-btn {
   display: inline-flex;
   align-items: center;
