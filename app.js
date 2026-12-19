@@ -8,6 +8,7 @@
   };
 
   const STUDY_GUIDE_URL = 'https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/';
+  const EXAM_SITE_URL = 'https://calcomsci.github.io/AWS-GenAI-Practice-Exam/';
 
   const DOMAIN_META = {
     1: { name: 'Domain 1: FM Integration, Data Management & Compliance', weight: 31 },
@@ -21,6 +22,7 @@
     bank: [],
     bankById: {},
     pendingSession: null,
+    shareState: null, // { blob, previewUrl, filename, caption }
     session: null, // { mode, questionIds, currentIndex, answers, struck, flagged, checked, showHints, remainingSec, elapsedSec, questionElapsedSec, questionTimerStopped, startedAt, paused }
     navFilter: 'all',
     reviewFilter: 'all',
@@ -513,20 +515,15 @@
     return out;
   }
 
-  function captureCurrentQuestionScreenshot() {
-    if (!state.session) return;
-    const s = state.session;
-    const q = state.bankById[s.questionIds[s.currentIndex]];
-    const userAns = s.answers[q.id] || [];
-    const isChecked = s.mode === 'study' && !!s.checked[q.id];
+  function getThemeCanvasColors() {
     const isDark = document.body.getAttribute('data-theme') === 'dark';
-
-    const colors = isDark
+    return isDark
       ? {
           bg: '#05070b',
           card: '#0d121a',
           subcard: '#131b26',
           border: '#263548',
+          divider: '#1e293b',
           text: '#f3f4f6',
           heading: '#ffffff',
           muted: '#9ca3af',
@@ -543,6 +540,7 @@
           card: '#ffffff',
           subcard: '#f8fafc',
           border: '#d5d9d9',
+          divider: '#e5e7eb',
           text: '#0f1111',
           heading: '#0f1111',
           muted: '#4b5563',
@@ -554,6 +552,10 @@
           redBg: 'rgba(204, 12, 57, 0.09)',
           factBg: '#f0f9ff'
         };
+  }
+
+  function buildQuestionCanvas(q, userAns, isChecked) {
+    const colors = getThemeCanvasColors();
 
     const width = 1040;
     const padX = 44;
@@ -739,27 +741,303 @@
       }
     });
 
-    const filename = `AIP-C01-${q.id}${isChecked ? '-with-answer' : ''}.png`;
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return canvas;
+  }
 
-      const btn = $('btn-screenshot-question');
-      const lbl = $('screenshot-btn-label');
-      btn.classList.add('done');
-      lbl.textContent = 'Saved ✓';
-      setTimeout(() => {
-        btn.classList.remove('done');
-        lbl.textContent = 'Screenshot';
-      }, 2200);
-    }, 'image/png');
+  function buildResultsCanvas(r) {
+    const colors = getThemeCanvasColors();
+    const width = 1040;
+    const padX = 44;
+    const innerW = width - padX * 2;
+    const scale = 2;
+    const fontBase = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+    const domainStats = {};
+    r.items.forEach((item) => {
+      const d = item.q.domain;
+      if (!domainStats[d]) domainStats[d] = { correct: 0, total: 0 };
+      domainStats[d].total += 1;
+      if (item.correct) domainStats[d].correct += 1;
+    });
+    const activeDomains = Object.keys(DOMAIN_META).filter((d) => domainStats[d]);
+
+    const totalH = 38 + 30 + 42 + 120 + 28 + 32 + activeDomains.length * 56 + 56;
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = totalH * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = colors.bg;
+    ctx.fillRect(0, 0, width, totalH);
+    ctx.fillStyle = colors.card;
+    ctx.strokeStyle = colors.border;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(16, 16, width - 32, totalH - 32);
+    ctx.strokeRect(16, 16, width - 32, totalH - 32);
+    ctx.textBaseline = 'top';
+
+    let y = 38;
+    // Header line
+    ctx.font = `700 15px ${fontBase}`;
+    ctx.fillStyle = colors.accent;
+    ctx.fillText(`AWS Certified Generative AI Developer — Professional (AIP-C01)  •  ${r.mode === 'exam' ? 'Timed Exam Mode' : 'Study & Drill Mode'}`, padX, y);
+    y += 30;
+
+    // Verdict badge + headline
+    const verdictLabel = r.passed ? 'PASS  (≥ 750)' : 'NEEDS MORE STUDY  (< 750)';
+    ctx.font = `800 16px ${fontBase}`;
+    const vW = ctx.measureText(verdictLabel).width + 32;
+    ctx.fillStyle = r.passed ? colors.greenBg : colors.redBg;
+    ctx.strokeStyle = r.passed ? colors.green : colors.red;
+    ctx.lineWidth = 2;
+    ctx.fillRect(padX, y, vW, 34);
+    ctx.strokeRect(padX, y, vW, 34);
+    ctx.fillStyle = r.passed ? colors.green : colors.red;
+    ctx.fillText(verdictLabel, padX + 16, y + 8);
+    y += 48;
+
+    // 3 Score Stat Boxes
+    const gap = 16;
+    const cardW = (innerW - gap * 2) / 3;
+    const stats = [
+      { label: 'AWS SCALED SCORE', val: `${r.scaledScore}`, sub: 'Passing threshold: 750 / 1000', accent: r.passed ? colors.green : colors.red },
+      { label: 'RAW ACCURACY', val: `${r.correctCount} / ${r.total}`, sub: `${r.percent}% correct`, accent: colors.heading },
+      { label: 'TIME USED', val: formatTime(r.timeUsedSec), sub: `${r.flaggedCount} flagged`, accent: colors.heading }
+    ];
+    stats.forEach((st, i) => {
+      const bx = padX + i * (cardW + gap);
+      ctx.fillStyle = colors.subcard;
+      ctx.strokeStyle = colors.border;
+      ctx.lineWidth = 1;
+      ctx.fillRect(bx, y, cardW, 102);
+      ctx.strokeRect(bx, y, cardW, 102);
+
+      ctx.font = `700 13px ${fontBase}`;
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(st.label, bx + 18, y + 14);
+
+      ctx.font = `800 34px ${fontBase}`;
+      ctx.fillStyle = st.accent;
+      ctx.fillText(st.val, bx + 18, y + 36);
+
+      ctx.font = `500 13px ${fontBase}`;
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(st.sub, bx + 18, y + 78);
+    });
+    y += 126;
+
+    // Domain Performance Bars
+    ctx.font = `700 18px ${fontBase}`;
+    ctx.fillStyle = colors.heading;
+    ctx.fillText('Performance by AIP-C01 Domain', padX, y);
+    y += 32;
+
+    activeDomains.forEach((d) => {
+      const st = domainStats[d];
+      const pct = Math.round((st.correct / st.total) * 100);
+      const barColor = pct >= 75 ? colors.green : pct >= 60 ? '#ff9900' : colors.red;
+
+      ctx.font = `700 15px ${fontBase}`;
+      ctx.fillStyle = colors.text;
+      ctx.fillText(DOMAIN_META[d].name, padX, y);
+
+      const scoreStr = `${st.correct} / ${st.total} (${pct}%)`;
+      const sW = ctx.measureText(scoreStr).width;
+      ctx.fillText(scoreStr, padX + innerW - sW, y);
+
+      const barY = y + 24;
+      ctx.fillStyle = colors.divider;
+      ctx.fillRect(padX, barY, innerW, 14);
+      ctx.fillStyle = barColor;
+      ctx.fillRect(padX, barY, Math.max(4, (innerW * pct) / 100), 14);
+
+      y += 56;
+    });
+
+    // Footer
+    const dateStamp = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    ctx.font = `600 13px ${fontBase}`;
+    ctx.fillStyle = colors.muted;
+    ctx.fillText(`Completed ${dateStamp}  •  Practice free at calcomsci.github.io/AWS-GenAI-Practice-Exam`, padX, y + 10);
+
+    return canvas;
+  }
+
+  function canvasToBlobAsync(canvas) {
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
+  }
+
+  async function copyImageBlobToClipboard(blob) {
+    if (!blob || !navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
+      return false;
+    }
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function downloadBlobFile(blob, filename) {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function captureCurrentQuestionScreenshot() {
+    if (!state.session) return;
+    const s = state.session;
+    const q = state.bankById[s.questionIds[s.currentIndex]];
+    const userAns = s.answers[q.id] || [];
+    const isChecked = s.mode === 'study' && !!s.checked[q.id];
+    const canvas = buildQuestionCanvas(q, userAns, isChecked);
+    const blob = await canvasToBlobAsync(canvas);
+    if (!blob) return;
+
+    const filename = `AIP-C01-${q.id}${isChecked ? '-with-answer' : ''}.png`;
+    downloadBlobFile(blob, filename);
+
+    const btn = $('btn-screenshot-question');
+    const lbl = $('screenshot-btn-label');
+    btn.classList.add('done');
+    lbl.textContent = 'Saved ✓';
+    setTimeout(() => {
+      btn.classList.remove('done');
+      lbl.textContent = 'Screenshot';
+    }, 2200);
+  }
+
+  function closeShareModal() {
+    $('modal-share').classList.add('hidden');
+  }
+
+  function buildSocialPlatforms(caption) {
+    const encText = encodeURIComponent(caption);
+    const encUrl = encodeURIComponent(EXAM_SITE_URL);
+    return [
+      { name: 'X (Twitter)', icon: '𝕏', color: '#0f1419', hint: 'Open & paste', url: `https://x.com/intent/tweet?text=${encText}&url=${encUrl}` },
+      { name: 'Facebook', icon: 'f', color: '#1877f2', hint: 'Open & paste', url: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${encText}` },
+      { name: 'TikTok', icon: '♪', color: '#111111', hint: 'Upload / paste', url: 'https://www.tiktok.com/upload' },
+      { name: 'YouTube (Post)', icon: '▶', color: '#ff0000', hint: '+ Create post', url: 'https://www.youtube.com/' },
+      { name: 'LinkedIn', icon: 'in', color: '#0a66c2', hint: 'Open & paste', url: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(`${caption}\n${EXAM_SITE_URL}`)}` },
+      { name: 'Reddit', icon: 'r/', color: '#ff4500', hint: 'r/AWSCertifications', url: `https://www.reddit.com/submit?url=${encUrl}&title=${encText}` },
+      { name: 'Instagram', icon: 'IG', color: '#e1306c', hint: 'Upload PNG', url: 'https://www.instagram.com/' },
+      { name: 'Threads', icon: '@', color: '#101010', hint: 'Open & paste', url: `https://www.threads.net/intent/post?text=${encodeURIComponent(`${caption} ${EXAM_SITE_URL}`)}` },
+      { name: 'Bluesky', icon: '🦋', color: '#1185fe', hint: 'Open & paste', url: `https://bsky.app/intent/compose?text=${encodeURIComponent(`${caption} ${EXAM_SITE_URL}`)}` },
+      { name: 'Discord', icon: '💬', color: '#5865f2', hint: 'Paste in chat', url: 'https://discord.com/app' }
+    ];
+  }
+
+  async function openShareModal({ title, filename, blob, caption }) {
+    if (!blob) return;
+    if (state.shareState && state.shareState.previewUrl) {
+      URL.revokeObjectURL(state.shareState.previewUrl);
+    }
+    const previewUrl = URL.createObjectURL(blob);
+    state.shareState = { blob, previewUrl, filename, caption };
+
+    $('modal-share-title').textContent = title;
+    $('share-preview-img').src = previewUrl;
+
+    const statusEl = $('share-clipboard-status');
+    const copied = await copyImageBlobToClipboard(blob);
+    if (copied) {
+      statusEl.className = 'share-status-banner';
+      statusEl.textContent = '✓ Screenshot copied to your clipboard — pick a social site below and press Paste (Cmd+V / Ctrl+V)!';
+    } else {
+      statusEl.className = 'share-status-banner fallback';
+      statusEl.textContent = 'Screenshot ready below! Your browser blocked automatic image clipboard copy—click "Download PNG" or "Copy Image" to share.';
+    }
+
+    // Native share button (iOS / Android / supported browsers)
+    const nativeBtn = $('btn-share-native');
+    let canNativeFileShare = false;
+    try {
+      const testFile = new File([blob], filename, { type: 'image/png' });
+      canNativeFileShare = !!(navigator.share && (!navigator.canShare || navigator.canShare({ files: [testFile] })));
+    } catch (_) {}
+    nativeBtn.classList.toggle('hidden', !canNativeFileShare);
+
+    // Render popular Western social platform buttons
+    const platforms = buildSocialPlatforms(caption);
+    const grid = $('share-platforms-grid');
+    grid.innerHTML = '';
+    platforms.forEach((p) => {
+      const a = document.createElement('a');
+      a.className = 'social-share-btn';
+      a.href = p.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = `
+        <span class="social-share-left">
+          <span class="social-share-icon" style="background:${p.color}">${escapeHtml(p.icon)}</span>
+          <span>${escapeHtml(p.name)}</span>
+        </span>
+        <span class="social-share-hint">${escapeHtml(p.hint)} ↗</span>
+      `;
+      a.addEventListener('click', () => {
+        // Best-effort refresh of image on clipboard right before opening the social tab
+        copyImageBlobToClipboard(blob);
+      });
+      grid.appendChild(a);
+    });
+
+    $('modal-share').classList.remove('hidden');
+  }
+
+  async function shareCurrentQuestion() {
+    if (!state.session) return;
+    const s = state.session;
+    const q = state.bankById[s.questionIds[s.currentIndex]];
+    const userAns = s.answers[q.id] || [];
+    const isChecked = s.mode === 'study' && !!s.checked[q.id];
+    const canvas = buildQuestionCanvas(q, userAns, isChecked);
+    const blob = await canvasToBlobAsync(canvas);
+    if (!blob) return;
+
+    let caption;
+    if (isChecked) {
+      const ok = isCorrectAnswer(q, userAns);
+      caption = ok
+        ? `Just nailed ${q.id} (${q.topic}) on the AWS AIP-C01 Practice Exam Simulator! #AWS #GenAI #AIPC01`
+        : `Working through ${q.id} (${q.topic}) on the AWS AIP-C01 Practice Exam Simulator—tough one! What would you have picked? #AWS #GenAI #AIPC01`;
+    } else {
+      caption = `Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) — how would you solve ${q.id} (${q.topic})? #AWS #GenAI #AIPC01`;
+    }
+
+    await openShareModal({
+      title: `Share Question ${q.id}`,
+      filename: `AIP-C01-${q.id}${isChecked ? '-with-answer' : ''}.png`,
+      blob,
+      caption
+    });
+  }
+
+  async function shareFinalResults() {
+    if (!state.lastResults) return;
+    const r = state.lastResults;
+    const canvas = buildResultsCanvas(r);
+    const blob = await canvasToBlobAsync(canvas);
+    if (!blob) return;
+
+    const modeName = r.mode === 'exam' ? '75-Question Timed Exam' : `${r.total}-Question Study Drill`;
+    const verdict = r.passed ? 'PASSED' : 'Completed';
+    const caption = `${verdict} an AWS AIP-C01 ${modeName} with a scaled score of ${r.scaledScore}/1000 (${r.correctCount}/${r.total} • ${r.percent}%)! #AWS #GenAI #AIPC01`;
+
+    await openShareModal({
+      title: 'Share Your Exam Results',
+      filename: `AIP-C01-Results-${r.scaledScore}.png`,
+      blob,
+      caption
+    });
   }
 
   // ---------- Start Session ----------
@@ -896,6 +1174,7 @@
     const hintBtn = $('btn-toggle-hints');
     const copyBtn = $('btn-copy-question');
     const shotBtn = $('btn-screenshot-question');
+    const shareBtn = $('btn-share-question');
     const showHintsNow = s.mode === 'study' && !!s.showHints;
     if (s.mode === 'study') {
       hintBtn.classList.remove('hidden');
@@ -904,10 +1183,12 @@
       $('hint-toggle-label').textContent = showHintsNow ? 'Keyword Hints: ON' : 'Keyword Hints: OFF';
       copyBtn.classList.remove('hidden');
       shotBtn.classList.remove('hidden');
+      shareBtn.classList.remove('hidden');
     } else {
       hintBtn.classList.add('hidden');
       copyBtn.classList.add('hidden');
       shotBtn.classList.add('hidden');
+      shareBtn.classList.add('hidden');
     }
 
     if (showHintsNow && Array.isArray(q.keywords) && q.keywords.length) {
@@ -1449,6 +1730,48 @@
 
     $('btn-copy-question').addEventListener('click', copyCurrentQuestion);
     $('btn-screenshot-question').addEventListener('click', captureCurrentQuestionScreenshot);
+    $('btn-share-question').addEventListener('click', shareCurrentQuestion);
+
+    // Share modal controls
+    $('btn-close-share').addEventListener('click', closeShareModal);
+    $('modal-share').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-share') closeShareModal();
+    });
+    $('btn-share-recopy-img').addEventListener('click', async () => {
+      if (!state.shareState) return;
+      const ok = await copyImageBlobToClipboard(state.shareState.blob);
+      const btn = $('btn-share-recopy-img');
+      btn.textContent = ok ? '✓ Image Copied' : 'Use Download PNG';
+      setTimeout(() => { btn.textContent = '📋 Copy Image'; }, 2000);
+    });
+    $('btn-share-copy-caption').addEventListener('click', async () => {
+      if (!state.shareState) return;
+      try {
+        await navigator.clipboard.writeText(`${state.shareState.caption}\n${EXAM_SITE_URL}`);
+      } catch (_) {}
+      const btn = $('btn-share-copy-caption');
+      btn.textContent = '✓ Caption Copied';
+      setTimeout(() => { btn.textContent = '📝 Copy Caption'; }, 2000);
+    });
+    $('btn-share-download').addEventListener('click', () => {
+      if (!state.shareState) return;
+      downloadBlobFile(state.shareState.blob, state.shareState.filename);
+      const btn = $('btn-share-download');
+      btn.textContent = '✓ Downloaded';
+      setTimeout(() => { btn.textContent = '⬇ Download PNG'; }, 2000);
+    });
+    $('btn-share-native').addEventListener('click', async () => {
+      if (!state.shareState || !navigator.share) return;
+      try {
+        const file = new File([state.shareState.blob], state.shareState.filename, { type: 'image/png' });
+        await navigator.share({
+          title: 'AWS AIP-C01 Practice Exam',
+          text: state.shareState.caption,
+          url: EXAM_SITE_URL,
+          files: [file]
+        });
+      } catch (_) {}
+    });
 
     $('btn-toggle-hints').addEventListener('click', () => {
       if (!state.session || state.session.mode !== 'study') return;
@@ -1519,6 +1842,7 @@
     });
 
     // Results actions
+    $('btn-share-results').addEventListener('click', shareFinalResults);
     $('btn-back-home').addEventListener('click', renderHome);
     $('btn-retry-missed').addEventListener('click', () => {
       const missed = state.lastResults.items.filter((i) => !i.correct).map((i) => i.q);
@@ -1544,8 +1868,12 @@
 
     // Keyboard shortcuts while in active exam
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('modal-share').classList.contains('hidden')) {
+        closeShareModal();
+        return;
+      }
       if (!$('view-exam').classList.contains('active')) return;
-      if (!$('modal-submit').classList.contains('hidden') || !$('modal-pause').classList.contains('hidden')) return;
+      if (!$('modal-submit').classList.contains('hidden') || !$('modal-pause').classList.contains('hidden') || !$('modal-share').classList.contains('hidden')) return;
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
       if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'n') {

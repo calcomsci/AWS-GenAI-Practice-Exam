@@ -335,6 +335,9 @@
                 <button type="button" id="btn-screenshot-question" class="study-tool-btn hidden" title="Download a high-resolution PNG screenshot of this question and answer for your study records">
                   <span aria-hidden="true">📸</span> <span id="screenshot-btn-label">Screenshot</span>
                 </button>
+                <button type="button" id="btn-share-question" class="study-tool-btn hidden" title="Copy this question screenshot to your clipboard and share on social media">
+                  <span aria-hidden="true">🔗</span> <span id="share-btn-label">Share</span>
+                </button>
                 <button type="button" id="btn-toggle-hints" class="hint-toggle-btn hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
                   <span id="hint-toggle-label">Keyword Hints: ON</span>
                 </button>
@@ -409,7 +412,8 @@
         </p>
 
         <div class="results-actions">
-          <button type="button" id="btn-retry-missed" class="btn btn-primary">Retry Missed Questions</button>
+          <button type="button" id="btn-share-results" class="btn btn-primary">🔗 Share Results on Social Media</button>
+          <button type="button" id="btn-retry-missed" class="btn btn-outline">Retry Missed Questions</button>
           <button type="button" id="btn-retry-flagged" class="btn btn-outline">Retry Flagged Questions</button>
           <button type="button" id="btn-back-home" class="btn btn-accent">Back to Home</button>
         </div>
@@ -467,6 +471,34 @@
       <div class="modal-actions">
         <button type="button" id="btn-resume-timer" class="btn btn-primary btn-block">Resume Exam</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Social Share Modal (Question & Final Results) -->
+  <div id="modal-share" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-share-title">
+    <div class="modal-card share-modal-card">
+      <div class="share-modal-header">
+        <h3 id="modal-share-title">Share Screenshot</h3>
+        <button type="button" id="btn-close-share" class="icon-btn" aria-label="Close share dialog">✕</button>
+      </div>
+
+      <div id="share-clipboard-status" class="share-status-banner">
+        Preparing screenshot for your clipboard…
+      </div>
+
+      <div class="share-preview-wrap">
+        <img id="share-preview-img" class="share-preview-img" alt="Preview of generated share screenshot" />
+      </div>
+
+      <div class="share-quick-actions">
+        <button type="button" id="btn-share-recopy-img" class="btn btn-outline btn-sm">📋 Copy Image</button>
+        <button type="button" id="btn-share-copy-caption" class="btn btn-outline btn-sm">📝 Copy Caption</button>
+        <button type="button" id="btn-share-download" class="btn btn-outline btn-sm">⬇ Download PNG</button>
+        <button type="button" id="btn-share-native" class="btn btn-accent btn-sm hidden">📤 Device Share</button>
+      </div>
+
+      <div class="share-platforms-heading">Open a Social Platform &amp; Paste Your Screenshot (<kbd>Cmd+V</kbd> / <kbd>Ctrl+V</kbd>):</div>
+      <div id="share-platforms-grid" class="share-platforms-grid"></div>
     </div>
   </div>
 
