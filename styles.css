@@ -91,6 +91,15 @@ html, body {
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
+code {
+  background: var(--code-bg);
+  color: var(--code-text);
+  padding: 0.08rem 0.34rem;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  font-weight: 600;
+}
 
 .hidden { display: none !important; }
 
@@ -1208,6 +1217,66 @@ body[data-theme="dark"] .option-btn.selected .option-letter { color: #05070b; }
 }
 .ordering-select.correct { border-color: var(--green); background: var(--green-bg); }
 .ordering-select.incorrect { border-color: var(--red); background: var(--red-bg); }
+
+/* Study Mode On-Demand Progressive Hint Ladder */
+.study-hint-panel {
+  margin-top: 0.95rem;
+  padding: 0.85rem 1rem;
+  border-radius: 9px;
+  border: 1px dashed var(--amber-border);
+  background: var(--card-bg);
+}
+.study-hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.hint-step-btn {
+  border-color: var(--amber-border);
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.hint-step-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.study-hint-list {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.study-hint-card {
+  padding: 0.65rem 0.85rem;
+  border-radius: 7px;
+  border-left: 4px solid var(--accent-bright);
+  background: var(--panel);
+  font-size: 0.89rem;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.study-hint-card.hint-cut {
+  border-left-color: var(--red);
+  background: var(--red-bg);
+}
+.study-hint-card.hint-guide {
+  border-left-color: var(--accent);
+  background: var(--fact-bg);
+}
+.study-hint-label {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-right: 0.45rem;
+  color: var(--amber);
+}
+.study-hint-card.hint-cut .study-hint-label { color: var(--red); }
+.study-hint-card.hint-guide .study-hint-label { color: var(--accent); }
 
 /* Study Action Bar & Dissection */
 .study-action-bar {

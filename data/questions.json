@@ -39,7 +39,8 @@
       "P95 latency under 3 seconds",
       "minimize per-claim inference cost",
       "without building custom frame-extraction pipelines"
-    ]
+    ],
+    "hint": "Look for a single Bedrock model family that natively accepts text, images, AND video in one Converse API call while optimizing for low latency and low cost."
   },
   {
     "id": "Q02",
@@ -79,7 +80,8 @@
       "45 GB of unlabeled",
       "does not have labeled prompt-completion pairs",
       "base model itself to internalize this specialized domain language"
-    ]
+    ],
+    "hint": "Focus on the data type: 45 GB of unlabeled domain text with NO prompt-completion pairs—which Bedrock customization method teaches new domain vocabulary from raw unlabeled text?"
   },
   {
     "id": "Q03",
@@ -121,7 +123,8 @@
       "no human-written gold labels",
       "smaller, faster model that preserves the frontier model's domain quality",
       "minimal custom ML engineering"
-    ]
+    ],
+    "hint": "You have 20,000 raw production prompts, no human gold labels, and a frontier teacher model whose quality you want transferred into a smaller, faster student model automatically."
   },
   {
     "id": "Q04",
@@ -162,7 +165,8 @@
       "governing definitions and parent section exceptions sit outside",
       "Increasing fixed chunks to 2,000 tokens drops retrieval precision",
       "least custom code"
-    ]
+    ],
+    "hint": "You need small child chunks for sharp vector search precision paired with larger parent context blocks sent to the LLM—check which built-in Knowledge Base chunking mode does both."
   },
   {
     "id": "Q05",
@@ -204,7 +208,8 @@
       "tolerate sub-second retrieval latency",
       "minimizing monthly vector storage and idle compute costs",
       "zero cluster management"
-    ]
+    ],
+    "hint": "90 million vectors + only 300 queries/day + zero cluster management + lowest idle cost: rule out always-on clusters or provisioned DB instances."
   },
   {
     "id": "Q06",
@@ -252,7 +257,8 @@
       "prohibit employees of one tenant from ever retrieving documents belonging to another tenant",
       "scope searches by `country` and `effective_year`",
       "Select TWO"
-    ]
+    ],
+    "hint": "Split into two halves: (1) how you attach `tenant_id`/`country`/`effective_year` metadata to S3 documents, and (2) how your backend enforces `tenant_id` filtering at query time."
   },
   {
     "id": "Q07",
@@ -293,7 +299,8 @@
       "default text parser",
       "table values are scrambled",
       "minimal custom code"
-    ]
+    ],
+    "hint": "Standard text extraction breaks tables and ignores schematics/charts—look for a managed Knowledge Base parser that visually interprets multimodal PDF layouts."
   },
   {
     "id": "Q08",
@@ -334,7 +341,8 @@
       "400 million daily sales rows stored in Amazon Redshift",
       "accurate aggregations",
       "least custom orchestration code"
-    ]
+    ],
+    "hint": "Vector embeddings cannot accurately compute SQL sums/percentages across 400M tabular rows—look for a managed Bedrock Knowledge Base capability that translates questions directly into SQL against Redshift."
   },
   {
     "id": "Q09",
@@ -382,7 +390,8 @@
       "all patient PII/PHI be redacted",
       "serverless AWS data preparation architecture",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two distinct jobs on 6 TB in S3 with zero servers to manage: one serverless ETL service for exact/near deduplication, and one managed NLP service for PII/PHI detection & redaction."
   },
   {
     "id": "Q10",
@@ -424,7 +433,8 @@
       "idle for the remaining 21 hours",
       "standard Amazon Bedrock API alongside Bedrock Guardrails",
       "without managing GPU instances or paying for idle 24/7 GPU capacity"
-    ]
+    ],
+    "hint": "You already have Hugging Face SafeTensors weights in S3, need Bedrock API + Guardrails, and must NOT pay for idle GPUs during 21 idle hours/day."
   },
   {
     "id": "Q11",
@@ -465,7 +475,8 @@
       "5 to 9 minutes on a GPU instance",
       "do not wait synchronously",
       "scale down to zero when the queue is empty"
-    ]
+    ],
+    "hint": "Check the three SageMaker hosting signals together: 200 MB payload, 5–9 min GPU processing time, non-synchronous clients, and scale-to-zero when idle."
   },
   {
     "id": "Q12",
@@ -518,7 +529,8 @@
       "centralized schema cataloging with fine-grained table/column access controls",
       "immutable audit log of every identity that read, modified, or trained",
       "Select THREE"
-    ]
+    ],
+    "hint": "Use the Three-Slot Rule: match Slot 1 (immutable point-in-time S3 snapshots), Slot 2 (schema catalog + table/column permissions), and Slot 3 (identity audit log of S3 reads & training jobs)."
   },
   {
     "id": "Q13",
@@ -559,7 +571,8 @@
       "took 6 to 10 minutes",
       "inserted, updated, or deleted in the vector index within seconds",
       "without scanning the full S3 bucket"
-    ]
+    ],
+    "hint": "Eliminate anything that rescans the entire 400,000-document S3 bucket—look for the Bedrock Knowledge Base API that directly ingests or deletes individual documents on demand."
   },
   {
     "id": "Q14",
@@ -600,7 +613,8 @@
       "Vector memory and OCU costs are 2.8x above budget",
       "lower-dimensional normalized embeddings",
       "cuts vector index memory footprint by more than half"
-    ]
+    ],
+    "hint": "You need to slash vector memory by >50% with <1% recall drop—look for an embedding model that natively supports Matryoshka/configurable lower output dimensions without re-architecting the vector DB."
   },
   {
     "id": "Q15",
@@ -641,7 +655,8 @@
       "query an Amazon Bedrock Knowledge Base in their native languages",
       "English-centric embedding model produces low retrieval recall",
       "lowest storage overhead and operational complexity"
-    ]
+    ],
+    "hint": "Translating and storing duplicate copies of every manual in 6 languages bloats storage—look for a multilingual embedding model that maps queries and documents across languages into one shared vector space."
   },
   {
     "id": "Q16",
@@ -682,7 +697,8 @@
       "linked facts sit across four separate documents",
       "extracts entities and traverses multi-hop relationships",
       "minimal custom graph code"
-    ]
+    ],
+    "hint": "Standard vector search struggles when facts are split across 4 separate documents—look for a managed Bedrock Knowledge Base graph option that links entities across documents."
   },
   {
     "id": "Q17",
@@ -724,7 +740,8 @@
       "enforce existing per-user document ACLs",
       "no engineering bandwidth to build custom connectors",
       "LEAST operational overhead"
-    ]
+    ],
+    "hint": "10 business days, 4 SaaS connectors, strict source ACL enforcement, and zero engineering bandwidth to build UI or connectors: pick the highest-level turnkey AWS SaaS service."
   },
   {
     "id": "Q18",
@@ -772,7 +789,8 @@
       "encrypted with a customer-managed AWS KMS key",
       "pass Bedrock schema validation on the first attempt",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two compliance requirements for Bedrock fine-tuning: (1) private VPC + KMS encryption for data/artifacts, and (2) the exact JSONL file format required to pass Bedrock schema validation."
   },
   {
     "id": "Q19",
@@ -813,7 +831,8 @@
       "Monday morning clinic peaks",
       "intermittent `ThrottlingException` errors",
       "least operational overhead"
-    ]
+    ],
+    "hint": "EU data residency prohibits routing outside the EU, while single-region quotas throttle at peak—which Bedrock routing profile spreads load strictly across EU Regions without leaving Europe?"
   },
   {
     "id": "Q20",
@@ -861,7 +880,8 @@
       "exact lecture segment and visual slide content",
       "serverless, managed AWS ingestion pipeline",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two serverless steps are needed for 1,800 hours of MP4 video: (1) managed speech/visual extraction that preserves timestamps, and (2) indexing timestamped segments for grounded retrieval."
   },
   {
     "id": "Q21",
@@ -911,7 +931,8 @@
       "Amazon Bedrock Knowledge Bases",
       "correct sequential order",
       "order each step from 1 to 5"
-    ]
+    ],
+    "hint": "Think in lifecycle order: govern & prepare the source data first, build & sync the Knowledge Base next, then evaluate retrieval accuracy before production rollout."
   },
   {
     "id": "Q22",
@@ -961,7 +982,8 @@
       "model customization lifecycle steps",
       "from initial justification to production deployment",
       "order each step from 1 to 5"
-    ]
+    ],
+    "hint": "Follow AWS best practice: never start by fine-tuning! First prove prompting/RAG isn't enough, then curate & validate data, train, evaluate against the baseline, and deploy."
   },
   {
     "id": "Q23",
@@ -1002,7 +1024,8 @@
       "annotating 10,000 more manually is too slow and expensive",
       "synthetic data",
       "avoiding hallucinated labels, duplicate phrasing, and model collapse"
-    ]
+    ],
+    "hint": "Generating synthetic data blindly causes model collapse—look for a teacher-model generation workflow paired with strict deduplication, automated quality/schema filtering, and human spot-checking."
   },
   {
     "id": "Q24",
@@ -1045,7 +1068,8 @@
       "three separate request-serialization and response-parsing adapters",
       "one Anthropic-specific beta parameter",
       "LEAST maintenance overhead"
-    ]
+    ],
+    "hint": "Eliminate provider-specific InvokeModel adapters—look for the unified Bedrock API that handles Nova, Claude, and Llama identically while still allowing provider-specific `additionalModelRequestFields`."
   },
   {
     "id": "Q25",
@@ -1085,7 +1109,8 @@
       "Amazon Bedrock Converse API",
       "sometimes answers coverage questions from general insurance knowledge instead of invoking get_policy_coverage",
       "always calls get_policy_coverage on the initial turn"
-    ]
+    ],
+    "hint": "When a model skips a required tool on turn 1, look for the Converse `toolChoice` setting that forces a specific tool name—and remember you must return the `toolResult` in a user message."
   },
   {
     "id": "Q26",
@@ -1125,7 +1150,8 @@
       "wraps its JSON output in Markdown code fences",
       "omits required numeric fields",
       "MOST reliable strict-schema JSON extraction"
-    ]
+    ],
+    "hint": "Prompting alone ('please return valid JSON') still leaks Markdown fences—look for strict schema enforcement via tool-use / structured output combined with validation."
   },
   {
     "id": "Q27",
@@ -1166,7 +1192,8 @@
       "take up to 90 minutes",
       "strict per-session compute isolation",
       "without rewriting its custom LangGraph orchestration loop"
-    ]
+    ],
+    "hint": "You already have a cyclic LangGraph Python workflow that runs up to 90 minutes and needs per-session isolation—eliminate services that force you to rewrite the graph or cap execution at 15 minutes."
   },
   {
     "id": "Q28",
@@ -1214,7 +1241,8 @@
       "excessive input tokens from bloated tool schemas",
       "multi-agent architecture",
       "Select TWO"
-    ]
+    ],
+    "hint": "34 tools in one monolithic prompt causes tool confusion and token bloat—pair specialized domain sub-agents with a lightweight supervisor/router that delegates cleanly."
   },
   {
     "id": "Q29",
@@ -1256,7 +1284,8 @@
       "automatically remember the client's risk tolerance",
       "without replaying hundreds of raw historical chat turns",
       "minimal custom engineering"
-    ]
+    ],
+    "hint": "Two memory horizons are required without custom boilerplate: short-term turn recall inside a 20-minute session AND long-term extracted user preferences across months."
   },
   {
     "id": "Q30",
@@ -1297,7 +1326,8 @@
       "45 internal REST microservices (documented with OpenAPI specifications) and AWS Lambda utilities",
       "centralized OAuth 2.0 and IAM credential mediation",
       "dynamically discover only the top relevant tools per query"
-    ]
+    ],
+    "hint": "Multiple agent frameworks (Strands, CrewAI) need centralized OAuth2/IAM mediation over 45 OpenAPI/Lambda tools PLUS semantic tool discovery so prompts stay small."
   },
   {
     "id": "Q31",
@@ -1338,7 +1368,8 @@
       "synchronously in under 8 seconds",
       "branch conditionally",
       "visual authoring and immutable versioned aliases"
-    ]
+    ],
+    "hint": "Deterministic, visual low-code branching + synchronous <8s execution + immutable versioned aliases: distinguish declarative GenAI flow builders from autonomous agents or batch jobs."
   },
   {
     "id": "Q32",
@@ -1379,7 +1410,8 @@
       "between 2 and 14 business days",
       "durable audit history",
       "retry Bedrock ThrottlingException errors with exponential backoff"
-    ]
+    ],
+    "hint": "Human approvals taking 2 to 14 days immediately rule out synchronous short-lived pipelines—look for durable long-running state orchestration with callback task tokens."
   },
   {
     "id": "Q33",
@@ -1426,7 +1458,8 @@
       "compare two candidate prompt designs across different Bedrock models",
       "accidental edit to a shared draft prompt recently broke production",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two problems to fix with Bedrock Prompt Management: decouple prompt text/model variants from app code AND pin immutable numbered versions (never DRAFT) in production."
   },
   {
     "id": "Q34",
@@ -1473,7 +1506,8 @@
       "misclassifies borderline exception cases",
       "follows contradictory instructions embedded inside applicant-submitted text",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two failure modes in the stem: (1) skipping reasoning steps & rare exceptions (fix with explicit reasoning/few-shot examples), and (2) obeying attacker text inside applicant input (fix with XML delimiter separation)."
   },
   {
     "id": "Q35",
@@ -1514,7 +1548,8 @@
       "sends every prior message on every Bedrock Converse call",
       "Input token costs have quadrupled",
       "misses early hardware specs mentioned in turn 2 ('lost in the middle')"
-    ]
+    ],
+    "hint": "Sending all 60 turns explodes cost and triggers 'lost in the middle', while discarding history loses turn-2 specs—look for the hybrid pattern combining recent verbatim turns with a rolling summary."
   },
   {
     "id": "Q36",
@@ -1555,7 +1590,8 @@
       "time-to-first-token (TTFT) under 1.5 seconds",
       "unidirectional HTTP Server-Sent Events (SSE)",
       "without maintaining persistent WebSocket connection-tracking tables"
-    ]
+    ],
+    "hint": "Notice the exact constraints: 45–70s total generation, <1.5s TTFT, unidirectional SSE behind CloudFront, serverless, and NO WebSocket connection table in DynamoDB."
   },
   {
     "id": "Q37",
@@ -1603,7 +1639,8 @@
       "must not exhaust Bedrock requests-per-minute (RPM) quotas",
       "malformed events that repeatedly fail parsing must be isolated",
       "Select TWO"
-    ]
+    ],
+    "hint": "Match the two reliability requirements: (1) strict per-`orderId` ordering with controlled concurrency to protect Bedrock RPM, and (2) a Dead-Letter Queue (DLQ) to isolate poison messages."
   },
   {
     "id": "Q38",
@@ -1644,7 +1681,8 @@
       "merge the top passages with live patient lab results",
       "custom inline citation brackets",
       "stream tokens back to the UI"
-    ]
+    ],
+    "hint": "Because you need custom reranking, external FHIR lab data merging, custom inline citations, and streaming, decide between the black-box `RetrieveAndGenerate` API vs. `Retrieve` + `ConverseStream`."
   },
   {
     "id": "Q39",
@@ -1683,7 +1721,8 @@
     "keywords": [
       "legacy mainframe API reachable only inside an air-gapped on-premises network segment",
       "strictly prohibits granting AWS IAM roles, Amazon Bedrock, or AWS Lambda functions network connectivity or credentials"
-    ]
+    ],
+    "hint": "Bedrock and Lambda are strictly forbidden from touching the air-gapped on-prem mainframe—look for the Bedrock Agents feature that pauses and returns tool parameters to the caller's client application."
   },
   {
     "id": "Q40",
@@ -1726,7 +1765,8 @@
       "frequent arithmetic hallucinations",
       "exec() inside the team's main application container triggered a critical security audit finding",
       "MOST secure, low-overhead solution"
-    ]
+    ],
+    "hint": "LLMs hallucinate math and running `exec()` inside your app container is an RCE security nightmare—look for a managed sandboxed code-execution capability."
   },
   {
     "id": "Q41",
@@ -1779,7 +1819,8 @@
       "zero accidental leakage of draft prompt/guardrail edits into production",
       "automated quality and safety regression gates",
       "Select THREE"
-    ]
+    ],
+    "hint": "Three-Slot Rule: match (1) repeatable multi-account IaC, (2) immutable numbered prompt/guardrail versions instead of DRAFT, and (3) automated quality/safety evaluation gates in CI/CD."
   },
   {
     "id": "Q42",
@@ -1820,7 +1861,8 @@
       "create Jira issues and ServiceNow incident tickets directly from chat",
       "respect each employee's existing document-level access control lists (ACLs)",
       "minimal custom connector or UI development"
-    ]
+    ],
+    "hint": "Search + ticket creation across SharePoint, Salesforce, Jira, and ServiceNow with source ACL enforcement and launch in weeks: pick the turnkey enterprise GenAI assistant with built-in plugins."
   },
   {
     "id": "Q43",
@@ -1869,7 +1911,8 @@
       "synchronous function-calling workflow",
       "Amazon Bedrock Converse API",
       "order each step from 1 to 5"
-    ]
+    ],
+    "hint": "Trace the Bedrock Converse tool-use loop step by step: send user prompt + tool definitions -> inspect `toolUse` stop reason -> invoke internal API -> return `toolResult` -> receive final answer."
   },
   {
     "id": "Q44",
@@ -1910,7 +1953,8 @@
       "ignore its system prompt",
       "managed, low-overhead control",
       "without blocking legitimate system instructions"
-    ]
+    ],
+    "hint": "The attack is hidden inside retrieved untrusted documents (indirect prompt injection)—look for the Bedrock Guardrails filter designed specifically for prompt attacks with input tagging."
   },
   {
     "id": "Q45",
@@ -1951,7 +1995,8 @@
       "drifts into unrelated wellness tips",
       "real-time, managed control",
       "against the retrieved source chunks and user query"
-    ]
+    ],
+    "hint": "The model fabricates numbers missing from retrieved chunks and goes off-topic—look for the real-time Bedrock Guardrails check that scores grounding and relevance against source chunks."
   },
   {
     "id": "Q46",
@@ -1991,7 +2036,8 @@
       "Probabilistic LLM-as-a-Judge checks still miss subtle numerical edge cases",
       "formal, mathematically verifiable validation",
       "written HR policy rules with minimal false positives"
-    ]
+    ],
+    "hint": "Probabilistic LLM-as-a-Judge still misses numerical rule combinations—look for the Bedrock Guardrails feature that uses formal logic / mathematical verification against policy rules."
   },
   {
     "id": "Q47",
@@ -2031,7 +2077,8 @@
       "refuse to provide personalized investment or tax advice, even when customers phrase requests indirectly",
       "never output profanity, three named competitor bank brands, or internal unreleased project codenames",
       "least custom code"
-    ]
+    ],
+    "hint": "Two distinct filtering needs: semantic refusal of paraphrased topics (Denied Topics) AND exact blocking of profanity, competitor names, and codenames (Word Filters)."
   },
   {
     "id": "Q48",
@@ -2071,7 +2118,8 @@
       "Social Security numbers, credit card numbers, and proprietary subscriber IDs formatted as `SUB-84729104`",
       "prohibit QA analysts from viewing those sensitive identifiers",
       "must still produce a readable summary of every call rather than discarding"
-    ]
+    ],
+    "hint": "Privacy rules forbid showing SSNs/credit cards/`SUB-########`, yet the pipeline must still output a readable summary rather than blocking the whole call—pick `ANONYMIZE` + custom regex over `BLOCK`."
   },
   {
     "id": "Q49",
@@ -2112,7 +2160,8 @@
       "external partner LLM",
       "exact same centralized guardrail versions",
       "without migrating those models onto Amazon Bedrock"
-    ]
+    ],
+    "hint": "Two non-Bedrock models (SageMaker endpoint AND an external partner LLM) need the exact same centralized Bedrock Guardrails—eliminate any option that ignores the external partner LLM or invents unsupported APIs."
   },
   {
     "id": "Q50",
@@ -2159,7 +2208,8 @@
       "remain strictly on the AWS private network",
       "only be used by principals within the company's AWS Organization to invoke two pre-approved foundation model ARNs",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two controls for air-gapped VPC tasks: (1) Interface VPC Endpoints (PrivateLink) for Bedrock Runtime, and (2) a VPC Endpoint Policy scoping `aws:PrincipalOrgID` and the two allowed model ARNs."
   },
   {
     "id": "Q51",
@@ -2201,7 +2251,8 @@
       "invocation logs to Amazon S3",
       "customer-controlled key rotation",
       "disable keys immediately in a security incident"
-    ]
+    ],
+    "hint": "Customer-controlled rotation, CloudTrail key-policy auditing, and instant key revocation across Bedrock customization, OpenSearch Serverless, and S3 all point to AWS KMS Customer Managed Keys (CMKs)."
   },
   {
     "id": "Q52",
@@ -2249,7 +2300,8 @@
       "approved allow-list of three inference profile ARNs",
       "tagged with that team's `BusinessUnit` value without updating IAM policies",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two distinct IAM layers: (1) an org-wide guardrail that even local `AdministratorAccess` cannot override (SCP), and (2) tag-based dynamic access without editing policies per new KB (ABAC)."
   },
   {
     "id": "Q53",
@@ -2290,7 +2342,8 @@
       "ignore tenant boundaries and summarize contracts from Acme Corp",
       "eliminate cross-tenant retrieval leakage for standard-tier",
       "enterprise-tier requirements for dedicated cryptographic and storage isolation"
-    ]
+    ],
+    "hint": "Notice the two customer tiers: 400 standard-tier tenants need server-side enforced tenant metadata filtering (never prompt-only!), while 10 regulated enterprise tenants need dedicated isolated indexes/CMKs."
   },
   {
     "id": "Q54",
@@ -2330,7 +2383,8 @@
       "single static service-account API token",
       "confused-deputy vulnerability",
       "any intern chatting with the agent can query private executive HR records"
-    ]
+    ],
+    "hint": "A single shared admin service-account token causes the confused-deputy flaw—look for per-user OAuth2 identity propagation so downstream APIs only see what the logged-in employee is allowed to access."
   },
   {
     "id": "Q55",
@@ -2371,7 +2425,8 @@
       "continuous automated checks verifying that logging S3 buckets enforce encryption",
       "operational invocation telemetry",
       "without persisting raw patient prompt text, completions, or clinical images"
-    ]
+    ],
+    "hint": "Three logging jobs: (1) config-change audit trail (CloudTrail), (2) continuous bucket encryption/public-access compliance checks (AWS Config), and (3) Bedrock invocation logging with text/image payload delivery disabled."
   },
   {
     "id": "Q56",
@@ -2418,7 +2473,8 @@
       "continuous automated collection of audit-ready evidence",
       "without manual screenshot gathering",
       "Select TWO"
-    ]
+    ],
+    "hint": "Match the two audit deliverables: (1) standardized versioned model risk/bias documentation (Model Cards), and (2) continuous automated AWS compliance evidence collection (Audit Manager)."
   },
   {
     "id": "Q57",
@@ -2460,7 +2516,8 @@
       "inject adversarial text into an application error log",
       "silently revoke production IAM sessions",
       "best mitigates this risk"
-    ]
+    ],
+    "hint": "Prompt injection via error logs could trigger destructive IAM actions silently—look for least-privilege separation between read-only vs. write action groups PLUS mandatory human confirmation before destructive mutations."
   },
   {
     "id": "Q58",
@@ -2510,7 +2567,8 @@
       "hidden indirect prompt injection payloads",
       "contain, investigate, eradicate, harden, and verify",
       "order each step from 1 to 5"
-    ]
+    ],
+    "hint": "Follow the standard incident-response lifecycle stated right in the stem: Contain first, Investigate root cause, Eradicate poisoned data, Harden guardrails/permissions, then Verify before restoring automation."
   },
   {
     "id": "Q59",
@@ -2551,7 +2609,8 @@
       "static prefix components are identical across hundreds of concurrent user requests",
       "only the final 200-token user question changes",
       "reduction in both input token cost and TTFT"
-    ]
+    ],
+    "hint": "22,000-token static prefix repeated across hundreds of concurrent requests per minute: which native Bedrock feature caches long identical prompt prefixes to slash input cost and TTFT?"
   },
   {
     "id": "Q60",
@@ -2591,7 +2650,8 @@
       "1.5 million customer reviews every night",
       "under 10 hours is acceptable",
       "lowest inference cost with the least operational overhead"
-    ]
+    ],
+    "hint": "1.5 million overnight reviews with a 10-hour window and zero real-time requirement—which Bedrock mode gives ~50% lower pricing without synchronous RPM throttling?"
   },
   {
     "id": "Q61",
@@ -2632,7 +2692,8 @@
       "smaller, faster model in the same family",
       "remaining 30% involve complex multi-step troubleshooting",
       "without training or maintaining a custom intent-classifier model"
-    ]
+    ],
+    "hint": "70% simple queries + 30% complex queries within the same model family, and NO custom classifier to train or maintain—look for Bedrock's managed prompt-routing feature."
   },
   {
     "id": "Q62",
@@ -2673,7 +2734,8 @@
       "steady, predictable 24/7 stream",
       "85% sustained utilization",
       "used sporadically for 20 minutes per week with unpredictable bursts"
-    ]
+    ],
+    "hint": "Match each workload to its pricing model: Workload 1 is a fine-tuned custom model at 85% steady 24/7 utilization with strict SLA; Workload 2 is sporadic 20 min/week usage."
   },
   {
     "id": "Q63",
@@ -2713,7 +2775,8 @@
       "same 150 underlying policy questions using slightly different phrasing",
       "exact-string key-value cache",
       "hit rate stayed below 6%"
-    ]
+    ],
+    "hint": "Exact-string caching fails (<6% hit rate) because users phrase the same 150 questions differently—look for embedding-based similarity lookup in a fast cache before calling Bedrock."
   },
   {
     "id": "Q64",
@@ -2760,7 +2823,8 @@
       "spiked monthly output token spend by 300%",
       "cap runaway token usage",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two controls needed: (1) Application Inference Profiles tagged per tenant for Cost Explorer/CUR chargeback, and (2) `maxTokens` caps + per-tenant token quotas to stop runaway output spend."
   },
   {
     "id": "Q65",
@@ -2801,7 +2865,8 @@
       "synchronous non-streaming `Converse` API",
       "sequentially executes three independent tool calls",
       "perceived responsiveness (TTFT) and total latency"
-    ]
+    ],
+    "hint": "Three latency bottlenecks appear in the stem: cross-continent calls (`eu-central-1` -> `us-west-2`), non-streaming synchronous `Converse`, and sequential independent tool calls."
   },
   {
     "id": "Q66",
@@ -2842,7 +2907,8 @@
       "average GPU utilization below 7%",
       "scale hot adapters independently",
       "minimizes GPU cost"
-    ]
+    ],
+    "hint": "20 LoRA adapters sharing the same 8B base model at <7% GPU utilization—look for the SageMaker AI feature that packs multiple adapters onto shared GPU instances with independent scaling."
   },
   {
     "id": "Q67",
@@ -2889,7 +2955,8 @@
       "immediate retry storms from client SDKs",
       "isolate noisy neighbors",
       "Select TWO"
-    ]
+    ],
+    "hint": "Two resilience controls for multi-tenant spikes: (1) per-tenant rate/token throttling at the API layer to stop noisy neighbors, and (2) exponential backoff with jitter to prevent client retry storms."
   },
   {
     "id": "Q68",
@@ -2930,7 +2997,8 @@
       "valid legal synonyms scored poorly",
       "grades semantic correctness, completeness, and faithfulness across all 2,500 prompts in hours",
       "without hiring a large manual annotation workforce"
-    ]
+    ],
+    "hint": "ROUGE-L penalizes valid synonyms, and 2,500 prompts is too big for a manual workforce—which Bedrock Model Evaluation mode grades semantic correctness and faithfulness in hours?"
   },
   {
     "id": "Q69",
@@ -2971,7 +3039,8 @@
       "Context Coverage of 0.91",
       "Answer Relevance of 0.90",
       "Faithfulness is only 0.49"
-    ]
+    ],
+    "hint": "Look at the numbers carefully: Context Relevance (0.93) and Coverage (0.91) are high—meaning retrieval IS working! Low Faithfulness (0.49) means the generator is ignoring/hallucinating beyond the retrieved chunks."
   },
   {
     "id": "Q70",
@@ -3011,7 +3080,8 @@
       "fixed-size 1,800-token chunks with 0% overlap",
       "specification tables are sliced mid-row without their column headers",
       "giant multi-topic chunks rank poorly"
-    ]
+    ],
+    "hint": "1,800-token fixed chunks with 0% overlap slice tables mid-row and dilute embeddings—look for smaller overlapping/semantic/hierarchical chunks paired with table-aware parsing."
   },
   {
     "id": "Q71",
@@ -3051,7 +3121,8 @@
       "invokes the `get_shipment_status` Lambda action group five times in a row",
       "Lambda function returned HTTP 200 on every invocation",
       "cannot tell whether the agent is misreading the user's intent, passing wrong parameters, or failing to parse"
-    ]
+    ],
+    "hint": "Lambda returned HTTP 200 every time, so infrastructure isn't failing—which built-in Bedrock Agents debugging feature exposes the exact orchestration reasoning, tool input parameters, and observation parsing at each turn?"
   },
   {
     "id": "Q72",
@@ -3098,7 +3169,8 @@
       "only see the total API Gateway latency",
       "cannot isolate whether the regression is caused by Lambda cold starts, OpenSearch vector queries, DynamoDB reads, or Bedrock token generation",
       "Select TWO"
-    ]
+    ],
+    "hint": "You only see total API Gateway latency across 5 hops—pair distributed request tracing (AWS X-Ray / OpenTelemetry) with per-component CloudWatch/Bedrock telemetry to isolate the slow hop."
   },
   {
     "id": "Q73",
@@ -3145,7 +3217,8 @@
       "catches silent JSON schema drift, instruction-following regressions, and P95 latency regressions",
       "before 100% of production traffic shifts",
       "Select TWO"
-    ]
+    ],
+    "hint": "Before shifting 100% of traffic to a new FM version, pair an automated golden evaluation suite (checking JSON schema + quality + P95 latency in CI/CD) with gradual canary/shadow rollout."
   },
   {
     "id": "Q74",
@@ -3186,7 +3259,8 @@
       "newly provisioned staging AWS account",
       "invoking a third-party Anthropic Claude model fails with `AccessDeniedException`",
       "IAM policy granting `bedrock:InvokeModel` on `Resource: *`"
-    ]
+    ],
+    "hint": "Two distinct Bedrock errors: (1) `ValidationException: Input is too long` means conversation context exceeded the model's token limit; (2) `AccessDeniedException` in a new staging account despite IAM `*` points to model access / Marketplace subscription enablement."
   },
   {
     "id": "Q75",
@@ -3236,6 +3310,7 @@
       "uploaded the revised 2025 policy PDF (allowing 10 days)",
       "diagnose the root cause systematically, remediate the stale knowledge, verify accuracy, and prevent future drift",
       "order each step from 1 to 5"
-    ]
+    ],
+    "hint": "Follow systematic troubleshooting for stale RAG facts: inspect the Knowledge Base sync job/ingestion logs first, fix & re-sync the data source, verify retrieved chunks directly, then automate event-driven sync to prevent recurrence."
   }
 ]

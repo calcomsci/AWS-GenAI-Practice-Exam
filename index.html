@@ -358,6 +358,17 @@
             <!-- Options Container (Single / Multi / Ordering) -->
             <div id="options-container" class="options-container"></div>
 
+            <!-- Study Mode On-Demand Progressive Hint Ladder (Between Options and Check Answer) -->
+            <div id="study-hint-panel" class="study-hint-panel hidden">
+              <div class="study-hint-bar">
+                <button type="button" id="btn-next-hint" class="btn btn-outline btn-sm hint-step-btn">
+                  💡 Need a Hint? (1/3: Concept Nudge)
+                </button>
+                <span id="study-hint-progress" class="muted-note">Optional 3-step hints — never spoils the answer letter</span>
+              </div>
+              <div id="study-hint-list" class="study-hint-list hidden"></div>
+            </div>
+
             <!-- Study Mode Check Answer Bar -->
             <div id="study-action-bar" class="study-action-bar hidden">
               <button type="button" id="btn-check-answer" class="btn btn-accent">

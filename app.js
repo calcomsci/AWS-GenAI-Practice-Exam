@@ -59,8 +59,12 @@
       .replace(/'/g, '&#39;');
   }
 
+  function formatInlineCode(str) {
+    return escapeHtml(str).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
   function renderHighlightedStem(stem, keywords) {
-    if (!Array.isArray(keywords) || !keywords.length) return escapeHtml(stem);
+    if (!Array.isArray(keywords) || !keywords.length) return formatInlineCode(stem);
     const lowerStem = stem.toLowerCase();
     const sorted = keywords.slice().sort((a, b) => b.length - a.length);
     const ranges = [];
@@ -82,17 +86,17 @@
       }
     });
 
-    if (!ranges.length) return escapeHtml(stem);
+    if (!ranges.length) return formatInlineCode(stem);
     ranges.sort((a, b) => a.start - b.start);
 
     let out = '';
     let cursor = 0;
     ranges.forEach((r) => {
-      if (r.start > cursor) out += escapeHtml(stem.slice(cursor, r.start));
-      out += `<span class="kw-hint">${escapeHtml(stem.slice(r.start, r.end))}</span>`;
+      if (r.start > cursor) out += formatInlineCode(stem.slice(cursor, r.start));
+      out += `<span class="kw-hint">${formatInlineCode(stem.slice(r.start, r.end))}</span>`;
       cursor = r.end;
     });
-    if (cursor < stem.length) out += escapeHtml(stem.slice(cursor));
+    if (cursor < stem.length) out += formatInlineCode(stem.slice(cursor));
     return out;
   }
 
@@ -1046,6 +1050,8 @@
       struck: {},
       flagged: {},
       checked: {},
+      hintLevel: {},
+      hintEliminated: {},
       showHints: mode === 'study' ? (showHints !== false) : false,
       remainingSec: mode === 'exam' ? 180 * 60 : 0,
       elapsedSec: 0,
@@ -1066,6 +1072,8 @@
     const s = state.session;
     if (typeof s.questionElapsedSec !== 'number') s.questionElapsedSec = 0;
     if (typeof s.showHints !== 'boolean') s.showHints = s.mode === 'study';
+    if (!s.hintLevel || typeof s.hintLevel !== 'object') s.hintLevel = {};
+    if (!s.hintEliminated || typeof s.hintEliminated !== 'object') s.hintEliminated = {};
     if (typeof s.questionTimerStopped !== 'boolean') {
       const curId = s.questionIds[s.currentIndex];
       s.questionTimerStopped = s.mode === 'study' && !!s.checked[curId];
@@ -1189,7 +1197,7 @@
     if (showHintsNow && Array.isArray(q.keywords) && q.keywords.length) {
       $('q-stem').innerHTML = renderHighlightedStem(q.stem, q.keywords);
     } else {
-      $('q-stem').textContent = q.stem;
+      $('q-stem').innerHTML = formatInlineCode(q.stem);
     }
 
     let typeText = 'Single Select';
@@ -1225,7 +1233,8 @@
       renderChoiceOptions(container, q, userAns, struckSet, isChecked);
     }
 
-    // Study mode check bar & inline dissection
+    // Study mode progressive hint ladder, check bar & inline dissection
+    renderStudyHints(q, isChecked);
     const studyBar = $('study-action-bar');
     const dissectionEl = $('inline-dissection');
     if (s.mode === 'study') {
@@ -1256,6 +1265,130 @@
     $('btn-next').textContent = isLast ? (s.mode === 'exam' ? 'Review & Submit →' : 'Finish & Score →') : 'Next →';
   }
 
+  function renderStudyHints(q, isChecked) {
+    const s = state.session;
+    const panel = $('study-hint-panel');
+    const listEl = $('study-hint-list');
+    const btn = $('btn-next-hint');
+    const prog = $('study-hint-progress');
+
+    if (s.mode !== 'study' || isChecked) {
+      panel.classList.add('hidden');
+      listEl.classList.add('hidden');
+      listEl.innerHTML = '';
+      return;
+    }
+
+    panel.classList.remove('hidden');
+    const level = (s.hintLevel && s.hintLevel[q.id]) || 0;
+    const isOrdering = q.type === 'ordering';
+
+    if (level === 0) {
+      btn.disabled = false;
+      btn.textContent = '💡 Need a Hint? (1/3: Concept Nudge)';
+      prog.textContent = 'Optional 3-step hints — never spoils the answer letter';
+      listEl.classList.add('hidden');
+      listEl.innerHTML = '';
+      return;
+    }
+
+    const cards = [];
+    // Hint 1: Concept / Trap Nudge
+    const conceptText = q.hint || 'Re-read the final sentence to lock onto the binding constraint (least overhead, lowest cost, or strictest compliance) and rule out wrong-layer AWS services.';
+    cards.push(`
+      <div class="study-hint-card">
+        <span class="study-hint-label">Hint 1 • Concept Nudge</span>
+        ${formatInlineCode(conceptText)}
+      </div>
+    `);
+
+    // Hint 2: Cut 1 Distractor (or Anchor Step 1 for Ordering)
+    if (level >= 2) {
+      if (isOrdering) {
+        const firstId = q.answer[0];
+        const firstOpt = q.options.find((o) => o.id === firstId);
+        cards.push(`
+          <div class="study-hint-card hint-cut">
+            <span class="study-hint-label">Hint 2 • Anchor Step 1</span>
+            Start your sequence with <strong>${escapeHtml(firstId)}</strong>: ${formatInlineCode(firstOpt ? firstOpt.text : '')}
+          </div>
+        `);
+      } else {
+        const cutId = s.hintEliminated && s.hintEliminated[q.id];
+        const cutOpt = q.options.find((o) => o.id === cutId);
+        if (cutOpt) {
+          cards.push(`
+            <div class="study-hint-card hint-cut">
+              <span class="study-hint-label">Hint 2 • Eliminated Option ${escapeHtml(cutOpt.id)}</span>
+              Crossed out above — ${formatInlineCode(cutOpt.explanation)}
+            </div>
+          `);
+        }
+      }
+    }
+
+    // Hint 3: Study Guide Rule Pointer
+    if (level >= 3) {
+      cards.push(`
+        <div class="study-hint-card hint-guide">
+          <span class="study-hint-label">Hint 3 • Study Guide Rule</span>
+          Apply <strong>${formatInlineCode(q.guideRef)}</strong> —
+          <a href="${STUDY_GUIDE_URL}" target="_blank" rel="noopener noreferrer">Open Master Study Guide ↗</a>
+        </div>
+      `);
+    }
+
+    listEl.innerHTML = cards.join('');
+    listEl.classList.remove('hidden');
+
+    if (level === 1) {
+      btn.disabled = false;
+      btn.textContent = isOrdering ? '💡 Next Hint (2/3: Anchor Step 1)' : '💡 Next Hint (2/3: Cut 1 Distractor)';
+      prog.textContent = '1 of 3 hints shown';
+    } else if (level === 2) {
+      btn.disabled = false;
+      btn.textContent = '💡 Final Hint (3/3: Study Guide Rule)';
+      prog.textContent = '2 of 3 hints shown';
+    } else {
+      btn.disabled = true;
+      btn.textContent = '✓ All 3 Hints Revealed';
+      prog.textContent = '3 of 3 hints shown';
+    }
+  }
+
+  function revealNextHint() {
+    const s = state.session;
+    if (!s || s.mode !== 'study') return;
+    const q = state.bankById[s.questionIds[s.currentIndex]];
+    if (!q || s.checked[q.id]) return;
+
+    const currentLevel = (s.hintLevel[q.id] || 0);
+    if (currentLevel >= 3) return;
+    const nextLevel = currentLevel + 1;
+    s.hintLevel[q.id] = nextLevel;
+
+    // On Hint 2 for choice questions, pick 1 wrong distractor and strike it out automatically
+    if (nextLevel === 2 && q.type !== 'ordering') {
+      const userAns = s.answers[q.id] || [];
+      const struck = (s.struck[q.id] || []).slice();
+      const wrongOpts = q.options.filter((o) => !q.answer.includes(o.id));
+      const candidate =
+        wrongOpts.find((o) => !struck.includes(o.id) && !userAns.includes(o.id)) ||
+        wrongOpts.find((o) => !struck.includes(o.id)) ||
+        wrongOpts[0];
+      if (candidate) {
+        s.hintEliminated[q.id] = candidate.id;
+        if (!struck.includes(candidate.id)) {
+          struck.push(candidate.id);
+          s.struck[q.id] = struck;
+        }
+      }
+    }
+
+    saveSession();
+    renderCurrentQuestion();
+  }
+
   function renderChoiceOptions(container, q, userAns, struckSet, isChecked) {
     container.innerHTML = '';
     q.options.forEach((opt) => {
@@ -1277,7 +1410,7 @@
 
       btn.innerHTML = `
         <span class="option-letter">${escapeHtml(opt.id)}</span>
-        <span class="option-text">${escapeHtml(opt.text)}</span>
+        <span class="option-text">${formatInlineCode(opt.text)}</span>
       `;
       btn.addEventListener('click', () => handleChoiceSelect(q, opt.id));
 
@@ -1420,8 +1553,8 @@
         const opt = q.options.find((o) => o.id === stepId);
         return `
           <li class="dissection-item correct">
-            <strong>✅ Step ${idx + 1} (${escapeHtml(stepId)}): ${escapeHtml(opt ? opt.text : '')}</strong><br />
-            ${escapeHtml(opt ? opt.explanation : '')}
+            <strong>✅ Step ${idx + 1} (${escapeHtml(stepId)}): ${formatInlineCode(opt ? opt.text : '')}</strong><br />
+            ${formatInlineCode(opt ? opt.explanation : '')}
           </li>
         `;
       }).join('');
@@ -1431,7 +1564,7 @@
         const tag = isRight ? `✅ Option ${opt.id} (CORRECT)` : `❌ Option ${opt.id} (ELIMINATE)`;
         return `
           <li class="dissection-item ${isRight ? 'correct' : 'eliminate'}">
-            <strong>${escapeHtml(tag)}:</strong> ${escapeHtml(opt.explanation)}
+            <strong>${escapeHtml(tag)}:</strong> ${formatInlineCode(opt.explanation)}
           </li>
         `;
       }).join('');
@@ -1726,6 +1859,7 @@
     $('btn-copy-question').addEventListener('click', copyCurrentQuestion);
     $('btn-screenshot-question').addEventListener('click', captureCurrentQuestionScreenshot);
     $('btn-share-question').addEventListener('click', shareCurrentQuestion);
+    $('btn-next-hint').addEventListener('click', revealNextHint);
 
     // Share modal controls
     $('btn-close-share').addEventListener('click', closeShareModal);
