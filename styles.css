@@ -674,7 +674,8 @@ body[data-theme="dark"] .btn-accent { color: #05070b; }
 }
 .blueprint-table th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
 .blueprint-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.blueprint-table tfoot td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: none; }
+.blueprint-table tfoot td,
+.blueprint-table tr.blueprint-total-row td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: none; }
 
 /* History */
 .history-list { display: flex; flex-direction: column; gap: 0.55rem; }

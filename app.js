@@ -224,24 +224,19 @@
     tbody.innerHTML = Object.keys(DOMAIN_META).map((d) => {
       const meta = DOMAIN_META[d];
       const cnt = counts[d] || 0;
-      const pct = total ? ((cnt / total) * 100).toFixed(1) : '0.0';
       return `
         <tr>
           <td><strong>${escapeHtml(meta.name)}</strong></td>
           <td class="num">${meta.weight}%</td>
           <td class="num">${cnt}</td>
-          <td class="num">${pct}%</td>
         </tr>
       `;
     }).join('') + `
-      <tfoot>
-        <tr>
-          <td>Total Bank</td>
-          <td class="num">100%</td>
-          <td class="num">${total}</td>
-          <td class="num">100.0%</td>
-        </tr>
-      </tfoot>
+      <tr class="blueprint-total-row">
+        <td><strong>Total Bank</strong></td>
+        <td class="num"><strong>100%</strong></td>
+        <td class="num"><strong>${total}</strong></td>
+      </tr>
     `;
 
     // Resume banner
