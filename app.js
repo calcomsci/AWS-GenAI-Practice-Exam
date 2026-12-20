@@ -1023,7 +1023,7 @@
     const blob = await canvasToBlobAsync(canvas);
     if (!blob) return;
 
-    const gotItRight = isChecked && isCorrectAnswer(q, userAns);
+    const gotItRight = isChecked && !(s.revealed && s.revealed[q.id]) && isCorrectAnswer(q, userAns);
     const caption = gotItRight
       ? 'I just got this AWS Generative AI question right! Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) #AWS #GenAI #AIPC01'
       : 'Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) #AWS #GenAI #AIPC01';
@@ -1066,6 +1066,7 @@
       struck: {},
       flagged: {},
       checked: {},
+      revealed: {},
       hintLevel: {},
       hintEliminated: {},
       showHints: mode === 'study' ? (showHints !== false) : false,
@@ -1090,6 +1091,7 @@
     if (typeof s.showHints !== 'boolean') s.showHints = s.mode === 'study';
     if (!s.hintLevel || typeof s.hintLevel !== 'object') s.hintLevel = {};
     if (!s.hintEliminated || typeof s.hintEliminated !== 'object') s.hintEliminated = {};
+    if (!s.revealed || typeof s.revealed !== 'object') s.revealed = {};
     if (typeof s.questionTimerStopped !== 'boolean') {
       const curId = s.questionIds[s.currentIndex];
       s.questionTimerStopped = s.mode === 'study' && !!s.checked[curId];
@@ -1171,6 +1173,30 @@
     if (qBox) {
       qBox.classList.toggle('pace-warn', qSec >= 60 && qSec < 120);
       qBox.classList.toggle('pace-danger', qSec >= 120);
+    }
+    updateEmergencyRevealVisibility();
+  }
+
+  function updateEmergencyRevealVisibility() {
+    const wrap = $('emergency-reveal-wrap');
+    if (!wrap) return;
+    const s = state.session;
+    if (!s || s.mode !== 'study') {
+      wrap.classList.add('hidden');
+      return;
+    }
+    const qId = s.questionIds[s.currentIndex];
+    const isChecked = !!s.checked[qId];
+    const exhaustedHints = ((s.hintLevel && s.hintLevel[qId]) || 0) >= 3;
+    const pastTwoMinutes = (s.questionElapsedSec || 0) >= 120;
+    const shouldShow = !isChecked && exhaustedHints && pastTwoMinutes;
+    wrap.classList.toggle('hidden', !shouldShow);
+
+    const prog = $('study-hint-progress');
+    if (prog && !isChecked && exhaustedHints) {
+      prog.textContent = pastTwoMinutes
+        ? '3 of 3 hints shown — Emergency Reveal unlocked'
+        : '3 of 3 hints shown — Emergency Reveal unlocks at 2:00 if still stuck';
     }
   }
 
@@ -1257,13 +1283,15 @@
       studyBar.classList.remove('hidden');
       const checkBtn = $('btn-check-answer');
       checkBtn.disabled = isChecked || !isAnswered(q, userAns);
-      checkBtn.textContent = isChecked ? 'Answer Checked ✓' : 'Check Answer & Reveal Dissection';
+      checkBtn.textContent = isChecked
+        ? (s.revealed && s.revealed[q.id] ? 'Answer Revealed' : 'Answer Checked ✓')
+        : 'Check Answer & Reveal Dissection';
       $('study-check-hint').textContent = !isChecked && !isAnswered(q, userAns)
         ? (q.type === 'multi' ? `Select ${q.selectCount} options to check.` : q.type === 'ordering' ? `Order all ${q.selectCount} steps to check.` : 'Select an option to check.')
         : '';
 
       if (isChecked) {
-        dissectionEl.innerHTML = buildDissectionHtml(q, userAns);
+        dissectionEl.innerHTML = buildDissectionHtml(q, userAns, !!(s.revealed && s.revealed[q.id]));
         dissectionEl.classList.remove('hidden');
       } else {
         dissectionEl.classList.add('hidden');
@@ -1292,6 +1320,7 @@
       panel.classList.add('hidden');
       listEl.classList.add('hidden');
       listEl.innerHTML = '';
+      updateEmergencyRevealVisibility();
       return;
     }
 
@@ -1305,6 +1334,7 @@
       prog.textContent = 'Optional 3-step hints — never spoils the answer letter';
       listEl.classList.add('hidden');
       listEl.innerHTML = '';
+      updateEmergencyRevealVisibility();
       return;
     }
 
@@ -1368,8 +1398,27 @@
     } else {
       btn.disabled = true;
       btn.textContent = '✓ All 3 Hints Revealed';
-      prog.textContent = '3 of 3 hints shown';
+      prog.textContent = (s.questionElapsedSec || 0) >= 120
+        ? '3 of 3 hints shown — Emergency Reveal unlocked'
+        : '3 of 3 hints shown — Emergency Reveal unlocks at 2:00 if still stuck';
     }
+    updateEmergencyRevealVisibility();
+  }
+
+  function triggerEmergencyReveal() {
+    const s = state.session;
+    if (!s || s.mode !== 'study') return;
+    const q = state.bankById[s.questionIds[s.currentIndex]];
+    if (!q || s.checked[q.id]) return;
+    if (((s.hintLevel && s.hintLevel[q.id]) || 0) < 3) return;
+    if ((s.questionElapsedSec || 0) < 120) return;
+
+    s.checked[q.id] = true;
+    s.revealed[q.id] = true;
+    resetQuestionTimer(true);
+    saveSession();
+    renderCurrentQuestion();
+    renderNavigator();
   }
 
   function revealNextHint() {
@@ -1557,11 +1606,16 @@
     renderCurrentQuestion();
   }
 
-  function buildDissectionHtml(q, userAns) {
-    const correct = isCorrectAnswer(q, userAns);
-    const verdictHtml = correct
-      ? `<span class="verdict-badge-sm correct">✅ Correct!</span>`
-      : `<span class="verdict-badge-sm incorrect">❌ Incorrect — Official Answer: ${escapeHtml(formatAnswerDisplay(q, q.answer))}</span>`;
+  function buildDissectionHtml(q, userAns, wasEmergencyReveal = false) {
+    const correct = !wasEmergencyReveal && isCorrectAnswer(q, userAns);
+    let verdictHtml;
+    if (wasEmergencyReveal) {
+      verdictHtml = `<span class="verdict-badge-sm incorrect">Emergency Answer Revealed — Official Answer: ${escapeHtml(formatAnswerDisplay(q, q.answer))}</span>`;
+    } else if (correct) {
+      verdictHtml = `<span class="verdict-badge-sm correct">✅ Correct!</span>`;
+    } else {
+      verdictHtml = `<span class="verdict-badge-sm incorrect">❌ Incorrect — Official Answer: ${escapeHtml(formatAnswerDisplay(q, q.answer))}</span>`;
+    }
 
     let itemsHtml = '';
     if (q.type === 'ordering') {
@@ -1619,7 +1673,8 @@
       btn.textContent = idx + 1;
 
       if (s.mode === 'study' && s.checked[id]) {
-        btn.classList.add(isCorrectAnswer(q, s.answers[id]) ? 'correct' : 'incorrect');
+        const solved = !(s.revealed && s.revealed[id]) && isCorrectAnswer(q, s.answers[id]);
+        btn.classList.add(solved ? 'correct' : 'incorrect');
       } else if (answered) {
         btn.classList.add('answered');
       }
@@ -1674,7 +1729,7 @@
     const items = s.questionIds.map((id, idx) => {
       const q = state.bankById[id];
       const userAns = s.answers[id] || [];
-      const correct = isCorrectAnswer(q, userAns);
+      const correct = !(s.revealed && s.revealed[id]) && isCorrectAnswer(q, userAns);
       return { index: idx + 1, q, userAns, correct, flagged: !!s.flagged[id] };
     });
 
@@ -1876,6 +1931,7 @@
     $('btn-screenshot-question').addEventListener('click', captureCurrentQuestionScreenshot);
     $('btn-share-question').addEventListener('click', shareCurrentQuestion);
     $('btn-next-hint').addEventListener('click', revealNextHint);
+    $('btn-emergency-reveal').addEventListener('click', triggerEmergencyReveal);
 
     // Share modal controls
     $('btn-close-share').addEventListener('click', closeShareModal);
