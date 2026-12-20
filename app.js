@@ -332,16 +332,37 @@
       ? [
           `<strong>${count}</strong> Questions`,
           '<strong>180</strong> Minutes Total (3 Hours)',
-          '<strong>2 min / Q</strong> Pace Target',
+          '<strong>Under 2 minutes per question</strong> target',
           '<strong>750 / 1000</strong> Passing Score'
         ]
       : [
           `<strong>${count}</strong> Questions`,
           `<strong>${escapeHtml(config.domainLabel || 'All 5 Domains')}</strong>`,
-          '<strong>2 min / Q</strong> Pace Alert',
+          '<strong>Under 2 minutes per question</strong> alert',
           `Keyword Hints: <strong>${config.showHints ? 'ON' : 'OFF'}</strong>`
         ];
     $('welcome-pills').innerHTML = pills.map((p) => `<div class="stat-pill">${p}</div>`).join('');
+
+    const timerSamplesHtml = `
+      <div class="timer-samples-grid" aria-label="Visual examples of the 1-minute yellow warning and 2-minute red overtime timer alerts">
+        <div class="timer-sample-card">
+          <div class="timer-sample-label">At 1:00 (1-Minute Warning — Flashes Yellow)</div>
+          <div class="timer-box q-timer-box pace-warn" aria-hidden="true">
+            <span class="timer-tag">Question</span>
+            <span>01:00</span>
+          </div>
+          <div class="timer-sample-caption">You have used half of your 2-minute budget for this question—start eliminating distractors.</div>
+        </div>
+        <div class="timer-sample-card">
+          <div class="timer-sample-label">At 2:00 and Over (Overtime — Flashes Red)</div>
+          <div class="timer-box q-timer-box pace-danger" aria-hidden="true">
+            <span class="timer-tag">Question</span>
+            <span>02:07</span>
+          </div>
+          <div class="timer-sample-caption">You are past 2 minutes on this question—pick your best answer or flag it and move on to protect your review time.</div>
+        </div>
+      </div>
+    `;
 
     const tips = isExam
       ? [
@@ -351,11 +372,11 @@
           },
           {
             icon: '🍽️',
-            html: '<strong>Be well fed and well rested:</strong> Make sure you have eaten, used the restroom, and feel rested before attempting this exam—it is a demanding <strong>180-minute (3-hour) testing marathon</strong> (150 minutes for 75 questions at 2 minutes each, leaving 30 minutes to review flagged answers).'
+            html: '<strong>Be well fed and well rested:</strong> Make sure you have eaten, used the restroom, and feel rested before attempting this exam—it is a demanding <strong>180-minute (3-hour) testing marathon</strong> (75 questions at 2 minutes per question takes 150 minutes, leaving 30 minutes to review flagged answers).'
           },
           {
             icon: '⏱️',
-            html: '<strong>Respect the 2-minute pace alerts:</strong> Watch the per-question <code>Q</code> timer in the top bar—it flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00+</strong> so you stay on schedule for the full 75-question run.'
+            html: `<strong>Practice under the 2-minute-per-question clock:</strong> Aim to answer every question in <strong>under 2 minutes</strong> so you finish all 75 questions in 150 minutes and keep 30 minutes to review flagged questions. Watch the separate <code>Question</code> timer next to the <code>Total</code> timer—it flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00 and above</strong>, then resets when you move to the next question.${timerSamplesHtml}`
           },
           {
             icon: '⚑',
@@ -373,16 +394,16 @@
           },
           {
             icon: '📋',
-            html: '<strong>Copy &amp; Screenshot hard questions for your records:</strong> Whenever you encounter a tough scenario or a concept you want to review later, use the built-in <strong>📋 Copy</strong> and <strong>📸 Screenshot</strong> buttons at the top of the question (especially after clicking <em>Check Answer</em>) to save the question, verified answer, and full dissection straight to your notes.'
+            html: '<strong>Copy &amp; Screenshot hard questions for your records:</strong> Whenever you encounter a tough scenario or a concept you want to review later, use the built-in <strong>Copy</strong> and <strong>Screenshot</strong> buttons at the top of the question (especially after clicking <em>Check Answer</em>) to save the question, verified answer, and full dissection straight to your notes.'
           },
           {
             icon: '🎯',
-            html: '<strong>Practice under the 2-minute clock:</strong> The <code>Q</code> timer flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00+</strong> and resets automatically when you answer or move on—helping you build real exam speed.'
+            html: `<strong>Practice under the 2-minute-per-question clock:</strong> On the real 180-minute exam, answering each of the 75 questions in <strong>under 2 minutes</strong> takes 150 minutes and leaves 30 minutes to review your flagged answers. The separate <code>Question</code> timer next to the <code>Total</code> timer flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00 and above</strong>, then resets automatically when you check your answer or move to the next question:${timerSamplesHtml}`
           }
         ];
 
     $('welcome-tips').innerHTML = tips
-      .map((t) => `<li class="welcome-tip-item"><span class="welcome-tip-icon" aria-hidden="true">${t.icon}</span><span>${t.html}</span></li>`)
+      .map((t) => `<li class="welcome-tip-item"><span class="welcome-tip-bullet" aria-hidden="true">•</span><span class="welcome-tip-icon" aria-hidden="true">${t.icon}</span><div class="welcome-tip-body">${t.html}</div></li>`)
       .join('');
 
     const beginBtn = $('btn-welcome-begin');

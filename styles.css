@@ -974,15 +974,54 @@ body[data-theme="dark"] .q-timer-box.pace-danger {
 .welcome-tip-item {
   display: flex;
   align-items: flex-start;
-  gap: 0.7rem;
+  gap: 0.55rem;
   font-size: 0.93rem;
   line-height: 1.55;
   color: var(--text);
 }
-.welcome-tip-icon {
-  font-size: 1.15rem;
-  line-height: 1.3;
+.welcome-tip-bullet {
+  font-weight: 800;
+  color: var(--heading);
+  line-height: 1.45;
   flex-shrink: 0;
+}
+.welcome-tip-icon {
+  font-size: 1.1rem;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+.welcome-tip-body {
+  flex: 1;
+  min-width: 0;
+}
+.timer-samples-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.timer-sample-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+.timer-sample-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--heading);
+}
+.timer-sample-caption {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+@media (max-width: 600px) {
+  .timer-samples-grid { grid-template-columns: 1fr; }
 }
 .welcome-note {
   background: var(--fact-bg);
