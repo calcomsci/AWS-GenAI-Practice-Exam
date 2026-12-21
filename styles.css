@@ -1298,13 +1298,20 @@ body[data-theme="dark"] .option-btn.selected .option-letter { color: #05070b; }
   color: var(--text);
   overflow-wrap: anywhere;
 }
-.study-hint-card.hint-cut {
-  border-left-color: var(--red);
-  background: var(--red-bg);
+.study-hint-card.hint-lens {
+  border-left-color: var(--amber);
+  background: var(--amber-bg);
 }
 .study-hint-card.hint-guide {
   border-left-color: var(--accent);
   background: var(--fact-bg);
+}
+.study-hint-card code {
+  font-weight: 700;
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
 }
 .study-hint-label {
   display: inline-block;
@@ -1315,7 +1322,7 @@ body[data-theme="dark"] .option-btn.selected .option-letter { color: #05070b; }
   margin-right: 0.45rem;
   color: var(--amber);
 }
-.study-hint-card.hint-cut .study-hint-label { color: var(--red); }
+.study-hint-card.hint-lens .study-hint-label { color: var(--amber); }
 .study-hint-card.hint-guide .study-hint-label { color: var(--accent); }
 
 .emergency-reveal-wrap {

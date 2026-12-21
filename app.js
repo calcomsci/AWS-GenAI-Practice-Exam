@@ -1068,7 +1068,6 @@
       checked: {},
       revealed: {},
       hintLevel: {},
-      hintEliminated: {},
       showHints: mode === 'study' ? (showHints !== false) : false,
       remainingSec: mode === 'exam' ? 180 * 60 : 0,
       elapsedSec: 0,
@@ -1090,7 +1089,6 @@
     if (typeof s.questionElapsedSec !== 'number') s.questionElapsedSec = 0;
     if (typeof s.showHints !== 'boolean') s.showHints = s.mode === 'study';
     if (!s.hintLevel || typeof s.hintLevel !== 'object') s.hintLevel = {};
-    if (!s.hintEliminated || typeof s.hintEliminated !== 'object') s.hintEliminated = {};
     if (!s.revealed || typeof s.revealed !== 'object') s.revealed = {};
     if (typeof s.questionTimerStopped !== 'boolean') {
       const curId = s.questionIds[s.currentIndex];
@@ -1316,7 +1314,7 @@
     const btn = $('btn-next-hint');
     const prog = $('study-hint-progress');
 
-    if (s.mode !== 'study' || isChecked) {
+    if (s.mode !== 'study') {
       panel.classList.add('hidden');
       listEl.classList.add('hidden');
       listEl.innerHTML = '';
@@ -1326,12 +1324,13 @@
 
     panel.classList.remove('hidden');
     const level = (s.hintLevel && s.hintLevel[q.id]) || 0;
-    const isOrdering = q.type === 'ordering';
 
     if (level === 0) {
       btn.disabled = false;
-      btn.textContent = '💡 Need a Hint? (1/3: Concept Nudge)';
-      prog.textContent = 'Optional 3-step hints — never spoils the answer letter';
+      btn.textContent = 'Need a Hint? (1/3: Constraint Check)';
+      prog.textContent = isChecked
+        ? 'Hints remain available after checking to reinforce the reasoning'
+        : 'Optional 3-step reasoning hints — available before or after checking';
       listEl.classList.add('hidden');
       listEl.innerHTML = '';
       updateEmergencyRevealVisibility();
@@ -1339,47 +1338,35 @@
     }
 
     const cards = [];
-    // Hint 1: Concept / Trap Nudge
-    const conceptText = q.hint || 'Re-read the final sentence to lock onto the binding constraint (least overhead, lowest cost, or strictest compliance) and rule out wrong-layer AWS services.';
+    // Hint 1: Constraint & Framing (Socratic)
+    const hint1Text = q.hint1 || q.hint || 'Identify the binding constraints in the stem (operational overhead, cost, latency, or compliance) before comparing the choices.';
     cards.push(`
       <div class="study-hint-card">
-        <span class="study-hint-label">Hint 1 • Concept Nudge</span>
-        ${formatInlineCode(conceptText)}
+        <span class="study-hint-label">Hint 1 • Constraint &amp; Framing</span>
+        ${formatInlineCode(hint1Text)}
       </div>
     `);
 
-    // Hint 2: Cut 1 Distractor (or Anchor Step 1 for Ordering)
+    // Hint 2: Architectural Lens (Thought-provoking trade-off — never auto-eliminates an option)
     if (level >= 2) {
-      if (isOrdering) {
-        const firstId = q.answer[0];
-        const firstOpt = q.options.find((o) => o.id === firstId);
-        cards.push(`
-          <div class="study-hint-card hint-cut">
-            <span class="study-hint-label">Hint 2 • Anchor Step 1</span>
-            Start your sequence with <strong>${escapeHtml(firstId)}</strong>: ${formatInlineCode(firstOpt ? firstOpt.text : '')}
-          </div>
-        `);
-      } else {
-        const cutId = s.hintEliminated && s.hintEliminated[q.id];
-        const cutOpt = q.options.find((o) => o.id === cutId);
-        if (cutOpt) {
-          cards.push(`
-            <div class="study-hint-card hint-cut">
-              <span class="study-hint-label">Hint 2 • Eliminated Option ${escapeHtml(cutOpt.id)}</span>
-              Crossed out above — ${formatInlineCode(cutOpt.explanation)}
-            </div>
-          `);
-        }
-      }
+      const hint2Text = q.hint2 || 'Compare the options by architectural layer and operational overhead: which choices force custom code, servers, or wrong-layer workarounds versus a managed AWS capability?';
+      cards.push(`
+        <div class="study-hint-card hint-lens">
+          <span class="study-hint-label">Hint 2 • Architectural Lens</span>
+          ${formatInlineCode(hint2Text)}
+        </div>
+      `);
     }
 
-    // Hint 3: Study Guide Rule Pointer
+    // Hint 3: Exact Study Guide Search Term (Pinpointed lookup)
     if (level >= 3) {
+      const searchTerm = (q.studySearchTerm && q.studySearchTerm.trim()) ? q.studySearchTerm.trim() : q.topic;
+      const guideUrl = `${STUDY_GUIDE_URL}?q=${encodeURIComponent(searchTerm)}`;
       cards.push(`
         <div class="study-hint-card hint-guide">
-          <span class="study-hint-label">Hint 3 • Study Guide Rule</span>
-          Apply <strong>${formatInlineCode(q.guideRef)}</strong> —
-          <a href="${STUDY_GUIDE_URL}" target="_blank" rel="noopener noreferrer">Open Master Study Guide ↗</a>
+          <span class="study-hint-label">Hint 3 • Exact Study Guide Term</span>
+          Search the Master Study Guide for <code>${escapeHtml(searchTerm)}</code> (covered under <strong>${formatInlineCode(q.guideRef)}</strong>) —
+          <a href="${guideUrl}" target="_blank" rel="noopener noreferrer">Open "${escapeHtml(searchTerm)}" in Study Guide ↗</a>
         </div>
       `);
     }
@@ -1389,18 +1376,22 @@
 
     if (level === 1) {
       btn.disabled = false;
-      btn.textContent = isOrdering ? '💡 Next Hint (2/3: Anchor Step 1)' : '💡 Next Hint (2/3: Cut 1 Distractor)';
+      btn.textContent = 'Next Hint (2/3: Architectural Lens)';
       prog.textContent = '1 of 3 hints shown';
     } else if (level === 2) {
       btn.disabled = false;
-      btn.textContent = '💡 Final Hint (3/3: Study Guide Rule)';
+      btn.textContent = 'Final Hint (3/3: Exact Study Guide Term)';
       prog.textContent = '2 of 3 hints shown';
     } else {
       btn.disabled = true;
-      btn.textContent = '✓ All 3 Hints Revealed';
-      prog.textContent = (s.questionElapsedSec || 0) >= 120
-        ? '3 of 3 hints shown — Emergency Reveal unlocked'
-        : '3 of 3 hints shown — Emergency Reveal unlocks at 2:00 if still stuck';
+      btn.textContent = 'All 3 Hints Revealed';
+      if (isChecked) {
+        prog.textContent = '3 of 3 hints shown';
+      } else {
+        prog.textContent = (s.questionElapsedSec || 0) >= 120
+          ? '3 of 3 hints shown — Emergency Reveal unlocked'
+          : '3 of 3 hints shown — Emergency Reveal unlocks at 2:00 if still stuck';
+      }
     }
     updateEmergencyRevealVisibility();
   }
@@ -1425,30 +1416,11 @@
     const s = state.session;
     if (!s || s.mode !== 'study') return;
     const q = state.bankById[s.questionIds[s.currentIndex]];
-    if (!q || s.checked[q.id]) return;
+    if (!q) return;
 
     const currentLevel = (s.hintLevel[q.id] || 0);
     if (currentLevel >= 3) return;
-    const nextLevel = currentLevel + 1;
-    s.hintLevel[q.id] = nextLevel;
-
-    // On Hint 2 for choice questions, pick 1 wrong distractor and strike it out automatically
-    if (nextLevel === 2 && q.type !== 'ordering') {
-      const userAns = s.answers[q.id] || [];
-      const struck = (s.struck[q.id] || []).slice();
-      const wrongOpts = q.options.filter((o) => !q.answer.includes(o.id));
-      const candidate =
-        wrongOpts.find((o) => !struck.includes(o.id) && !userAns.includes(o.id)) ||
-        wrongOpts.find((o) => !struck.includes(o.id)) ||
-        wrongOpts[0];
-      if (candidate) {
-        s.hintEliminated[q.id] = candidate.id;
-        if (!struck.includes(candidate.id)) {
-          struck.push(candidate.id);
-          s.struck[q.id] = struck;
-        }
-      }
-    }
+    s.hintLevel[q.id] = currentLevel + 1;
 
     saveSession();
     renderCurrentQuestion();
