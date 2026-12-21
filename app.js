@@ -1358,14 +1358,14 @@
       `);
     }
 
-    // Hint 3: Exact Study Guide Search Term (Pinpointed lookup)
+    // Hint 3: Exact Study Guide Concept Lookup (Spoiler-free comparison table / card)
     if (level >= 3) {
       const searchTerm = (q.studySearchTerm && q.studySearchTerm.trim()) ? q.studySearchTerm.trim() : q.topic;
       const guideUrl = `${STUDY_GUIDE_URL}?q=${encodeURIComponent(searchTerm)}`;
       cards.push(`
         <div class="study-hint-card hint-guide">
-          <span class="study-hint-label">Hint 3 • Exact Study Guide Term</span>
-          Search the Master Study Guide for <code>${escapeHtml(searchTerm)}</code> (covered under <strong>${formatInlineCode(q.guideRef)}</strong>) —
+          <span class="study-hint-label">Hint 3 • Study Guide Concept</span>
+          Search the Master Study Guide for <code>${escapeHtml(searchTerm)}</code> to compare the relevant AWS options and decision boundaries —
           <a href="${guideUrl}" target="_blank" rel="noopener noreferrer">Open "${escapeHtml(searchTerm)}" in Study Guide ↗</a>
         </div>
       `);
