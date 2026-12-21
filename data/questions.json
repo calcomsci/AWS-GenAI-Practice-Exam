@@ -902,7 +902,7 @@
     "options": [
       {
         "id": "A",
-        "text": "Pass each raw 1.5 GB MP4 video file directly to the Amazon Titan Text Embeddings V2 API to generate a single lecture vector.",
+        "text": "Pass each raw MP4 video file directly to the Amazon Titan Text Embeddings V2 API to generate a single lecture vector.",
         "explanation": "Amazon Titan Text Embeddings V2 only accepts text inputs, not raw binary MP4 video files, and a single vector per lecture cannot provide segment-level timestamps."
       },
       {
@@ -940,7 +940,7 @@
     ],
     "hint": "Split this Select TWO pipeline into two serverless stages for 1,800 hours of MP4 lectures: (1) extracting spoken words and visual slide context while preserving playback timestamps, and (2) indexing time-bounded chunks so answers can link straight to the exact video timestamp.",
     "hint1": "Split this Select TWO pipeline into two serverless stages for 1,800 hours of MP4 lectures: (1) extracting spoken words and visual slide context while preserving playback timestamps, and (2) indexing time-bounded chunks so answers can link straight to the exact video timestamp.",
-    "hint2": "Test technical feasibility and operational cost: can a text embedding model ingest raw 1.5 GB MP4 binaries directly, can nightly fine-tuning cite timestamps, and can DynamoDB table scans perform semantic search?",
+    "hint2": "Test technical feasibility and operational cost: can a text embedding model ingest raw MP4 video binaries directly, can nightly fine-tuning cite playback timestamps, and can table scans perform conceptual semantic search?",
     "studySearchTerm": "Multimodal"
   },
   {
