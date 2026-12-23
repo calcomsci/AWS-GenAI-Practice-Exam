@@ -410,15 +410,7 @@
 
             <div id="q-stem" class="q-stem pv-mark-zone"></div>
 
-            <div class="options-hint-bar pv-instruction-bar">
-              <span id="q-instruction" class="q-instruction">Select ONE answer.</span>
-              <span class="strikethrough-tip">Right-click any option (or click <strong>✕</strong>) to strikethrough • Select text + <strong>Highlight</strong> (<kbd>Alt+H</kbd>)</span>
-            </div>
-
-            <!-- Options Container (Authentic Pearson VUE Radio / Checkbox / Ordering) -->
-            <div id="options-container" class="options-container pv-mark-zone"></div>
-
-            <!-- Study Mode On-Demand Progressive Hint Ladder (Between Options and Check Answer) -->
+            <!-- Study Mode On-Demand Progressive Hint Ladder (Above Options — Physically Separated from Check Answer to Prevent Misclicks) -->
             <div id="study-hint-panel" class="study-hint-panel hidden">
               <div class="study-hint-bar">
                 <button type="button" id="btn-next-hint" class="btn btn-outline btn-sm hint-step-btn">
@@ -435,12 +427,20 @@
               </div>
             </div>
 
-            <!-- Study Mode Check Answer Bar -->
+            <div class="options-hint-bar pv-instruction-bar">
+              <span id="q-instruction" class="q-instruction">Select ONE answer.</span>
+              <span class="strikethrough-tip">Right-click any option (or click <strong>✕</strong>) to strikethrough • Select text + <strong>Highlight</strong> (<kbd>Alt+H</kbd>)</span>
+            </div>
+
+            <!-- Options Container (Authentic Pearson VUE Radio / Checkbox / Ordering) -->
+            <div id="options-container" class="options-container pv-mark-zone"></div>
+
+            <!-- Study Mode Check Answer Bar (Bottom-Right Finalize Action — Well Separated from Hints) -->
             <div id="study-action-bar" class="study-action-bar hidden">
+              <span id="study-check-hint" class="muted-note"></span>
               <button type="button" id="btn-check-answer" class="btn btn-accent">
                 Check Answer &amp; Reveal Dissection
               </button>
-              <span id="study-check-hint" class="muted-note"></span>
             </div>
 
             <!-- Inline Dissection (Study Mode after check) -->
