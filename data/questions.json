@@ -698,8 +698,8 @@
       "English-centric embedding model produces low retrieval recall",
       "lowest storage overhead and operational complexity"
     ],
-    "hint": "Balance retrieval recall across six languages against the binding constraint: lowest storage overhead and operational complexity. Ask whether queries and manuals in different languages can share a single vector space.",
-    "hint1": "Balance retrieval recall across six languages against the binding constraint: lowest storage overhead and operational complexity. Ask whether queries and manuals in different languages can share a single vector space.",
+    "hint": "Balance retrieval recall across six languages against the binding constraints: lowest storage overhead, and lowest operational complexity. Ask whether queries and manuals in different languages can share a single vector space.",
+    "hint1": "Balance retrieval recall across six languages against the binding constraints: lowest storage overhead, and lowest operational complexity. Ask whether queries and manuals in different languages can share a single vector space.",
     "hint2": "Compare architectural overhead: what happens to storage cost and sync complexity if you pre-translate and duplicate every manual into six languages, versus whether a system prompt instruction can rescue documents that were never retrieved in the first place?",
     "studySearchTerm": "Retrieval Failure vs. Generation Failure"
   },
@@ -2262,7 +2262,7 @@
     ],
     "hint": "Catch the crucial product constraint: sensitive identifiers (SSNs, credit cards, and custom `SUB-########` IDs) must be hidden from QA analysts, YET the pipeline must still deliver a readable summary of every call instead of dropping it.",
     "hint1": "Catch the crucial product constraint: sensitive identifiers (SSNs, credit cards, and custom `SUB-########` IDs) must be hidden from QA analysts, YET the pipeline must still deliver a readable summary of every call instead of dropping it.",
-    "hint2": "Compare the two Guardrails PII actions and timing: what is the difference between discarding a call completely versus masking sensitive identifiers inline, how do you cover a proprietary ID format alongside standard PII entities, and why is post-storage scanning too late?",
+    "hint2": "Compare both the Guardrails PII action, and when it runs: what is the difference between discarding a call completely versus masking sensitive identifiers inline, how do you cover a proprietary ID format alongside standard PII entities, and why is post-storage scanning too late?",
     "studySearchTerm": "Security, PII, Guardrails"
   },
   {
@@ -2687,7 +2687,7 @@
     ],
     "hint": "Think like a security architect defending an agent that reads untrusted error logs AND holds destructive write tools (rollbacks, IAM session revocation). If an attacker hijacks the agent via a log entry, what two barriers stop silent damage?",
     "hint1": "Think like a security architect defending an agent that reads untrusted error logs AND holds destructive write tools (rollbacks, IAM session revocation). If an attacker hijacks the agent via a log entry, what two barriers stop silent damage?",
-    "hint2": "Apply least privilege and human oversight: why is combining read/write tools into one admin Lambda dangerous, and how do separate execution roles plus mandatory approval before mutating actions contain blast radius?",
+    "hint2": "Combine two separate defenses — least-privilege IAM isolation, and explicit human oversight: why is combining read/write tools into one admin Lambda dangerous, and how do separate execution roles, plus mandatory approval before mutating actions, contain blast radius?",
     "studySearchTerm": "Agentic Application Patterns"
   },
   {
