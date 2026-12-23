@@ -2262,7 +2262,7 @@
     ],
     "hint": "Notice two strict product requirements:\n- Sensitive identifiers (SSNs, credit cards, and custom `SUB-########` IDs) must be hidden from QA analysts.\n- The pipeline must still output a readable summary for every call instead of dropping the whole call.",
     "hint1": "Notice two strict product requirements:\n- Sensitive identifiers (SSNs, credit cards, and custom `SUB-########` IDs) must be hidden from QA analysts.\n- The pipeline must still output a readable summary for every call instead of dropping the whole call.",
-    "hint2": "Compare the two Guardrails PII actions and timing: what is the difference between discarding a call completely versus masking sensitive identifiers inline, how do you cover a proprietary ID format alongside standard PII entities, and why is post-storage scanning too late?",
+    "hint2": "Compare both the Guardrails PII action and when protection runs:\n- What is the difference between discarding a call completely versus masking sensitive identifiers inline?\n- How do you cover a custom ID pattern alongside standard built-in PII entities?\n- Why is scanning finished summaries in S3 after storage too late?",
     "studySearchTerm": "Security, PII, Guardrails"
   },
   {
@@ -2358,7 +2358,7 @@
     ],
     "hint": "Split this Select TWO security architecture into two layers for isolated private subnets (no IGW, no NAT):\n- Keeping Bedrock inference traffic strictly on the AWS private network.\n- Restricting that network path to your AWS Organization and two approved model ARNs.",
     "hint1": "Split this Select TWO security architecture into two layers for isolated private subnets (no IGW, no NAT):\n- Keeping Bedrock inference traffic strictly on the AWS private network.\n- Restricting that network path to your AWS Organization and two approved model ARNs.",
-    "hint2": "Verify exact VPC endpoint types and service planes: does an S3 gateway endpoint route Bedrock traffic, what is the difference between the Bedrock control-plane endpoint and the inference runtime endpoint, and what policy enforces Org and model restrictions on the endpoint?",
+    "hint2": "Verify exact VPC endpoint types and service planes:\n- Does an S3 gateway endpoint route Bedrock traffic?\n- What is the difference between the Bedrock control-plane endpoint and the inference runtime endpoint?\n- What policy enforces Org and model restrictions on the endpoint?",
     "studySearchTerm": "Security Fundamentals"
   },
   {
@@ -3535,7 +3535,7 @@
     ],
     "hint": "Follow disciplined RAG root-cause troubleshooting from symptom to permanent prevention:\n- First reproduce what the retriever is actually returning, then inspect ingestion logs to find why the new PDF wasn't indexed, remediate & re-sync, verify, and finally automate to prevent recurrence.",
     "hint1": "Follow disciplined RAG root-cause troubleshooting from symptom to permanent prevention:\n- First reproduce what the retriever is actually returning, then inspect ingestion logs to find why the new PDF wasn't indexed, remediate & re-sync, verify, and finally automate to prevent recurrence.",
-    "hint2": "Verify logical ordering dependencies: should you delete old S3 files or set up automated ingestion triggers BEFORE confirming what chunks the Knowledge Base currently retrieves and why yesterday's upload never replaced them?",
+    "hint2": "Verify logical ordering dependencies:\n- Should you delete old S3 files or set up automated ingestion triggers BEFORE confirming what chunks the Knowledge Base currently retrieves and why yesterday's upload never replaced them?",
     "studySearchTerm": "Root-Cause Troubleshooting"
   }
 ]
