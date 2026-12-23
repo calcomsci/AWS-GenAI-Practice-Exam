@@ -420,8 +420,9 @@ body.in-exam-session .app-container {
   min-height: calc(100vh - 200px);
 }
 
-.view { display: none; }
-.view.active { display: block; }
+.view { display: none !important; }
+.view.active { display: block !important; }
+.view.pv-exam-shell.active { display: flex !important; }
 
 /* ==========================================================================
    Pearson VUE Window / Panel Primitives
@@ -877,7 +878,6 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
    ========================================================================== */
 .pv-exam-shell {
   min-height: 100vh;
-  display: flex;
   flex-direction: column;
   background: var(--bg);
 }
