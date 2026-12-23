@@ -50,6 +50,14 @@
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 
+  function formatHmsTime(totalSeconds) {
+    const s = Math.max(0, Math.floor(totalSeconds));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -136,34 +144,57 @@
     return Math.round(100 + (correctCount / totalCount) * 900);
   }
 
-  // ---------- Theme ----------
+  // ---------- Theme (Pearson VUE Color Schemes: light / cream / dark) ----------
   function initTheme() {
     const saved = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
     applyTheme(saved);
     $('theme-toggle').addEventListener('click', () => {
-      const current = document.body.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const current = document.body.getAttribute('data-theme') || 'light';
       const next = current === 'dark' ? 'light' : 'dark';
       applyTheme(next);
       localStorage.setItem(STORAGE_KEYS.THEME, next);
     });
+    const pvScheme = $('pv-color-scheme');
+    if (pvScheme) {
+      pvScheme.addEventListener('change', (e) => {
+        const next = e.target.value;
+        applyTheme(next);
+        localStorage.setItem(STORAGE_KEYS.THEME, next);
+      });
+    }
   }
 
   function applyTheme(theme) {
-    if (theme === 'dark') {
+    const normalized = (theme === 'dark' || theme === 'cream') ? theme : 'light';
+    if (normalized === 'dark') {
       document.body.setAttribute('data-theme', 'dark');
       $('theme-logo').src = 'aws-logo-white-text.png';
       $('theme-label').textContent = 'Dark';
+    } else if (normalized === 'cream') {
+      document.body.setAttribute('data-theme', 'cream');
+      $('theme-logo').src = 'aws-logo-black-text.png';
+      $('theme-label').textContent = 'Cream';
     } else {
       document.body.removeAttribute('data-theme');
       $('theme-logo').src = 'aws-logo-black-text.png';
       $('theme-label').textContent = 'Light';
     }
+    const pvScheme = $('pv-color-scheme');
+    if (pvScheme) pvScheme.value = normalized;
   }
 
   // ---------- Views ----------
   function showView(viewId) {
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     $(viewId).classList.add('active');
+    const isExamShell = viewId === 'view-exam' || viewId === 'view-item-review';
+    document.body.classList.toggle('in-exam-session', isExamShell);
+    if (!isExamShell) {
+      const sp = $('pv-scratchpad-panel');
+      if (sp) sp.classList.add('hidden');
+      const spBtn = $('btn-pv-scratchpad');
+      if (spBtn) spBtn.setAttribute('aria-pressed', 'false');
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -312,8 +343,10 @@
     const count = config.questions.length;
 
     const badge = $('welcome-badge');
-    badge.textContent = isExam ? 'Timed Exam Briefing' : 'Study & Drill Briefing';
-    badge.className = `mode-badge ${isExam ? 'badge-amber' : 'badge-teal'}`;
+    badge.textContent = isExam
+      ? 'Exam Instructions & Candidate Briefing — Timed Exam'
+      : 'Exam Instructions & Candidate Briefing — Study & Drill Mode';
+    badge.className = 'pv-window-title';
 
     $('welcome-title').textContent = isExam
       ? 'Get Ready for Your 75-Question Timed Exam'
@@ -405,7 +438,7 @@
     beginBtn.textContent = isExam
       ? "I'm Ready — Begin Exam & Start Timer →"
       : "I'm Ready — Begin Study Session →";
-    beginBtn.className = `btn ${isExam ? 'btn-primary' : 'btn-accent'} btn-lg`;
+    beginBtn.className = 'btn pv-bar-btn pv-bar-btn-primary';
 
     showView('view-welcome');
   }
@@ -1068,6 +1101,11 @@
       checked: {},
       revealed: {},
       hintLevel: {},
+      seen: {},
+      highlights: {},
+      textStrikes: {},
+      scratchpad: '',
+      timerHidden: false,
       showHints: mode === 'study' ? (showHints !== false) : false,
       remainingSec: mode === 'exam' ? 180 * 60 : 0,
       elapsedSec: 0,
@@ -1090,6 +1128,13 @@
     if (typeof s.showHints !== 'boolean') s.showHints = s.mode === 'study';
     if (!s.hintLevel || typeof s.hintLevel !== 'object') s.hintLevel = {};
     if (!s.revealed || typeof s.revealed !== 'object') s.revealed = {};
+    if (!s.seen || typeof s.seen !== 'object') s.seen = {};
+    if (!s.highlights || typeof s.highlights !== 'object') s.highlights = {};
+    if (!s.textStrikes || typeof s.textStrikes !== 'object') s.textStrikes = {};
+    if (typeof s.scratchpad !== 'string') s.scratchpad = '';
+    if (typeof s.timerHidden !== 'boolean') s.timerHidden = false;
+    const spText = $('pv-scratchpad-text');
+    if (spText) spText.value = s.scratchpad;
     if (typeof s.questionTimerStopped !== 'boolean') {
       const curId = s.questionIds[s.currentIndex];
       s.questionTimerStopped = s.mode === 'study' && !!s.checked[curId];
@@ -1097,7 +1142,9 @@
     const badge = $('active-mode-badge');
     badge.textContent = s.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
     badge.classList.toggle('study', s.mode === 'study');
-    $('btn-finish-exam').textContent = s.mode === 'exam' ? 'Submit Exam' : 'Finish & Score';
+    $('btn-finish-exam').textContent = s.mode === 'exam' ? 'End Exam' : 'Finish & Score';
+    const tLabel = $('timer-label-tag');
+    if (tLabel) tLabel.textContent = s.mode === 'exam' ? 'Time Remaining' : 'Total Time';
     showView('view-exam');
     renderCurrentQuestion();
     renderNavigator();
@@ -1155,16 +1202,27 @@
 
   function updateTimerDisplay() {
     if (!state.session) return;
+    const s = state.session;
     const box = $('timer-box');
-    if (state.session.mode === 'exam') {
-      $('timer-display').textContent = formatTime(state.session.remainingSec);
-      box.classList.toggle('warning', state.session.remainingSec <= 15 * 60);
+    const mainStr = s.mode === 'exam' ? formatHmsTime(s.remainingSec) : formatHmsTime(s.elapsedSec);
+    const visBtn = $('btn-toggle-timer-vis');
+    if (s.timerHidden) {
+      $('timer-display').textContent = 'Hidden';
+      if (visBtn) visBtn.setAttribute('aria-pressed', 'true');
     } else {
-      $('timer-display').textContent = formatTime(state.session.elapsedSec);
+      $('timer-display').textContent = mainStr;
+      if (visBtn) visBtn.setAttribute('aria-pressed', 'false');
+    }
+    if (s.mode === 'exam') {
+      box.classList.toggle('warning', !s.timerHidden && s.remainingSec <= 15 * 60);
+    } else {
       box.classList.remove('warning');
     }
 
-    const qSec = state.session.questionElapsedSec || 0;
+    const revTimer = $('review-timer-display');
+    if (revTimer) revTimer.textContent = s.timerHidden ? 'Hidden' : mainStr;
+
+    const qSec = s.questionElapsedSec || 0;
     const qBox = $('q-timer-box');
     const qDisp = $('q-timer-display');
     if (qDisp) qDisp.textContent = formatTime(qSec);
@@ -1198,18 +1256,200 @@
     }
   }
 
+  // ---------- Pearson VUE Text Highlight & Inline Strikethrough ----------
+  function applyTextMarksToElement(rootEl, qId) {
+    if (!rootEl || !state.session) return;
+    const highlights = (state.session.highlights && state.session.highlights[qId]) || [];
+    const strikes = (state.session.textStrikes && state.session.textStrikes[qId]) || [];
+    if (!highlights.length && !strikes.length) return;
+
+    const applyList = (phrases, tagName, clsName, kind) => {
+      phrases.forEach((phrase) => {
+        if (!phrase || phrase.length < 2) return;
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          if (n.parentElement && (n.parentElement.classList.contains('pv-highlight') || n.parentElement.classList.contains('pv-text-strike'))) {
+            continue;
+          }
+          nodes.push(n);
+        }
+        const lowerNeedle = phrase.toLowerCase();
+        for (const textNode of nodes) {
+          const val = textNode.nodeValue || '';
+          const idx = val.toLowerCase().indexOf(lowerNeedle);
+          if (idx === -1) continue;
+          const before = val.slice(0, idx);
+          const match = val.slice(idx, idx + phrase.length);
+          const after = val.slice(idx + phrase.length);
+          const frag = document.createDocumentFragment();
+          if (before) frag.appendChild(document.createTextNode(before));
+          const el = document.createElement(tagName);
+          el.className = clsName;
+          el.dataset.markKind = kind;
+          el.dataset.markPhrase = phrase;
+          el.title = 'Click to remove mark';
+          el.textContent = match;
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            removeUserMark(qId, kind, phrase);
+          });
+          frag.appendChild(el);
+          if (after) frag.appendChild(document.createTextNode(after));
+          textNode.parentNode.replaceChild(frag, textNode);
+          break;
+        }
+      });
+    };
+
+    applyList(highlights, 'mark', 'pv-highlight', 'highlight');
+    applyList(strikes, 'span', 'pv-text-strike', 'strike');
+  }
+
+  function applySelectionMark(kind) {
+    const s = state.session;
+    if (!s) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return;
+    const raw = sel.toString().replace(/\s+/g, ' ').trim();
+    if (raw.length < 2) return;
+
+    // Ensure selection is inside question stem or options
+    const anchor = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    if (!anchor || !anchor.closest('.pv-mark-zone')) return;
+
+    const qId = s.questionIds[s.currentIndex];
+    const storeKey = kind === 'highlight' ? 'highlights' : 'textStrikes';
+    if (!s[storeKey]) s[storeKey] = {};
+    const list = (s[storeKey][qId] || []).slice();
+    const existingIdx = list.findIndex((p) => p.toLowerCase() === raw.toLowerCase());
+    if (existingIdx >= 0) {
+      list.splice(existingIdx, 1);
+    } else {
+      list.push(raw);
+    }
+    s[storeKey][qId] = list;
+    sel.removeAllRanges();
+    saveSession();
+    renderCurrentQuestion();
+  }
+
+  function removeUserMark(qId, kind, phrase) {
+    const s = state.session;
+    if (!s) return;
+    const storeKey = kind === 'highlight' ? 'highlights' : 'textStrikes';
+    if (!s[storeKey] || !s[storeKey][qId]) return;
+    s[storeKey][qId] = s[storeKey][qId].filter((p) => p !== phrase);
+    saveSession();
+    renderCurrentQuestion();
+  }
+
+  function clearCurrentQuestionMarks() {
+    const s = state.session;
+    if (!s) return;
+    const qId = s.questionIds[s.currentIndex];
+    if (s.highlights) delete s.highlights[qId];
+    if (s.textStrikes) delete s.textStrikes[qId];
+    saveSession();
+    renderCurrentQuestion();
+  }
+
+  function toggleScratchpad(forceState) {
+    const panel = $('pv-scratchpad-panel');
+    const btn = $('btn-pv-scratchpad');
+    if (!panel) return;
+    const willOpen = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !willOpen);
+    if (btn) btn.setAttribute('aria-pressed', String(willOpen));
+    if (willOpen) {
+      const ta = $('pv-scratchpad-text');
+      if (ta) ta.focus();
+    }
+  }
+
+  // ---------- Pearson VUE Item Review Screen ----------
+  function openItemReview() {
+    const s = state.session;
+    if (!s) return;
+    if (!s.seen) s.seen = {};
+    const curId = s.questionIds[s.currentIndex];
+    if (curId) s.seen[curId] = true;
+
+    const total = s.questionIds.length;
+    let completeCount = 0;
+    let incompleteCount = 0;
+    let unseenCount = 0;
+    let flaggedCount = 0;
+
+    const rowsHtml = s.questionIds.map((id, idx) => {
+      const q = state.bankById[id];
+      const answered = isAnswered(q, s.answers[id]);
+      const seen = !!s.seen[id];
+      const flagged = !!s.flagged[id];
+      if (flagged) flaggedCount += 1;
+
+      let statusText = 'Unseen';
+      let statusClass = 'pv-status-unseen';
+      if (answered) {
+        statusText = 'Complete';
+        statusClass = 'pv-status-complete';
+        completeCount += 1;
+      } else if (seen) {
+        statusText = 'Incomplete';
+        statusClass = 'pv-status-incomplete';
+        incompleteCount += 1;
+      } else {
+        unseenCount += 1;
+      }
+
+      return `
+        <tr class="pv-review-row" data-qindex="${idx}">
+          <td><strong>Question ${idx + 1}</strong>${s.mode === 'study' ? ` <span class="muted-note">(${escapeHtml(q.id)} • ${escapeHtml(q.topic)})</span>` : ''}</td>
+          <td class="${statusClass}">${statusText}</td>
+          <td>${flagged ? '<span class="pv-flag-tag">⚑ Flagged</span>' : '<span class="muted-note">—</span>'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    $('review-screen-mode').textContent = s.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
+    $('review-timer-label').textContent = s.mode === 'exam' ? 'Time Remaining' : 'Total Time';
+    $('item-review-summary').textContent = `Complete: ${completeCount} / ${total} • Incomplete: ${incompleteCount} • Unseen: ${unseenCount} • Flagged: ${flaggedCount}`;
+
+    const tbody = $('item-review-tbody');
+    tbody.innerHTML = rowsHtml;
+    tbody.querySelectorAll('.pv-review-row').forEach((row) => {
+      row.addEventListener('click', () => {
+        const targetIdx = Number(row.dataset.qindex);
+        showView('view-exam');
+        navigateToQuestion(targetIdx);
+      });
+    });
+
+    $('btn-review-incomplete').disabled = (incompleteCount + unseenCount) === 0;
+    $('btn-review-flagged').disabled = flaggedCount === 0;
+
+    updateTimerDisplay();
+    showView('view-item-review');
+  }
+
   // ---------- Render Current Question ----------
   function renderCurrentQuestion() {
     const s = state.session;
     const qId = s.questionIds[s.currentIndex];
     const q = state.bankById[qId];
     const total = s.questionIds.length;
+    if (!s.seen) s.seen = {};
+    s.seen[qId] = true;
 
     $('question-counter').textContent = `Question ${s.currentIndex + 1} of ${total}`;
     const answeredCount = s.questionIds.filter((id) => isAnswered(state.bankById[id], s.answers[id])).length;
-    $('answered-counter').textContent = `${answeredCount} / ${total} answered`;
+    $('answered-counter').textContent = `${answeredCount} / ${total} complete`;
     $('progress-fill').style.width = `${(answeredCount / total) * 100}%`;
 
+    // Authentic Pearson VUE: hide Q-ID, Domain, and Topic during Timed Exam Mode
+    const studyMetaEl = $('question-study-meta');
+    if (studyMetaEl) studyMetaEl.classList.toggle('hidden', s.mode !== 'study');
     $('q-id-pill').textContent = q.id;
     $('q-domain-pill').textContent = q.domainName;
     $('q-topic').textContent = q.topic;
@@ -1218,8 +1458,10 @@
     const copyBtn = $('btn-copy-question');
     const shotBtn = $('btn-screenshot-question');
     const shareBtn = $('btn-share-question');
+    const toolsDivider = $('study-tools-divider');
     const showHintsNow = s.mode === 'study' && !!s.showHints;
     if (s.mode === 'study') {
+      if (toolsDivider) toolsDivider.classList.remove('hidden');
       hintBtn.classList.remove('hidden');
       hintBtn.classList.toggle('active', showHintsNow);
       hintBtn.setAttribute('aria-pressed', String(showHintsNow));
@@ -1228,6 +1470,7 @@
       shotBtn.classList.remove('hidden');
       shareBtn.classList.remove('hidden');
     } else {
+      if (toolsDivider) toolsDivider.classList.add('hidden');
       hintBtn.classList.add('hidden');
       copyBtn.classList.add('hidden');
       shotBtn.classList.add('hidden');
@@ -1239,6 +1482,7 @@
     } else {
       $('q-stem').innerHTML = formatInlineCode(q.stem);
     }
+    applyTextMarksToElement($('q-stem'), q.id);
 
     let typeText = 'Single Select';
     let instrText = 'Select ONE answer.';
@@ -1254,12 +1498,12 @@
     $('q-type-pill').textContent = typeText;
     $('q-instruction').textContent = instrText;
 
-    // Flag state
+    // Flag state (Pearson VUE upper-right Flag for Review)
     const isFlagged = !!s.flagged[q.id];
     const flagBtn = $('btn-flag');
     flagBtn.classList.toggle('flagged', isFlagged);
     flagBtn.setAttribute('aria-pressed', String(isFlagged));
-    $('flag-label').textContent = isFlagged ? 'Flagged' : 'Flag';
+    $('flag-label').textContent = isFlagged ? 'Flagged for Review' : 'Flag for Review';
 
     // Options
     const container = $('options-container');
@@ -1272,6 +1516,7 @@
     } else {
       renderChoiceOptions(container, q, userAns, struckSet, isChecked);
     }
+    applyTextMarksToElement(container, q.id);
 
     // Study mode progressive hint ladder, check bar & inline dissection
     renderStudyHints(q, isChecked);
@@ -1301,10 +1546,10 @@
       dissectionEl.innerHTML = '';
     }
 
-    // Footer buttons
+    // Bottom Pearson VUE navigation buttons
     $('btn-prev').disabled = s.currentIndex === 0;
     const isLast = s.currentIndex === total - 1;
-    $('btn-next').textContent = isLast ? (s.mode === 'exam' ? 'Review & Submit →' : 'Finish & Score →') : 'Next →';
+    $('btn-next').textContent = isLast ? 'Item Review →' : 'Next →';
   }
 
   function formatHintBody(text) {
@@ -1476,10 +1721,21 @@
       }
 
       btn.innerHTML = `
-        <span class="option-letter">${escapeHtml(opt.id)}</span>
+        <span class="pv-control-indicator ${q.type === 'multi' ? 'checkbox' : 'radio'}" aria-hidden="true"></span>
+        <span class="option-letter">${escapeHtml(opt.id)}.</span>
         <span class="option-text">${formatInlineCode(opt.text)}</span>
       `;
-      btn.addEventListener('click', () => handleChoiceSelect(q, opt.id));
+      btn.addEventListener('click', () => {
+        const sel = window.getSelection();
+        if (sel && sel.toString().trim().length > 0) return;
+        handleChoiceSelect(q, opt.id);
+      });
+      if (!isChecked) {
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          toggleStrike(q.id, opt.id);
+        });
+      }
 
       row.appendChild(btn);
 
@@ -2010,13 +2266,78 @@
       if (state.session.currentIndex < state.session.questionIds.length - 1) {
         navigateToQuestion(state.session.currentIndex + 1);
       } else {
-        openSubmitModal();
+        openItemReview();
       }
     });
 
-    $('btn-finish-exam').addEventListener('click', openSubmitModal);
+    $('btn-finish-exam').addEventListener('click', openItemReview);
+    $('btn-open-item-review').addEventListener('click', openItemReview);
+    $('btn-open-review-from-modal').addEventListener('click', () => {
+      $('modal-submit').classList.add('hidden');
+      openItemReview();
+    });
+    $('btn-review-return').addEventListener('click', () => {
+      showView('view-exam');
+      renderCurrentQuestion();
+      renderNavigator();
+    });
+    $('btn-review-all').addEventListener('click', () => {
+      state.navFilter = 'all';
+      document.querySelectorAll('.nav-filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
+      showView('view-exam');
+      navigateToQuestion(0);
+    });
+    $('btn-review-incomplete').addEventListener('click', () => {
+      const s = state.session;
+      if (!s) return;
+      const idx = s.questionIds.findIndex((id) => !isAnswered(state.bankById[id], s.answers[id]));
+      if (idx >= 0) {
+        state.navFilter = 'unanswered';
+        document.querySelectorAll('.nav-filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'unanswered'));
+        showView('view-exam');
+        navigateToQuestion(idx);
+      }
+    });
+    $('btn-review-flagged').addEventListener('click', () => {
+      const s = state.session;
+      if (!s) return;
+      const idx = s.questionIds.findIndex((id) => !!s.flagged[id]);
+      if (idx >= 0) {
+        state.navFilter = 'flagged';
+        document.querySelectorAll('.nav-filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'flagged'));
+        showView('view-exam');
+        navigateToQuestion(idx);
+      }
+    });
+    $('btn-end-review').addEventListener('click', openSubmitModal);
     $('btn-cancel-submit').addEventListener('click', () => $('modal-submit').classList.add('hidden'));
     $('btn-confirm-submit').addEventListener('click', finishSession);
+
+    // Pearson VUE Candidate Toolbar Actions
+    $('btn-toggle-timer-vis').addEventListener('click', () => {
+      if (!state.session) return;
+      state.session.timerHidden = !state.session.timerHidden;
+      saveSession();
+      updateTimerDisplay();
+    });
+    $('btn-pv-highlight').addEventListener('click', () => applySelectionMark('highlight'));
+    $('btn-pv-strike').addEventListener('click', () => applySelectionMark('strike'));
+    $('btn-pv-clear-marks').addEventListener('click', clearCurrentQuestionMarks);
+    $('btn-pv-scratchpad').addEventListener('click', () => toggleScratchpad());
+    $('btn-scratchpad-close').addEventListener('click', () => toggleScratchpad(false));
+    $('btn-scratchpad-clear').addEventListener('click', () => {
+      const ta = $('pv-scratchpad-text');
+      if (ta) ta.value = '';
+      if (state.session) {
+        state.session.scratchpad = '';
+        saveSession();
+      }
+    });
+    $('pv-scratchpad-text').addEventListener('input', (e) => {
+      if (!state.session) return;
+      state.session.scratchpad = e.target.value;
+      saveSession();
+    });
 
     $('btn-exit-home').addEventListener('click', () => {
       saveSession();
@@ -2069,21 +2390,40 @@
       renderReviewList();
     });
 
-    // Keyboard shortcuts while in active exam
+    // Official Pearson VUE Keyboard Shortcuts while in active exam
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('modal-share').classList.contains('hidden')) {
-        closeShareModal();
-        return;
+      if (e.key === 'Escape') {
+        if (!$('modal-share').classList.contains('hidden')) { closeShareModal(); return; }
+        if (!$('modal-submit').classList.contains('hidden')) { $('modal-submit').classList.add('hidden'); return; }
+        if (!$('pv-scratchpad-panel').classList.contains('hidden')) { toggleScratchpad(false); return; }
       }
       if (!$('view-exam').classList.contains('active')) return;
       if (!$('modal-submit').classList.contains('hidden') || !$('modal-pause').classList.contains('hidden') || !$('modal-share').classList.contains('hidden')) return;
+
+      const key = e.key.toLowerCase();
+      // Alt+W toggles Scratchpad even while focused in Scratchpad
+      if (e.altKey && key === 'w') {
+        e.preventDefault();
+        toggleScratchpad();
+        return;
+      }
+
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
-      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'n') {
+      if (e.altKey && key === 'h') {
+        e.preventDefault();
+        applySelectionMark('highlight');
+      } else if (e.altKey && key === 's') {
+        e.preventDefault();
+        applySelectionMark('strike');
+      } else if ((e.altKey && key === 'n') || (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowRight' || key === 'n'))) {
+        e.preventDefault();
         $('btn-next').click();
-      } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'p') {
+      } else if ((e.altKey && key === 'p') || (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || key === 'p'))) {
+        e.preventDefault();
         $('btn-prev').click();
-      } else if (e.key.toLowerCase() === 'f') {
+      } else if ((e.altKey && key === 'f') || (!e.altKey && !e.ctrlKey && !e.metaKey && key === 'f')) {
+        e.preventDefault();
         $('btn-flag').click();
       }
     });

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#007185" />
-  <title>AWS Certified Generative AI Developer (AIP-C01) — 75-Question Practice Exam</title>
+  <meta name="theme-color" content="#006699" />
+  <title>AWS Certified Generative AI Developer (AIP-C01) — Pearson VUE Exam Simulator</title>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Top Site Header (Unified with Master Study Guide) -->
-  <header class="site-header">
+  <!-- Top Site Header (Visible on Setup, Pre-Exam Briefing, and Results; Hidden During Active Exam for Full Pearson VUE Immersion) -->
+  <header class="site-header" id="site-header">
     <div class="header-shell">
       <div class="header-top-actions">
         <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer" class="header-nav-link" title="Open the AWS AIP-C01 Master Study Guide">
@@ -34,13 +34,13 @@
       <div class="header-inner">
         <div>
           <h1 class="site-h1">AWS Certified Generative AI Developer — Professional (AIP-C01)</h1>
-          <div class="subtitle">75-Question Practice Exam Simulator • Timed Exam &amp; Study Modes • Find the Right Decisive Answers and Eliminate Distractors • <a href="https://github.com/calcomsci/AWS-GenAI-Practice-Exam" target="_blank" rel="noopener noreferrer">Return to Hector Perio's Github</a></div>
+          <div class="subtitle">Pearson VUE-Style Exam Delivery Simulator • Timed Exam &amp; Study Modes • Build Real Exam-Day Muscle Memory • <a href="https://github.com/calcomsci/AWS-GenAI-Practice-Exam" target="_blank" rel="noopener noreferrer">Return to Hector Perio's Github</a></div>
         </div>
       </div>
 
       <div class="last-updated-bar">
         <span class="last-updated-badge">Last Updated</span>
-        <span class="last-updated-text" id="lastUpdatedText"><strong id="lastUpdatedDate">December 8, 2026</strong> • <span id="lastUpdatedSummary">Unified top banner, GitHub return link, and Update History log with Master Study Guide</span></span>
+        <span class="last-updated-text" id="lastUpdatedText"><strong id="lastUpdatedDate">December 23, 2026</strong> • <span id="lastUpdatedSummary">Overhauled interface to closely emulate the official Pearson VUE AWS exam delivery platform</span></span>
         <div class="update-history-wrap" id="updateHistoryWrap">
           <button type="button" class="update-history-btn" id="updateHistoryBtn" aria-expanded="false" title="View the 10 most recent updates to this practice exam">
             Update History ▾
@@ -52,12 +52,8 @@
             </div>
             <ol class="update-history-list" id="updateHistoryList">
               <li class="update-history-item">
-                <div class="update-history-meta"><span class="update-history-date">December 8, 2026</span><span class="update-history-sha">5c76076</span></div>
-                <div class="update-history-msg">Fix Study Session button text spacing.</div>
-              </li>
-              <li class="update-history-item">
-                <div class="update-history-meta"><span class="update-history-date">December 8, 2026</span><span class="update-history-sha">02e10e8</span></div>
-                <div class="update-history-msg">Initial release: 75-question AWS AIP-C01 Practice Exam Simulator (Timed &amp; Study Modes).</div>
+                <div class="update-history-meta"><span class="update-history-date">December 23, 2026</span><span class="update-history-sha">latest</span></div>
+                <div class="update-history-msg">Overhauled UI to emulate the Pearson VUE AWS certification exam delivery platform.</div>
               </li>
             </ol>
             <div class="update-history-footer">
@@ -69,12 +65,12 @@
     </div>
   </header>
 
-  <main class="app-container">
+  <main class="app-container" id="app-container">
     <!-- Loading State -->
     <section id="view-loading" class="view active">
       <div class="panel loading-panel">
         <div class="spinner" aria-hidden="true"></div>
-        <p>Loading 75 AIP-C01 exam questions…</p>
+        <p>Initializing Pearson VUE Exam Delivery Simulator (75 AIP-C01 questions)…</p>
       </div>
     </section>
 
@@ -86,7 +82,7 @@
       </div>
     </section>
 
-    <!-- HOME / SETUP VIEW -->
+    <!-- HOME / PEARSON VUE PRE-EXAM LAUNCH PORTAL -->
     <section id="view-home" class="view">
       <!-- Resume Banner -->
       <div id="resume-banner" class="resume-banner hidden">
@@ -100,18 +96,23 @@
         </div>
       </div>
 
-      <!-- Hero -->
-      <div class="hero-card">
-        <div class="hero-kicker">Official 5-Domain Blueprint Simulation • Cross-Device Web &amp; Mobile App</div>
-        <h1>Prepare for AWS AIP-C01 on Any Device</h1>
-        <p class="hero-desc">
-          75 original, Professional-level scenario questions weighted to the official AWS Certified Generative AI Developer – Professional blueprint. Includes single-select, multi-select (Pick TWO / Pick THREE), and sequential ordering questions—plus built-in distractor strikethrough for the <strong>Cut the Crap</strong> elimination method.
-        </p>
-        <div class="hero-stats" id="hero-stats">
-          <div class="stat-pill"><strong id="stat-total">75</strong> Questions</div>
-          <div class="stat-pill"><strong>180</strong> Minutes (Exam Mode)</div>
-          <div class="stat-pill"><strong>750 / 1000</strong> Passing Score</div>
-          <div class="stat-pill"><strong>5</strong> Exam Domains</div>
+      <!-- Pearson VUE Exam Delivery Launch Header Window -->
+      <div class="pv-window">
+        <div class="pv-window-bar">
+          <span class="pv-window-title">Exam Delivery Launch — AWS Certified Generative AI Developer - Professional (AIP-C01)</span>
+          <span class="pv-window-meta">Pearson VUE Interface Simulation</span>
+        </div>
+        <div class="pv-window-body">
+          <h1 class="pv-launch-heading">Prepare for AWS AIP-C01 Inside a Pearson VUE Exam Shell</h1>
+          <p class="hero-desc">
+            Practice inside a realistic computer-based testing layout modeled on the official Pearson VUE AWS exam platform: top countdown bar with hide/show clock, upper-right <strong>Flag for Review</strong>, text <strong>Highlighter</strong>, right-click option <strong>Strikethrough</strong>, OnVUE-style <strong>Scratchpad</strong>, <strong>Item Review</strong> table, and official keyboard shortcuts (<code>Alt+N</code>, <code>Alt+P</code>, <code>Alt+F</code>, <code>Alt+H</code>, <code>Alt+W</code>).
+          </p>
+          <div class="hero-stats" id="hero-stats">
+            <div class="stat-pill"><strong id="stat-total">75</strong> Questions</div>
+            <div class="stat-pill"><strong>180</strong> Minutes (03:00:00 Exam Clock)</div>
+            <div class="stat-pill"><strong>750 / 1000</strong> Passing Score</div>
+            <div class="stat-pill"><strong>5</strong> Blueprint Domains</div>
+          </div>
         </div>
       </div>
 
@@ -119,92 +120,102 @@
       <div class="mode-grid">
         <!-- Timed Exam Mode Card -->
         <article class="mode-card mode-exam">
-          <div class="mode-badge badge-amber">Full Exam Simulation</div>
-          <h2>Timed Exam Mode</h2>
-          <p class="mode-desc">
-            Closely emulates the real proctored AIP-C01 exam: all 75 questions, 180-minute countdown timer, flag-for-review, and scaled 100–1000 scoring revealed only after you submit.
-          </p>
-          <ul class="mode-features">
-            <li>75 questions across all 5 domains (exact blueprint split)</li>
-            <li>180-minute countdown timer with pause/resume</li>
-            <li>Distractor strikethrough &amp; question navigator grid</li>
-            <li>Full 5-domain scorecard &amp; option-by-option review after submit</li>
-          </ul>
-          <div class="mode-controls">
-            <label class="checkbox-row">
-              <input type="checkbox" id="exam-shuffle" checked />
-              <span>Shuffle question order</span>
-            </label>
+          <div class="pv-subbar">
+            <span>Full Exam Simulation</span>
+            <span class="pv-subbar-tag">No Hints • No Topic Labels</span>
           </div>
-          <button type="button" id="btn-start-exam" class="btn btn-primary btn-block btn-lg">
-            Start 75-Question Timed Exam
-          </button>
+          <div class="mode-card-body">
+            <h2>Timed Exam Mode</h2>
+            <p class="mode-desc">
+              Closest replica of the proctored Pearson VUE AIP-C01 exam: full 75-question blueprint, <code>03:00:00</code> countdown timer, hidden topic/domain tags, candidate Highlight/Strikethrough/Scratchpad tools, Item Review screen, and scaled 100–1000 scoring revealed only after ending review.
+            </p>
+            <ul class="mode-features">
+              <li>75 questions weighted across all 5 official AIP-C01 domains</li>
+              <li><code>03:00:00</code> Pearson VUE countdown clock (clickable to hide/show) plus per-question 2-minute pace clock</li>
+              <li>Text Highlighter, right-click Strikethrough, OnVUE Scratchpad, and upper-right Flag for Review</li>
+              <li>Official-style Item Review table (Complete, Incomplete, Unseen, Flagged) before final submission</li>
+            </ul>
+            <div class="mode-controls">
+              <label class="checkbox-row">
+                <input type="checkbox" id="exam-shuffle" checked />
+                <span>Shuffle question order</span>
+              </label>
+            </div>
+            <button type="button" id="btn-start-exam" class="btn btn-primary btn-block btn-lg">
+              Launch 75-Question Timed Exam →
+            </button>
+          </div>
         </article>
 
         <!-- Study Mode Card -->
         <article class="mode-card mode-study">
-          <div class="mode-badge badge-teal">Interactive Dissection</div>
-          <h2>Study &amp; Drill Mode</h2>
-          <p class="mode-desc">
-            Practice at your own pace with instant answer verification, full ✅/❌ option-by-option dissections, and direct references back to your Master Study Guide.
-          </p>
-
-          <div class="study-filters">
-            <div class="form-group">
-              <label for="study-domain">Filter by Domain</label>
-              <select id="study-domain">
-                <option value="all">All 5 Domains (75 Questions)</option>
-                <option value="1">Domain 1: FM Integration, Data &amp; Compliance (23)</option>
-                <option value="2">Domain 2: Implementation &amp; Integration (20)</option>
-                <option value="3">Domain 3: AI Safety, Security &amp; Governance (15)</option>
-                <option value="4">Domain 4: Operational Efficiency &amp; Optimization (9)</option>
-                <option value="5">Domain 5: Testing, Validation &amp; Troubleshooting (8)</option>
-              </select>
-            </div>
-
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="study-type">Question Format</label>
-                <select id="study-type">
-                  <option value="all">All Formats</option>
-                  <option value="single">Single Select</option>
-                  <option value="multi">Multi-Select (Pick 2/3)</option>
-                  <option value="ordering">Sequential Ordering</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="study-count">Question Count</label>
-                <select id="study-count">
-                  <option value="10">10 Questions</option>
-                  <option value="20" selected>20 Questions</option>
-                  <option value="35">35 Questions</option>
-                  <option value="all">All Matching</option>
-                </select>
-              </div>
-            </div>
-
-            <label class="checkbox-row">
-              <input type="checkbox" id="study-shuffle" checked />
-              <span>Shuffle questions</span>
-            </label>
-
-            <label class="checkbox-row">
-              <input type="checkbox" id="study-hints" checked />
-              <span>Underline key constraint &amp; trigger hints in questions</span>
-            </label>
+          <div class="pv-subbar pv-subbar-study">
+            <span>Study &amp; Drill Inside Pearson VUE Shell</span>
+            <span class="pv-subbar-tag">Hints • Instant Dissection</span>
           </div>
+          <div class="mode-card-body">
+            <h2>Study &amp; Drill Mode</h2>
+            <p class="mode-desc">
+              Build Pearson VUE navigation muscle memory while drilling by domain or question type—with embedded 3-step Socratic hints, Emergency Reveal, instant option-by-option dissections, Copy/Screenshot/Share tools, and Study Guide deep-links.
+            </p>
 
-          <button type="button" id="btn-start-study" class="btn btn-accent btn-block btn-lg">
-            <span>Start Study Session (<span id="study-match-count">20</span> Questions)</span>
-          </button>
+            <div class="study-filters">
+              <div class="form-group">
+                <label for="study-domain">Filter by Domain</label>
+                <select id="study-domain">
+                  <option value="all">All 5 Domains (75 Questions)</option>
+                  <option value="1">Domain 1: FM Integration, Data &amp; Compliance (23)</option>
+                  <option value="2">Domain 2: Implementation &amp; Integration (20)</option>
+                  <option value="3">Domain 3: AI Safety, Security &amp; Governance (15)</option>
+                  <option value="4">Domain 4: Operational Efficiency &amp; Optimization (9)</option>
+                  <option value="5">Domain 5: Testing, Validation &amp; Troubleshooting (8)</option>
+                </select>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="study-type">Question Format</label>
+                  <select id="study-type">
+                    <option value="all">All Formats</option>
+                    <option value="single">Single Select</option>
+                    <option value="multi">Multi-Select (Pick 2/3)</option>
+                    <option value="ordering">Sequential Ordering</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="study-count">Question Count</label>
+                  <select id="study-count">
+                    <option value="10">10 Questions</option>
+                    <option value="20" selected>20 Questions</option>
+                    <option value="35">35 Questions</option>
+                    <option value="all">All Matching</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="study-shuffle" checked />
+                <span>Shuffle questions</span>
+              </label>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="study-hints" checked />
+                <span>Underline key constraint &amp; trigger hints in questions</span>
+              </label>
+            </div>
+
+            <button type="button" id="btn-start-study" class="btn btn-accent btn-block btn-lg">
+              <span>Launch Study Session (<span id="study-match-count">20</span> Questions) →</span>
+            </button>
+          </div>
         </article>
       </div>
 
       <!-- Blueprint Table -->
       <section class="panel blueprint-panel">
-        <div class="panel-header">
-          <h3>AIP-C01 Official Blueprint Coverage</h3>
-          <span class="muted-note">Passing score: 750 / 1000 (~75% scored items)</span>
+        <div class="pv-subbar pv-subbar-neutral">
+          <span>AIP-C01 Official Blueprint Coverage</span>
+          <span>Passing score: 750 / 1000 (~75% scored items)</span>
         </div>
         <div class="table-wrap">
           <table class="blueprint-table">
@@ -222,92 +233,159 @@
 
       <!-- Attempt History -->
       <section id="history-panel" class="panel history-panel hidden">
-        <div class="panel-header">
-          <h3>Recent Attempts (Saved Locally on This Device)</h3>
+        <div class="pv-subbar pv-subbar-neutral">
+          <span>Recent Attempts (Saved Locally on This Device)</span>
           <button type="button" id="btn-clear-history" class="btn btn-ghost btn-xs">Clear History</button>
         </div>
         <div id="history-list" class="history-list"></div>
       </section>
     </section>
 
-    <!-- PRE-SESSION WELCOME / READINESS BRIEFING VIEW -->
+    <!-- PRE-SESSION PEARSON VUE CANDIDATE INSTRUCTIONS & INTERFACE TUTORIAL -->
     <section id="view-welcome" class="view">
-      <div class="welcome-card" id="welcome-card">
-        <div id="welcome-badge" class="mode-badge badge-amber">Timed Exam Briefing</div>
-        <h2 id="welcome-title" class="welcome-title">Before You Begin Your Timed Exam</h2>
-        <p id="welcome-subtitle" class="welcome-subtitle"></p>
-
-        <div id="welcome-pills" class="hero-stats welcome-pills"></div>
-
-        <div class="welcome-checklist-wrap">
-          <div class="welcome-checklist-heading">Readiness Checklist &amp; Tips</div>
-          <ul id="welcome-tips" class="welcome-tips-list"></ul>
+      <div class="pv-window welcome-card" id="welcome-card">
+        <div class="pv-window-bar">
+          <span class="pv-window-title" id="welcome-badge">Exam Instructions &amp; Candidate Briefing</span>
+          <span class="pv-window-meta">AWS Certified Generative AI Developer (AIP-C01)</span>
         </div>
 
-        <div class="welcome-note" id="welcome-note">
-          Your timer will <strong>not</strong> start until you click the button below.
+        <div class="pv-window-body welcome-body">
+          <h2 id="welcome-title" class="welcome-title">Before You Begin Your Timed Exam</h2>
+          <p id="welcome-subtitle" class="welcome-subtitle"></p>
+
+          <div id="welcome-pills" class="hero-stats welcome-pills"></div>
+
+          <div class="welcome-checklist-wrap">
+            <div class="welcome-checklist-heading">Readiness Checklist &amp; Exam-Day Habits</div>
+            <ul id="welcome-tips" class="welcome-tips-list"></ul>
+          </div>
+
+          <div class="welcome-checklist-wrap pv-tutorial-box">
+            <div class="welcome-checklist-heading">Pearson VUE Interface Controls &amp; Shortcuts (Practice These for Muscle Memory)</div>
+            <ul class="pv-shortcuts-list">
+              <li><strong>Next / Previous:</strong> Bottom-right blue bar, or press <kbd>Alt</kbd>+<kbd>N</kbd> / <kbd>Alt</kbd>+<kbd>P</kbd> (or <kbd>→</kbd> / <kbd>←</kbd>).</li>
+              <li><strong>Flag for Review:</strong> Upper-right toolbar button, or press <kbd>Alt</kbd>+<kbd>F</kbd> (or <kbd>F</kbd>).</li>
+              <li><strong>Highlight Text:</strong> Drag to select any words in the question or options and click <strong>Highlight</strong> (or press <kbd>Alt</kbd>+<kbd>H</kbd>). Click a yellow highlight to remove it.</li>
+              <li><strong>Strikethrough Distractors:</strong> Right-click any answer choice (or click <strong>✕</strong> on touchscreens) to cross it out, or select text and click <strong>Strikethrough</strong> (<kbd>Alt</kbd>+<kbd>S</kbd>).</li>
+              <li><strong>OnVUE Scratchpad:</strong> Click <strong>Scratchpad</strong> (or press <kbd>Alt</kbd>+<kbd>W</kbd>) to open your digital notes window for elimination scratchwork.</li>
+              <li><strong>Hide / Show Timer:</strong> Click the clock in the top-right blue bar to toggle timer visibility—just like on Pearson VUE.</li>
+            </ul>
+          </div>
+
+          <div class="welcome-note" id="welcome-note">
+            Your exam clock will <strong>not</strong> start until you click the button below.
+          </div>
         </div>
 
-        <div class="welcome-actions">
-          <button type="button" id="btn-welcome-back" class="btn btn-outline btn-lg">← Back to Setup</button>
-          <button type="button" id="btn-welcome-begin" class="btn btn-primary btn-lg">I'm Ready — Begin &amp; Start Timer →</button>
+        <div class="pv-window-footer">
+          <button type="button" id="btn-welcome-back" class="btn pv-bar-btn">← Back to Setup</button>
+          <button type="button" id="btn-welcome-begin" class="btn pv-bar-btn pv-bar-btn-primary">Begin Exam &amp; Start Timer →</button>
         </div>
       </div>
     </section>
 
-    <!-- ACTIVE EXAM / STUDY VIEW -->
-    <section id="view-exam" class="view">
-      <!-- Unified Sticky Top Bar: Study/Exam Status + Timer + Question Navigator (Always Visible Together on Desktop & Mobile) -->
-      <div class="exam-topbar">
-        <div class="exam-topbar-row">
-          <div class="exam-topbar-left">
+    <!-- ACTIVE PEARSON VUE EXAM / STUDY SHELL -->
+    <section id="view-exam" class="view pv-exam-shell">
+      <!-- ROW 1 & 2 & 3: Fixed/Sticky Pearson VUE Top Chrome + Utility Toolbar + Always-Visible Navigator -->
+      <div class="exam-topbar pv-top-chrome">
+        <!-- ROW 1: Authentic Pearson VUE Solid Blue Top Bar -->
+        <div class="pv-top-bluebar">
+          <div class="pv-top-left">
+            <span class="pv-exam-title">AWS Certified Generative AI Developer - Professional (AIP-C01)</span>
             <span id="active-mode-badge" class="mode-pill">Timed Exam</span>
-            <span id="question-counter" class="q-counter">Question 1 of 75</span>
           </div>
 
-          <div class="exam-topbar-center">
-            <div class="progress-track" aria-label="Exam completion progress">
-              <div id="progress-fill" class="progress-fill"></div>
-            </div>
-            <span id="answered-counter" class="answered-counter">0 / 75 answered</span>
-          </div>
-
-          <div class="exam-topbar-right">
-            <div class="timer-box q-timer-box" id="q-timer-box" title="Time spent on this question (aim for under 2 minutes per question — flashes yellow at 1:00, red at 2:00 and above)">
+          <div class="pv-top-right">
+            <div class="timer-box q-timer-box" id="q-timer-box" title="Time spent on this question (aim for under 2 minutes — flashes yellow at 1:00, red at 2:00 and above)">
               <span class="timer-tag">Question</span>
               <span id="q-timer-display">00:00</span>
             </div>
-            <div class="timer-box" id="timer-box" title="Total session time (click ⏸ to pause or resume)">
-              <span class="timer-tag">Total</span>
-              <span id="timer-display">180:00</span>
-              <button type="button" id="btn-pause-timer" class="icon-btn" aria-label="Pause or resume timer">⏸</button>
+
+            <div class="timer-box pv-main-timer" id="timer-box" title="Click clock text to hide or show timer (just like Pearson VUE)">
+              <button type="button" id="btn-toggle-timer-vis" class="pv-timer-vis-btn" aria-pressed="false" title="Hide or show remaining time">
+                <span class="timer-tag" id="timer-label-tag">Time Remaining</span>
+                <span id="timer-display">03:00:00</span>
+              </button>
+              <button type="button" id="btn-pause-timer" class="pv-pause-btn" aria-label="Pause or resume timer" title="Pause exam timer">Pause</button>
             </div>
-            <button type="button" id="btn-finish-exam" class="btn btn-primary btn-sm">
-              Submit
+
+            <div class="pv-q-counter-wrap">
+              <span id="question-counter" class="q-counter">Question 1 of 75</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: Authentic Pearson VUE Secondary Candidate Utility Toolbar -->
+        <div class="pv-utility-bar">
+          <div class="pv-utility-left">
+            <button type="button" id="btn-pv-highlight" class="pv-tool-btn" title="Select text in the question or options, then click Highlight (Alt+H)">
+              <span class="pv-swatch-hl" aria-hidden="true"></span> Highlight
+            </button>
+            <button type="button" id="btn-pv-strike" class="pv-tool-btn" title="Select text to strikethrough (Alt+S), or right-click any answer option to cross it out">
+              <span class="pv-swatch-st" aria-hidden="true">S</span> Strikethrough
+            </button>
+            <button type="button" id="btn-pv-clear-marks" class="pv-tool-btn" title="Clear manual yellow highlights and text strikethroughs on this question">
+              Clear Marks
+            </button>
+            <button type="button" id="btn-pv-scratchpad" class="pv-tool-btn" aria-pressed="false" title="Open OnVUE-style Digital Scratchpad / Whiteboard (Alt+W)">
+              Scratchpad
+            </button>
+
+            <label class="pv-scheme-wrap" title="Pearson VUE Color Scheme Accessibility Presets">
+              <span class="pv-scheme-label">Color:</span>
+              <select id="pv-color-scheme" class="pv-scheme-select" aria-label="Exam color scheme">
+                <option value="light">Black on White</option>
+                <option value="cream">Black on Cream</option>
+                <option value="dark">White on Dark</option>
+              </select>
+            </label>
+
+            <!-- Study Mode Specific Controls (Hidden in Timed Exam Mode) -->
+            <span id="study-tools-divider" class="pv-tool-divider hidden" aria-hidden="true"></span>
+            <button type="button" id="btn-toggle-hints" class="pv-tool-btn pv-study-tool hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
+              <span id="hint-toggle-label">Keyword Hints: ON</span>
+            </button>
+            <button type="button" id="btn-copy-question" class="pv-tool-btn pv-study-tool hidden" title="Copy this question, options, and revealed dissection to your clipboard">
+              <span id="copy-btn-label">Copy</span>
+            </button>
+            <button type="button" id="btn-screenshot-question" class="pv-tool-btn pv-study-tool hidden" title="Download a high-resolution PNG screenshot of this question and answer">
+              <span id="screenshot-btn-label">Screenshot</span>
+            </button>
+            <button type="button" id="btn-share-question" class="pv-tool-btn pv-study-tool hidden" title="Copy screenshot to clipboard and share on social media">
+              <span id="share-btn-label">Share</span>
+            </button>
+          </div>
+
+          <div class="pv-utility-right">
+            <button type="button" id="btn-flag" class="pv-flag-btn" aria-pressed="false" title="Mark this question for review (Alt+F)">
+              <span class="flag-icon" aria-hidden="true">⚑</span> <span id="flag-label">Flag for Review</span>
             </button>
           </div>
         </div>
 
-        <!-- Question Navigator: Unseparated Right Below Timer, Above Question/Answer Section -->
-        <aside id="navigator-drawer" class="navigator-panel" aria-label="Question Navigator">
+        <!-- ROW 3: Always-Visible Inline Question Navigator Strip (Right Below Toolbar, Above Question Canvas on Desktop & Mobile) -->
+        <aside id="navigator-drawer" class="navigator-panel pv-inline-nav" aria-label="Question Navigator">
           <div class="nav-toolbar">
             <div class="nav-title-group">
               <h3>Question Navigator</h3>
               <div class="nav-filters">
                 <button type="button" class="nav-filter-btn active" data-filter="all">All</button>
-                <button type="button" class="nav-filter-btn" data-filter="unanswered">Unanswered</button>
+                <button type="button" class="nav-filter-btn" data-filter="unanswered">Incomplete</button>
                 <button type="button" class="nav-filter-btn" data-filter="flagged">Flagged</button>
               </div>
             </div>
             <div class="nav-meta-right">
+              <div class="pv-progress-inline">
+                <div class="progress-track" aria-label="Exam completion progress">
+                  <div id="progress-fill" class="progress-fill"></div>
+                </div>
+                <span id="answered-counter" class="answered-counter">0 / 75 complete</span>
+              </div>
               <div class="nav-legend">
                 <span><i class="dot dot-current"></i> Current</span>
-                <span><i class="dot dot-answered"></i> Answered</span>
+                <span><i class="dot dot-answered"></i> Complete</span>
                 <span><i class="dot dot-flagged"></i> Flagged</span>
-                <span><i class="dot dot-empty"></i> Unanswered</span>
-              </div>
-              <div class="kbd-hints">
-                <kbd>←</kbd>/<kbd>→</kbd> navigate • <kbd>F</kbd> flag
+                <span><i class="dot dot-empty"></i> Incomplete</span>
               </div>
             </div>
           </div>
@@ -316,46 +394,29 @@
         </aside>
       </div>
 
-      <!-- Full-Width Question & Answer Layout -->
-      <div class="exam-layout">
-        <!-- Main Question Column -->
+      <!-- ROW 4: Stark, High-Contrast Pearson VUE Question Canvas -->
+      <div class="exam-layout pv-exam-workspace">
         <div class="exam-main">
-          <article class="question-card" id="question-card">
-            <div class="question-meta">
+          <article class="question-card pv-question-canvas" id="question-card">
+            <!-- Study Mode Metadata Strip (Hidden during Timed Exam Mode to mirror real Pearson VUE!) -->
+            <div class="question-meta pv-study-meta" id="question-study-meta">
               <div class="meta-tags">
                 <span id="q-id-pill" class="q-id-pill">Q01</span>
                 <span id="q-domain-pill" class="domain-pill">Domain 1</span>
                 <span id="q-type-pill" class="type-pill">Single Select</span>
               </div>
-              <div class="question-meta-actions">
-                <button type="button" id="btn-copy-question" class="study-tool-btn hidden" title="Copy this question, options, and revealed answer dissection to your clipboard for note-taking">
-                  <span aria-hidden="true">📋</span> <span id="copy-btn-label">Copy</span>
-                </button>
-                <button type="button" id="btn-screenshot-question" class="study-tool-btn hidden" title="Download a high-resolution PNG screenshot of this question and answer for your study records">
-                  <span aria-hidden="true">📸</span> <span id="screenshot-btn-label">Screenshot</span>
-                </button>
-                <button type="button" id="btn-share-question" class="study-tool-btn hidden" title="Copy this question screenshot to your clipboard and share on social media">
-                  <span aria-hidden="true">🔗</span> <span id="share-btn-label">Share</span>
-                </button>
-                <button type="button" id="btn-toggle-hints" class="hint-toggle-btn hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
-                  <span id="hint-toggle-label">Keyword Hints: ON</span>
-                </button>
-                <button type="button" id="btn-flag" class="flag-btn" aria-pressed="false">
-                  <span class="flag-icon">⚑</span> <span id="flag-label">Flag</span>
-                </button>
-              </div>
+              <div id="q-topic" class="q-topic"></div>
             </div>
 
-            <div id="q-topic" class="q-topic"></div>
-            <div id="q-stem" class="q-stem"></div>
+            <div id="q-stem" class="q-stem pv-mark-zone"></div>
 
-            <div class="options-hint-bar">
-              <span id="q-instruction" class="q-instruction">Select one answer.</span>
-              <span class="strikethrough-tip">Tip: Click <strong>✕</strong> on any option to cross out a distractor.</span>
+            <div class="options-hint-bar pv-instruction-bar">
+              <span id="q-instruction" class="q-instruction">Select ONE answer.</span>
+              <span class="strikethrough-tip">Right-click any option (or click <strong>✕</strong>) to strikethrough • Select text + <strong>Highlight</strong> (<kbd>Alt+H</kbd>)</span>
             </div>
 
-            <!-- Options Container (Single / Multi / Ordering) -->
-            <div id="options-container" class="options-container"></div>
+            <!-- Options Container (Authentic Pearson VUE Radio / Checkbox / Ordering) -->
+            <div id="options-container" class="options-container pv-mark-zone"></div>
 
             <!-- Study Mode On-Demand Progressive Hint Ladder (Between Options and Check Answer) -->
             <div id="study-hint-panel" class="study-hint-panel hidden">
@@ -385,15 +446,87 @@
             <!-- Inline Dissection (Study Mode after check) -->
             <div id="inline-dissection" class="dissection-box hidden"></div>
           </article>
+        </div>
+      </div>
 
-          <!-- Bottom Navigation Bar -->
-          <div class="exam-footer-nav">
-            <button type="button" id="btn-prev" class="btn btn-outline">← Previous</button>
-            <div class="footer-center-actions">
-              <button type="button" id="btn-exit-home" class="btn btn-ghost btn-sm">Save &amp; Exit</button>
-            </div>
-            <button type="button" id="btn-next" class="btn btn-primary">Next →</button>
+      <!-- ROW 5: Fixed Authentic Pearson VUE Bottom Blue Navigation Bar -->
+      <div class="pv-bottom-bluebar" role="navigation" aria-label="Exam Navigation">
+        <div class="pv-bottom-left">
+          <button type="button" id="btn-finish-exam" class="btn pv-bar-btn pv-bar-btn-end">End Exam</button>
+          <button type="button" id="btn-exit-home" class="btn pv-bar-btn">Save &amp; Exit</button>
+        </div>
+
+        <div class="pv-bottom-center">
+          <button type="button" id="btn-open-item-review" class="btn pv-bar-btn" title="Open Pearson VUE Item Review Table (Complete / Incomplete / Unseen / Flagged)">
+            Navigator / Item Review
+          </button>
+        </div>
+
+        <div class="pv-bottom-right">
+          <button type="button" id="btn-prev" class="btn pv-bar-btn" title="Previous question (Alt+P)">← Previous</button>
+          <button type="button" id="btn-next" class="btn pv-bar-btn pv-bar-btn-primary" title="Next question (Alt+N)">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PEARSON VUE ITEM REVIEW SCREEN (End-of-Exam / Navigator Table View) -->
+    <section id="view-item-review" class="view pv-exam-shell">
+      <div class="pv-top-chrome">
+        <div class="pv-top-bluebar">
+          <div class="pv-top-left">
+            <span class="pv-exam-title">Item Review — AWS Certified Generative AI Developer - Professional (AIP-C01)</span>
+            <span id="review-screen-mode" class="mode-pill">Timed Exam</span>
           </div>
+          <div class="pv-top-right">
+            <div class="timer-box pv-main-timer">
+              <span class="timer-tag" id="review-timer-label">Time Remaining</span>
+              <span id="review-timer-display">03:00:00</span>
+            </div>
+          </div>
+        </div>
+        <div class="pv-utility-bar">
+          <div class="pv-utility-left">
+            <span id="item-review-summary" class="pv-review-summary-text">Complete: 0 • Incomplete: 75 • Unseen: 74 • Flagged: 0</span>
+          </div>
+          <div class="pv-utility-right">
+            <span class="muted-note">Click any question row below to jump directly to that item.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-exam-workspace">
+        <div class="exam-main">
+          <div class="pv-review-card">
+            <p class="pv-review-instructions">
+              Below is a summary of your exam items. Review any <strong>Incomplete</strong>, <strong>Unseen</strong>, or <strong>Flagged</strong> questions before selecting <strong>End Review</strong> to submit and score your exam.
+            </p>
+            <div class="pv-review-table-wrap">
+              <table class="pv-review-table">
+                <thead>
+                  <tr>
+                    <th>Question</th>
+                    <th>Status</th>
+                    <th>Flagged</th>
+                  </tr>
+                </thead>
+                <tbody id="item-review-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-bottom-bluebar">
+        <div class="pv-bottom-left">
+          <button type="button" id="btn-review-return" class="btn pv-bar-btn">← Return to Question</button>
+        </div>
+        <div class="pv-bottom-center pv-review-btn-group">
+          <button type="button" id="btn-review-all" class="btn pv-bar-btn">Review All</button>
+          <button type="button" id="btn-review-incomplete" class="btn pv-bar-btn">Review Incomplete</button>
+          <button type="button" id="btn-review-flagged" class="btn pv-bar-btn">Review Flagged</button>
+        </div>
+        <div class="pv-bottom-right">
+          <button type="button" id="btn-end-review" class="btn pv-bar-btn pv-bar-btn-end">End Review &amp; Submit →</button>
         </div>
       </div>
     </section>
@@ -402,42 +535,49 @@
     <section id="view-results" class="view">
       <!-- Score Summary Card -->
       <div class="results-hero" id="results-hero">
-        <div class="results-verdict-row">
-          <span id="res-verdict-pill" class="verdict-pill">PASS</span>
-          <span id="res-mode-label" class="muted-note">Timed Exam Mode</span>
+        <div class="pv-subbar pv-subbar-neutral results-subbar">
+          <span>Official-Style Score Report — AWS Certified Generative AI Developer (AIP-C01)</span>
+          <span id="res-mode-label">Timed Exam Mode</span>
         </div>
-        <div class="results-score-grid">
-          <div class="score-block primary-score">
-            <div class="score-label">AWS Scaled Score</div>
-            <div class="score-value" id="res-scaled">820</div>
-            <div class="score-sub">Passing threshold: 750 / 1000</div>
+        <div class="results-hero-body">
+          <div class="results-verdict-row">
+            <span id="res-verdict-pill" class="verdict-pill">PASS</span>
           </div>
-          <div class="score-block">
-            <div class="score-label">Raw Accuracy</div>
-            <div class="score-value" id="res-raw">60 / 75</div>
-            <div class="score-sub" id="res-percent">80.0% correct</div>
+          <div class="results-score-grid">
+            <div class="score-block primary-score">
+              <div class="score-label">AWS Scaled Score</div>
+              <div class="score-value" id="res-scaled">820</div>
+              <div class="score-sub">Passing threshold: 750 / 1000</div>
+            </div>
+            <div class="score-block">
+              <div class="score-label">Raw Accuracy</div>
+              <div class="score-value" id="res-raw">60 / 75</div>
+              <div class="score-sub" id="res-percent">80.0% correct</div>
+            </div>
+            <div class="score-block">
+              <div class="score-label">Time Used</div>
+              <div class="score-value" id="res-time">112:34</div>
+              <div class="score-sub" id="res-flagged-count">0 flagged</div>
+            </div>
           </div>
-          <div class="score-block">
-            <div class="score-label">Time Used</div>
-            <div class="score-value" id="res-time">112:34</div>
-            <div class="score-sub" id="res-flagged-count">0 flagged</div>
-          </div>
-        </div>
-        <p class="exam-math-note">
-          <strong>Exam Passing Context:</strong> On the real 75-question AIP-C01 exam, 10 questions are unscored research items. Aiming for at least <strong>~79%–80% raw accuracy (59–60 / 75)</strong> gives a reliable cushion above the 750/1000 passing bar.
-        </p>
+          <p class="exam-math-note">
+            <strong>Exam Passing Context:</strong> On the real 75-question AIP-C01 exam, 10 questions are unscored research items. Aiming for at least <strong>~79%–80% raw accuracy (59–60 / 75)</strong> gives a reliable cushion above the 750/1000 passing bar.
+          </p>
 
-        <div class="results-actions">
-          <button type="button" id="btn-share-results" class="btn btn-primary">🔗 Share Results on Social Media</button>
-          <button type="button" id="btn-retry-missed" class="btn btn-outline">Retry Missed Questions</button>
-          <button type="button" id="btn-retry-flagged" class="btn btn-outline">Retry Flagged Questions</button>
-          <button type="button" id="btn-back-home" class="btn btn-accent">Back to Home</button>
+          <div class="results-actions">
+            <button type="button" id="btn-share-results" class="btn btn-primary">Share Results on Social Media</button>
+            <button type="button" id="btn-retry-missed" class="btn btn-outline">Retry Missed Questions</button>
+            <button type="button" id="btn-retry-flagged" class="btn btn-outline">Retry Flagged Questions</button>
+            <button type="button" id="btn-back-home" class="btn btn-accent">Back to Home</button>
+          </div>
         </div>
       </div>
 
       <!-- 5-Domain Breakdown -->
       <section class="panel domain-results-panel">
-        <h3>Performance by AIP-C01 Domain</h3>
+        <div class="pv-subbar pv-subbar-neutral">
+          <span>Performance by AIP-C01 Domain</span>
+        </div>
         <div id="domain-bars" class="domain-bars"></div>
       </section>
 
@@ -467,58 +607,82 @@
     </section>
   </main>
 
-  <!-- Submit Confirmation Modal -->
+  <!-- OnVUE-Style Floating Scratchpad / Whiteboard Panel -->
+  <div id="pv-scratchpad-panel" class="pv-scratchpad hidden" role="dialog" aria-label="Exam Scratchpad">
+    <div class="pv-scratchpad-header" id="pv-scratchpad-header">
+      <span>Digital Scratchpad (OnVUE Notes)</span>
+      <div class="pv-scratchpad-actions">
+        <button type="button" id="btn-scratchpad-clear" class="pv-mini-btn">Clear</button>
+        <button type="button" id="btn-scratchpad-close" class="pv-mini-btn" aria-label="Close Scratchpad">✕</button>
+      </div>
+    </div>
+    <textarea id="pv-scratchpad-text" class="pv-scratchpad-textarea" placeholder="Use this scratchpad just like the OnVUE whiteboard — jot down eliminations (e.g., Q12: A ✓, B ✗, C ✓), constraints, or reminders to revisit flagged items…"></textarea>
+    <div class="pv-scratchpad-footer">Saved automatically with your session • Press <kbd>Alt+W</kbd> or <kbd>Esc</kbd> to hide</div>
+  </div>
+
+  <!-- Pearson VUE Final End-Exam Confirmation Modal -->
   <div id="modal-submit" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-submit-title">
-    <div class="modal-card">
-      <h3 id="modal-submit-title">Submit &amp; Score Session?</h3>
-      <div id="modal-submit-summary" class="modal-summary"></div>
-      <div class="modal-actions">
-        <button type="button" id="btn-cancel-submit" class="btn btn-outline">Continue Reviewing</button>
-        <button type="button" id="btn-confirm-submit" class="btn btn-primary">Submit &amp; View Score</button>
+    <div class="modal-card pv-modal-card">
+      <div class="pv-window-bar">
+        <span class="pv-window-title" id="modal-submit-title">End Exam Confirmation</span>
+      </div>
+      <div class="pv-modal-body">
+        <p class="pv-modal-lead">Once you end this exam, you will not be able to return to change your answers.</p>
+        <div id="modal-submit-summary" class="modal-summary"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-open-review-from-modal" class="btn btn-outline">Open Item Review</button>
+          <button type="button" id="btn-cancel-submit" class="btn btn-outline">Cancel</button>
+          <button type="button" id="btn-confirm-submit" class="btn btn-primary">Yes, End Exam &amp; Score</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Pause Overlay Modal -->
   <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pause-title">
-    <div class="modal-card">
-      <h3 id="modal-pause-title">Exam Paused</h3>
-      <p class="muted-note">Your timer is paused and your progress is saved automatically in your browser.</p>
-      <div class="modal-actions">
-        <button type="button" id="btn-resume-timer" class="btn btn-primary btn-block">Resume Exam</button>
+    <div class="modal-card pv-modal-card">
+      <div class="pv-window-bar">
+        <span class="pv-window-title" id="modal-pause-title">Exam Timer Paused</span>
+      </div>
+      <div class="pv-modal-body">
+        <p class="muted-note">Your exam timer is paused and your answers, highlights, and scratchpad notes are saved automatically in your browser.</p>
+        <div class="modal-actions">
+          <button type="button" id="btn-resume-timer" class="btn btn-primary btn-block">Resume Exam</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Social Share Modal (Question & Final Results) -->
   <div id="modal-share" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-share-title">
-    <div class="modal-card share-modal-card">
-      <div class="share-modal-header">
-        <h3 id="modal-share-title">Share Screenshot</h3>
-        <button type="button" id="btn-close-share" class="icon-btn" aria-label="Close share dialog">✕</button>
+    <div class="modal-card share-modal-card pv-modal-card">
+      <div class="pv-window-bar">
+        <span class="pv-window-title" id="modal-share-title">Share Screenshot</span>
+        <button type="button" id="btn-close-share" class="pv-mini-btn" aria-label="Close share dialog">✕</button>
       </div>
+      <div class="pv-modal-body">
+        <div id="share-clipboard-status" class="share-status-banner">
+          Preparing screenshot for your clipboard…
+        </div>
 
-      <div id="share-clipboard-status" class="share-status-banner">
-        Preparing screenshot for your clipboard…
+        <div class="share-preview-wrap">
+          <img id="share-preview-img" class="share-preview-img" alt="Preview of generated share screenshot" />
+        </div>
+
+        <div class="share-quick-actions">
+          <button type="button" id="btn-share-recopy-img" class="btn btn-outline btn-sm">Copy Image</button>
+          <button type="button" id="btn-share-copy-caption" class="btn btn-outline btn-sm">Copy Caption</button>
+          <button type="button" id="btn-share-download" class="btn btn-outline btn-sm">Download PNG</button>
+          <button type="button" id="btn-share-native" class="btn btn-accent btn-sm hidden">Device Share</button>
+        </div>
+
+        <div class="share-platforms-heading">Open a Social Platform &amp; Paste Your Screenshot (<kbd>Cmd+V</kbd> / <kbd>Ctrl+V</kbd>):</div>
+        <div id="share-platforms-grid" class="share-platforms-grid"></div>
       </div>
-
-      <div class="share-preview-wrap">
-        <img id="share-preview-img" class="share-preview-img" alt="Preview of generated share screenshot" />
-      </div>
-
-      <div class="share-quick-actions">
-        <button type="button" id="btn-share-recopy-img" class="btn btn-outline btn-sm">📋 Copy Image</button>
-        <button type="button" id="btn-share-copy-caption" class="btn btn-outline btn-sm">📝 Copy Caption</button>
-        <button type="button" id="btn-share-download" class="btn btn-outline btn-sm">⬇ Download PNG</button>
-        <button type="button" id="btn-share-native" class="btn btn-accent btn-sm hidden">📤 Device Share</button>
-      </div>
-
-      <div class="share-platforms-heading">Open a Social Platform &amp; Paste Your Screenshot (<kbd>Cmd+V</kbd> / <kbd>Ctrl+V</kbd>):</div>
-      <div id="share-platforms-grid" class="share-platforms-grid"></div>
     </div>
   </div>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="site-footer">
     <div class="footer-inner">
       <span>Companion Practice Exam to the <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer">AWS AIP-C01 Master Study Guide</a></span>
       <span><a href="https://aws.amazon.com/certification/certified-generative-ai-developer-professional/" target="_blank" rel="noopener noreferrer">AWS Certified Generative AI Developer – Professional (AIP-C01) ↗</a></span>
