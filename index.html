@@ -315,40 +315,7 @@
           </div>
         </div>
 
-        <!-- ROW 2: Authentic Pearson VUE Secondary Candidate Utility Toolbar -->
-        <div class="pv-utility-bar">
-          <div class="pv-utility-left">
-            <button type="button" id="btn-pv-highlight" class="pv-tool-btn" title="Select text in the question or options, then click Highlight (Alt+H)">
-              <span class="pv-swatch-hl" aria-hidden="true"></span> Highlight
-            </button>
-            <button type="button" id="btn-pv-strike" class="pv-tool-btn" title="Select text to strikethrough (Alt+S), or right-click any answer option to cross it out">
-              <span class="pv-swatch-st" aria-hidden="true">S</span> Strikethrough
-            </button>
-            <button type="button" id="btn-pv-clear-marks" class="pv-tool-btn" title="Clear manual yellow highlights and text strikethroughs on this question">
-              Clear Marks
-            </button>
-            <button type="button" id="btn-pv-scratchpad" class="pv-tool-btn" aria-pressed="false" title="Open OnVUE-style Digital Scratchpad / Whiteboard (Alt+W)">
-              Scratchpad
-            </button>
-
-            <label class="pv-scheme-wrap" title="Pearson VUE Color Scheme Accessibility Presets">
-              <span class="pv-scheme-label">Color:</span>
-              <select id="pv-color-scheme" class="pv-scheme-select" aria-label="Exam color scheme">
-                <option value="light">Black on White</option>
-                <option value="cream">Black on Light Yellow (Cream)</option>
-                <option value="dark">White on Dark</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="pv-utility-right">
-            <button type="button" id="btn-flag" class="pv-flag-btn" aria-pressed="false" title="Mark this question for review (Alt+F)">
-              <span class="flag-icon" aria-hidden="true">⚑</span> <span id="flag-label">Flag for Review</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- ROW 3: Always-Visible Inline Question Navigator Strip (Right Below Toolbar, Above Question Canvas on Desktop & Mobile) -->
+        <!-- ROW 2: Always-Visible Inline Question Navigator Strip (Directly Below Timer Bar on Desktop & Mobile) -->
         <aside id="navigator-drawer" class="navigator-panel pv-inline-nav" aria-label="Question Navigator">
           <div class="nav-toolbar">
             <div class="nav-title-group">
@@ -377,6 +344,39 @@
 
           <div id="nav-grid" class="nav-grid"></div>
         </aside>
+
+        <!-- ROW 3: Authentic Pearson VUE Candidate Utility Bar (Directly On Top of the Question Canvas) -->
+        <div class="pv-utility-bar">
+          <div class="pv-utility-left">
+            <button type="button" id="btn-pv-highlight" class="pv-tool-btn" title="Select text in the question or options, then click Highlight (Alt+H)">
+              <span class="pv-swatch-hl" aria-hidden="true"></span> Highlight
+            </button>
+            <button type="button" id="btn-pv-strike" class="pv-tool-btn" title="Select text to strikethrough (Alt+S), or right-click any answer option to cross it out">
+              <span class="pv-swatch-st" aria-hidden="true">S</span> Strikethrough
+            </button>
+            <button type="button" id="btn-pv-clear-marks" class="pv-tool-btn" title="Clear manual yellow highlights, text strikethroughs, and crossed-out options on this question">
+              Clear Marks
+            </button>
+            <button type="button" id="btn-pv-scratchpad" class="pv-tool-btn" aria-pressed="false" title="Open OnVUE-style Digital Scratchpad / Whiteboard (Alt+W)">
+              Scratchpad
+            </button>
+
+            <label class="pv-scheme-wrap" title="Pearson VUE Color Scheme Accessibility Presets">
+              <span class="pv-scheme-label">Color:</span>
+              <select id="pv-color-scheme" class="pv-scheme-select" aria-label="Exam color scheme">
+                <option value="light">Black on White</option>
+                <option value="cream">Black on Light Yellow (Cream)</option>
+                <option value="dark">White on Dark</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="pv-utility-right">
+            <button type="button" id="btn-flag" class="pv-flag-btn" aria-pressed="false" title="Mark this question for review (Alt+F)">
+              <span class="flag-icon" aria-hidden="true">⚑</span> <span id="flag-label">Flag for Review</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- ROW 4: Stark, High-Contrast Pearson VUE Question Canvas -->

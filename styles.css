@@ -1494,7 +1494,7 @@ body[data-theme="dark"] .nav-filter-btn.active { color: #05070b; }
   width: 100%;
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0.9rem 0 2rem;
+  padding: 0.45rem 0 2rem;
 }
 .exam-main { min-width: 0; }
 
