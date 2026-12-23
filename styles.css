@@ -1314,13 +1314,32 @@ body[data-theme="dark"] .option-btn.selected .option-letter { color: #05070b; }
   border: 1px solid var(--border);
 }
 .study-hint-label {
-  display: inline-block;
+  display: block;
   font-size: 0.74rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  margin-right: 0.45rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.32rem;
   color: var(--amber);
+}
+.study-hint-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.study-hint-lead {
+  margin: 0;
+}
+.study-hint-bullets {
+  margin: 0.1rem 0 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.study-hint-bullets li {
+  margin: 0;
+  line-height: 1.48;
 }
 .study-hint-card.hint-lens .study-hint-label { color: var(--amber); }
 .study-hint-card.hint-guide .study-hint-label { color: var(--accent); }

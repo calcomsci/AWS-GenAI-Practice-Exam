@@ -1307,6 +1307,35 @@
     $('btn-next').textContent = isLast ? (s.mode === 'exam' ? 'Review & Submit →' : 'Finish & Score →') : 'Next →';
   }
 
+  function formatHintBody(text) {
+    const lines = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    const out = [];
+    const bullets = [];
+    const flushBullets = () => {
+      if (!bullets.length) return;
+      out.push(`<ul class="study-hint-bullets">${bullets.map((b) => `<li>${b}</li>`).join('')}</ul>`);
+      bullets.length = 0;
+    };
+    for (const line of lines) {
+      if (line.startsWith('- ')) {
+        const body = line.slice(2).trim();
+        const colonIdx = body.indexOf(': ');
+        if (colonIdx > 0 && colonIdx <= 34 && !body.slice(0, colonIdx).includes('?')) {
+          const head = body.slice(0, colonIdx + 1);
+          const tail = body.slice(colonIdx + 2);
+          bullets.push(`<strong>${formatInlineCode(head)}</strong> ${formatInlineCode(tail)}`);
+        } else {
+          bullets.push(formatInlineCode(body));
+        }
+      } else {
+        flushBullets();
+        out.push(`<p class="study-hint-lead">${formatInlineCode(line)}</p>`);
+      }
+    }
+    flushBullets();
+    return out.join('');
+  }
+
   function renderStudyHints(q, isChecked) {
     const s = state.session;
     const panel = $('study-hint-panel');
@@ -1343,7 +1372,7 @@
     cards.push(`
       <div class="study-hint-card">
         <span class="study-hint-label">Hint 1 • Constraint &amp; Framing</span>
-        ${formatInlineCode(hint1Text)}
+        <div class="study-hint-body">${formatHintBody(hint1Text)}</div>
       </div>
     `);
 
@@ -1353,7 +1382,7 @@
       cards.push(`
         <div class="study-hint-card hint-lens">
           <span class="study-hint-label">Hint 2 • Architectural Lens</span>
-          ${formatInlineCode(hint2Text)}
+          <div class="study-hint-body">${formatHintBody(hint2Text)}</div>
         </div>
       `);
     }
@@ -1365,8 +1394,9 @@
       cards.push(`
         <div class="study-hint-card hint-guide">
           <span class="study-hint-label">Hint 3 • Study Guide Concept</span>
-          Search the Master Study Guide for <code>${escapeHtml(searchTerm)}</code> to compare the relevant AWS options and decision boundaries —
-          <a href="${guideUrl}" target="_blank" rel="noopener noreferrer">Open "${escapeHtml(searchTerm)}" in Study Guide ↗</a>
+          <div class="study-hint-body">
+            <p class="study-hint-lead">Search the Master Study Guide for <code>${escapeHtml(searchTerm)}</code> to compare the relevant AWS options and decision boundaries — <a href="${guideUrl}" target="_blank" rel="noopener noreferrer">Open "${escapeHtml(searchTerm)}" in Study Guide ↗</a></p>
+          </div>
         </div>
       `);
     }
