@@ -150,7 +150,8 @@
     applyTheme(saved);
     $('theme-toggle').addEventListener('click', () => {
       const current = document.body.getAttribute('data-theme') || 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
+      const order = ['light', 'cream', 'dark'];
+      const next = order[(order.indexOf(current) + 1) % order.length];
       applyTheme(next);
       localStorage.setItem(STORAGE_KEYS.THEME, next);
     });
