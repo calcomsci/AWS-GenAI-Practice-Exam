@@ -1447,21 +1447,21 @@
     $('answered-counter').textContent = `${answeredCount} / ${total} complete`;
     $('progress-fill').style.width = `${(answeredCount / total) * 100}%`;
 
-    // Authentic Pearson VUE: hide Q-ID, Domain, and Topic during Timed Exam Mode
+    // Authentic Pearson VUE: hide Q-ID, Domain, Topic, and Study tools during Timed Exam Mode
     const studyMetaEl = $('question-study-meta');
+    const topicEl = $('q-topic');
     if (studyMetaEl) studyMetaEl.classList.toggle('hidden', s.mode !== 'study');
+    if (topicEl) topicEl.classList.toggle('hidden', s.mode !== 'study');
     $('q-id-pill').textContent = q.id;
     $('q-domain-pill').textContent = q.domainName;
-    $('q-topic').textContent = q.topic;
+    topicEl.textContent = q.topic;
 
     const hintBtn = $('btn-toggle-hints');
     const copyBtn = $('btn-copy-question');
     const shotBtn = $('btn-screenshot-question');
     const shareBtn = $('btn-share-question');
-    const toolsDivider = $('study-tools-divider');
     const showHintsNow = s.mode === 'study' && !!s.showHints;
     if (s.mode === 'study') {
-      if (toolsDivider) toolsDivider.classList.remove('hidden');
       hintBtn.classList.remove('hidden');
       hintBtn.classList.toggle('active', showHintsNow);
       hintBtn.setAttribute('aria-pressed', String(showHintsNow));
@@ -1470,7 +1470,6 @@
       shotBtn.classList.remove('hidden');
       shareBtn.classList.remove('hidden');
     } else {
-      if (toolsDivider) toolsDivider.classList.add('hidden');
       hintBtn.classList.add('hidden');
       copyBtn.classList.add('hidden');
       shotBtn.classList.add('hidden');

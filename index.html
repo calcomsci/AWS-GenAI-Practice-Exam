@@ -339,21 +339,6 @@
                 <option value="dark">White on Dark</option>
               </select>
             </label>
-
-            <!-- Study Mode Specific Controls (Hidden in Timed Exam Mode) -->
-            <span id="study-tools-divider" class="pv-tool-divider hidden" aria-hidden="true"></span>
-            <button type="button" id="btn-toggle-hints" class="pv-tool-btn pv-study-tool hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
-              <span id="hint-toggle-label">Keyword Hints: ON</span>
-            </button>
-            <button type="button" id="btn-copy-question" class="pv-tool-btn pv-study-tool hidden" title="Copy this question, options, and revealed dissection to your clipboard">
-              <span id="copy-btn-label">Copy</span>
-            </button>
-            <button type="button" id="btn-screenshot-question" class="pv-tool-btn pv-study-tool hidden" title="Download a high-resolution PNG screenshot of this question and answer">
-              <span id="screenshot-btn-label">Screenshot</span>
-            </button>
-            <button type="button" id="btn-share-question" class="pv-tool-btn pv-study-tool hidden" title="Copy screenshot to clipboard and share on social media">
-              <span id="share-btn-label">Share</span>
-            </button>
           </div>
 
           <div class="pv-utility-right">
@@ -398,15 +383,30 @@
       <div class="exam-layout pv-exam-workspace">
         <div class="exam-main">
           <article class="question-card pv-question-canvas" id="question-card">
-            <!-- Study Mode Metadata Strip (Hidden during Timed Exam Mode to mirror real Pearson VUE!) -->
+            <!-- Study Mode Header Bar ("Training Wheels" — Hidden in Timed Exam Mode to mirror real Pearson VUE) -->
             <div class="question-meta pv-study-meta" id="question-study-meta">
               <div class="meta-tags">
                 <span id="q-id-pill" class="q-id-pill">Q01</span>
                 <span id="q-domain-pill" class="domain-pill">Domain 1</span>
                 <span id="q-type-pill" class="type-pill">Single Select</span>
               </div>
-              <div id="q-topic" class="q-topic"></div>
+              <div class="question-meta-actions">
+                <button type="button" id="btn-copy-question" class="study-tool-btn hidden" title="Copy this question, options, and revealed answer dissection to your clipboard for note-taking">
+                  <span aria-hidden="true">📋</span> <span id="copy-btn-label">Copy</span>
+                </button>
+                <button type="button" id="btn-screenshot-question" class="study-tool-btn hidden" title="Download a high-resolution PNG screenshot of this question and answer for your study records">
+                  <span aria-hidden="true">📸</span> <span id="screenshot-btn-label">Screenshot</span>
+                </button>
+                <button type="button" id="btn-share-question" class="study-tool-btn hidden" title="Copy this question screenshot to your clipboard and share on social media">
+                  <span aria-hidden="true">🔗</span> <span id="share-btn-label">Share</span>
+                </button>
+                <button type="button" id="btn-toggle-hints" class="hint-toggle-btn hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
+                  <span id="hint-toggle-label">Keyword Hints: ON</span>
+                </button>
+              </div>
             </div>
+
+            <div id="q-topic" class="q-topic"></div>
 
             <div id="q-stem" class="q-stem pv-mark-zone"></div>
 
@@ -565,7 +565,7 @@
           </p>
 
           <div class="results-actions">
-            <button type="button" id="btn-share-results" class="btn btn-primary">Share Results on Social Media</button>
+            <button type="button" id="btn-share-results" class="btn btn-primary">🔗 Share Results on Social Media</button>
             <button type="button" id="btn-retry-missed" class="btn btn-outline">Retry Missed Questions</button>
             <button type="button" id="btn-retry-flagged" class="btn btn-outline">Retry Flagged Questions</button>
             <button type="button" id="btn-back-home" class="btn btn-accent">Back to Home</button>
@@ -670,10 +670,10 @@
         </div>
 
         <div class="share-quick-actions">
-          <button type="button" id="btn-share-recopy-img" class="btn btn-outline btn-sm">Copy Image</button>
-          <button type="button" id="btn-share-copy-caption" class="btn btn-outline btn-sm">Copy Caption</button>
-          <button type="button" id="btn-share-download" class="btn btn-outline btn-sm">Download PNG</button>
-          <button type="button" id="btn-share-native" class="btn btn-accent btn-sm hidden">Device Share</button>
+          <button type="button" id="btn-share-recopy-img" class="btn btn-outline btn-sm">📋 Copy Image</button>
+          <button type="button" id="btn-share-copy-caption" class="btn btn-outline btn-sm">📝 Copy Caption</button>
+          <button type="button" id="btn-share-download" class="btn btn-outline btn-sm">⬇ Download PNG</button>
+          <button type="button" id="btn-share-native" class="btn btn-accent btn-sm hidden">📤 Device Share</button>
         </div>
 
         <div class="share-platforms-heading">Open a Social Platform &amp; Paste Your Screenshot (<kbd>Cmd+V</kbd> / <kbd>Ctrl+V</kbd>):</div>
