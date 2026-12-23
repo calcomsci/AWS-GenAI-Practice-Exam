@@ -1852,8 +1852,8 @@ span.pv-text-strike {
    Study Mode Progressive Hint Ladder & Inline Dissection
    ========================================================================== */
 .study-hint-panel {
-  margin: 0 0 1rem;
-  padding: 0.78rem 0.95rem;
+  margin-top: 1.05rem;
+  padding: 0.85rem 1rem;
   border-radius: 3px;
   border: 1px dashed var(--amber-border);
   background: var(--card-bg);
@@ -1954,12 +1954,11 @@ span.pv-text-strike {
 }
 
 .study-action-bar {
-  margin-top: 1.25rem;
+  margin-top: 1.15rem;
   padding-top: 1rem;
   border-top: 1px solid var(--divider);
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.85rem;
   flex-wrap: wrap;
 }
