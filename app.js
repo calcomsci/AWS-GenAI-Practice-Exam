@@ -1276,6 +1276,20 @@
     }
     document.body.classList.toggle('pv-mode-highlight', state.activeTool === 'highlight');
     document.body.classList.toggle('pv-mode-strike', state.activeTool === 'strike');
+
+    const statusBar = $('pv-tool-status-bar');
+    if (statusBar) {
+      if (state.activeTool === 'highlight') {
+        statusBar.className = 'pv-tool-status-bar mode-hl';
+        statusBar.innerHTML = '<span><strong>Highlight Pen Active:</strong> Click and drag across any words in the question or options to highlight them in yellow. Click a highlight to remove it.</span><span>Click <strong>Highlight</strong> again or press <kbd>Esc</kbd> to stop</span>';
+      } else if (state.activeTool === 'strike') {
+        statusBar.className = 'pv-tool-status-bar mode-st';
+        statusBar.innerHTML = '<span><strong>Strikethrough Active:</strong> Click any answer option to cross it out, or drag across specific words to strike them through.</span><span>Click <strong>Strikethrough</strong> again or press <kbd>Esc</kbd> to stop</span>';
+      } else {
+        statusBar.className = 'pv-tool-status-bar hidden';
+        statusBar.innerHTML = '';
+      }
+    }
   }
 
   function applyTextMarksToElement(rootEl, qId) {
@@ -1396,6 +1410,9 @@
     const s = state.session;
     if (!s) return;
     const qId = s.questionIds[s.currentIndex];
+    const hadAny = !!((s.highlights && s.highlights[qId] && s.highlights[qId].length)
+      || (s.textStrikes && s.textStrikes[qId] && s.textStrikes[qId].length)
+      || (s.struck && s.struck[qId] && s.struck[qId].length));
     if (s.highlights) delete s.highlights[qId];
     if (s.textStrikes) delete s.textStrikes[qId];
     if (s.struck) delete s.struck[qId];
@@ -1406,7 +1423,7 @@
     const btn = $('btn-pv-clear-marks');
     if (btn) {
       btn.classList.add('done');
-      btn.textContent = 'Cleared ✓';
+      btn.textContent = hadAny ? 'Cleared ✓' : 'No marks yet';
       setTimeout(() => {
         btn.classList.remove('done');
         btn.textContent = 'Clear Marks';

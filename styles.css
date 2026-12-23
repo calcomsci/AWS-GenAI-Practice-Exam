@@ -1226,6 +1226,34 @@ body.pv-mode-highlight .pv-mark-zone {
 body.pv-mode-strike .pv-mark-zone .option-btn {
   cursor: crosshair;
 }
+.pv-tool-status-bar {
+  margin-bottom: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 3px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.pv-tool-status-bar.mode-hl {
+  background: rgba(255, 240, 102, 0.38);
+  color: #713f12;
+  border: 1px solid #ca8a04;
+  border-left: 4px solid #ca8a04;
+}
+body[data-theme="dark"] .pv-tool-status-bar.mode-hl {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+}
+.pv-tool-status-bar.mode-st {
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid var(--red-border);
+  border-left: 4px solid var(--red);
+}
 .pv-tool-btn.done {
   background: var(--green-bg);
   color: var(--green);
