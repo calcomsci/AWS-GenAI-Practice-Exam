@@ -1200,10 +1200,31 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
   background: rgba(255, 240, 102, 0.35);
   border-color: #ca8a04;
 }
+#btn-pv-highlight.pv-tool-on-hl {
+  background: var(--pv-highlight);
+  color: #111111;
+  border-color: #a16207;
+  box-shadow: 0 0 0 2px rgba(202, 138, 4, 0.35);
+}
 #btn-pv-strike:hover {
   background: var(--red-bg);
   border-color: var(--red-border);
   color: var(--red);
+}
+#btn-pv-strike.pv-tool-on-st {
+  background: var(--red);
+  color: #ffffff;
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px rgba(204, 12, 57, 0.3);
+}
+#btn-pv-strike.pv-tool-on-st .pv-swatch-st {
+  color: #ffffff;
+}
+body.pv-mode-highlight .pv-mark-zone {
+  cursor: text;
+}
+body.pv-mode-strike .pv-mark-zone .option-btn {
+  cursor: crosshair;
 }
 .pv-tool-btn.done {
   background: var(--green-bg);

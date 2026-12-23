@@ -27,6 +27,7 @@
     navFilter: 'all',
     reviewFilter: 'all',
     reviewDomain: 'all',
+    activeTool: null, // null | 'highlight' | 'strike'
     lastResults: null,
     timerId: null
   };
@@ -191,6 +192,7 @@
     const isExamShell = viewId === 'view-exam' || viewId === 'view-item-review';
     document.body.classList.toggle('in-exam-session', isExamShell);
     if (!isExamShell) {
+      setActiveTool(null);
       const sp = $('pv-scratchpad-panel');
       if (sp) sp.classList.add('hidden');
       const spBtn = $('btn-pv-scratchpad');
@@ -1258,6 +1260,24 @@
   }
 
   // ---------- Pearson VUE Text Highlight & Inline Strikethrough ----------
+  function setActiveTool(mode) {
+    state.activeTool = (mode === 'highlight' || mode === 'strike') ? mode : null;
+    const hlBtn = $('btn-pv-highlight');
+    const stBtn = $('btn-pv-strike');
+    if (hlBtn) {
+      const on = state.activeTool === 'highlight';
+      hlBtn.classList.toggle('pv-tool-on-hl', on);
+      hlBtn.setAttribute('aria-pressed', String(on));
+    }
+    if (stBtn) {
+      const on = state.activeTool === 'strike';
+      stBtn.classList.toggle('pv-tool-on-st', on);
+      stBtn.setAttribute('aria-pressed', String(on));
+    }
+    document.body.classList.toggle('pv-mode-highlight', state.activeTool === 'highlight');
+    document.body.classList.toggle('pv-mode-strike', state.activeTool === 'strike');
+  }
+
   function applyTextMarksToElement(rootEl, qId) {
     if (!rootEl || !state.session) return;
     const highlights = (state.session.highlights && state.session.highlights[qId]) || [];
@@ -1268,22 +1288,39 @@
       phrases.forEach((phrase) => {
         if (!phrase || phrase.length < 2) return;
         const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
-        const nodes = [];
+        const segments = [];
+        let fullText = '';
         let n;
         while ((n = walker.nextNode())) {
           if (n.parentElement && (n.parentElement.classList.contains('pv-highlight') || n.parentElement.classList.contains('pv-text-strike'))) {
             continue;
           }
-          nodes.push(n);
+          const txt = n.nodeValue || '';
+          if (!txt) continue;
+          const start = fullText.length;
+          fullText += txt;
+          segments.push({ node: n, start, end: fullText.length });
         }
-        const lowerNeedle = phrase.toLowerCase();
-        for (const textNode of nodes) {
-          const val = textNode.nodeValue || '';
-          const idx = val.toLowerCase().indexOf(lowerNeedle);
-          if (idx === -1) continue;
-          const before = val.slice(0, idx);
-          const match = val.slice(idx, idx + phrase.length);
-          const after = val.slice(idx + phrase.length);
+
+        // Match phrase even across inline tags like <span class="kw-hint"> or <code>
+        const normNeedle = phrase.replace(/\s+/g, ' ').trim().toLowerCase();
+        if (normNeedle.length < 2) return;
+        const matchStart = fullText.toLowerCase().indexOf(normNeedle);
+        if (matchStart === -1) return;
+        const matchEnd = matchStart + normNeedle.length;
+
+        // Collect overlapping segments and replace from last to first to preserve DOM stability
+        const overlapping = segments.filter((seg) => seg.end > matchStart && seg.start < matchEnd);
+        for (let i = overlapping.length - 1; i >= 0; i--) {
+          const seg = overlapping[i];
+          const val = seg.node.nodeValue || '';
+          const localStart = Math.max(0, matchStart - seg.start);
+          const localEnd = Math.min(val.length, matchEnd - seg.start);
+          if (localEnd <= localStart) continue;
+
+          const before = val.slice(0, localStart);
+          const match = val.slice(localStart, localEnd);
+          const after = val.slice(localEnd);
           const frag = document.createDocumentFragment();
           if (before) frag.appendChild(document.createTextNode(before));
           const el = document.createElement(tagName);
@@ -1298,8 +1335,7 @@
           });
           frag.appendChild(el);
           if (after) frag.appendChild(document.createTextNode(after));
-          textNode.parentNode.replaceChild(frag, textNode);
-          break;
+          seg.node.parentNode.replaceChild(frag, seg.node);
         }
       });
     };
@@ -1308,17 +1344,26 @@
     applyList(strikes, 'span', 'pv-text-strike', 'strike');
   }
 
-  function applySelectionMark(kind) {
+  function applySelectionMark(kind, fromToolbarButton = false) {
     const s = state.session;
-    if (!s) return;
+    if (!s) return false;
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed) return;
-    const raw = sel.toString().replace(/\s+/g, ' ').trim();
-    if (raw.length < 2) return;
+    let raw = '';
+    let insideMarkZone = false;
+    if (sel && !sel.isCollapsed) {
+      raw = sel.toString().replace(/\s+/g, ' ').trim();
+      const anchor = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+      const focus = sel.focusNode && (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement);
+      insideMarkZone = !!(anchor && anchor.closest('.pv-mark-zone') && focus && focus.closest('.pv-mark-zone'));
+    }
 
-    // Ensure selection is inside question stem or options
-    const anchor = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
-    if (!anchor || !anchor.closest('.pv-mark-zone')) return;
+    // If clicked from toolbar with no active selection inside question/options, toggle tool mode ON/OFF
+    if (raw.length < 2 || !insideMarkZone) {
+      if (fromToolbarButton) {
+        setActiveTool(state.activeTool === kind ? null : kind);
+      }
+      return false;
+    }
 
     const qId = s.questionIds[s.currentIndex];
     const storeKey = kind === 'highlight' ? 'highlights' : 'textStrikes';
@@ -1331,9 +1376,10 @@
       list.push(raw);
     }
     s[storeKey][qId] = list;
-    sel.removeAllRanges();
+    if (sel) sel.removeAllRanges();
     saveSession();
     renderCurrentQuestion();
+    return true;
   }
 
   function removeUserMark(qId, kind, phrase) {
@@ -1352,8 +1398,20 @@
     const qId = s.questionIds[s.currentIndex];
     if (s.highlights) delete s.highlights[qId];
     if (s.textStrikes) delete s.textStrikes[qId];
+    if (s.struck) delete s.struck[qId];
+    setActiveTool(null);
     saveSession();
     renderCurrentQuestion();
+
+    const btn = $('btn-pv-clear-marks');
+    if (btn) {
+      btn.classList.add('done');
+      btn.textContent = 'Cleared ✓';
+      setTimeout(() => {
+        btn.classList.remove('done');
+        btn.textContent = 'Clear Marks';
+      }, 1500);
+    }
   }
 
   function toggleScratchpad(forceState) {
@@ -1728,6 +1786,11 @@
       btn.addEventListener('click', () => {
         const sel = window.getSelection();
         if (sel && sel.toString().trim().length > 0) return;
+        if (state.activeTool === 'strike' && !isChecked) {
+          toggleStrike(q.id, opt.id);
+          return;
+        }
+        if (state.activeTool === 'highlight') return;
         handleChoiceSelect(q, opt.id);
       });
       if (!isChecked) {
@@ -2320,9 +2383,20 @@
       saveSession();
       updateTimerDisplay();
     });
-    $('btn-pv-highlight').addEventListener('click', () => applySelectionMark('highlight'));
-    $('btn-pv-strike').addEventListener('click', () => applySelectionMark('strike'));
+    // Keep browser text selection intact when clicking Highlight or Strikethrough
+    $('btn-pv-highlight').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-pv-strike').addEventListener('mousedown', (e) => e.preventDefault());
+    $('btn-pv-highlight').addEventListener('click', () => applySelectionMark('highlight', true));
+    $('btn-pv-strike').addEventListener('click', () => applySelectionMark('strike', true));
     $('btn-pv-clear-marks').addEventListener('click', clearCurrentQuestionMarks);
+
+    // Auto-apply Highlight or Strikethrough when user drags across text while tool mode is ON
+    document.addEventListener('mouseup', (e) => {
+      if (!state.activeTool || !$('view-exam').classList.contains('active')) return;
+      if (e.target && e.target.closest && e.target.closest('.pv-mark-zone')) {
+        setTimeout(() => applySelectionMark(state.activeTool, false), 0);
+      }
+    });
     $('btn-pv-scratchpad').addEventListener('click', () => toggleScratchpad());
     $('btn-scratchpad-close').addEventListener('click', () => toggleScratchpad(false));
     $('btn-scratchpad-clear').addEventListener('click', () => {
@@ -2396,6 +2470,7 @@
         if (!$('modal-share').classList.contains('hidden')) { closeShareModal(); return; }
         if (!$('modal-submit').classList.contains('hidden')) { $('modal-submit').classList.add('hidden'); return; }
         if (!$('pv-scratchpad-panel').classList.contains('hidden')) { toggleScratchpad(false); return; }
+        if (state.activeTool) { setActiveTool(null); return; }
       }
       if (!$('view-exam').classList.contains('active')) return;
       if (!$('modal-submit').classList.contains('hidden') || !$('modal-pause').classList.contains('hidden') || !$('modal-share').classList.contains('hidden')) return;
