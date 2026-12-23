@@ -4,11 +4,25 @@
   const STORAGE_KEYS = {
     THEME: 'aip_c01_theme',
     SESSION: 'aip_c01_active_session_v1',
-    HISTORY: 'aip_c01_attempt_history_v1'
+    HISTORY: 'aip_c01_attempt_history_v1',
+    MASTERY: 'aip_c01_mastery_v1',
+    PACK_CACHE: 'aip_c01_pack_cache_v1'
   };
 
   const STUDY_GUIDE_URL = 'https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/';
   const EXAM_SITE_URL = 'https://calcomsci.github.io/AWS-GenAI-Practice-Exam/';
+  const PACK_REPO_PAGES = 'https://calcomsci.github.io/AWS-GenAI-Question-Packs/';
+  const PACK_REPO_RAW = 'https://raw.githubusercontent.com/calcomsci/AWS-GenAI-Question-Packs/main/';
+  const PACK_LOCAL_ORIGIN = 'http://127.0.0.1:8767/';
+
+  const PACK_CATALOG = [
+    { id: 'set1', label: 'Exam Set 1 (Q01–Q75 • Core)', shortLabel: 'Set 1', builtIn: true, file: './data/questions.json' },
+    { id: 'set2', label: 'Exam Set 2 (Q76–Q150)', shortLabel: 'Set 2', builtIn: false, file: 'sets/set2.json' },
+    { id: 'set3', label: 'Exam Set 3 (Q151–Q225)', shortLabel: 'Set 3', builtIn: false, file: 'sets/set3.json' },
+    { id: 'set4', label: 'Exam Set 4 (Q226–Q300)', shortLabel: 'Set 4', builtIn: false, file: 'sets/set4.json' }
+  ];
+
+  const BLUEPRINT_PER_EXAM = { 1: 23, 2: 20, 3: 15, 4: 9, 5: 8 };
 
   const DOMAIN_META = {
     1: { name: 'Domain 1: FM Integration, Data Management & Compliance', weight: 31 },
@@ -21,9 +35,12 @@
   const state = {
     bank: [],
     bankById: {},
+    packsById: {},
+    packsLoadedCount: 0,
+    mastery: {},
     pendingSession: null,
     shareState: null, // { blob, previewUrl, filename, caption }
-    session: null, // { mode, questionIds, currentIndex, answers, struck, flagged, checked, showHints, remainingSec, elapsedSec, questionElapsedSec, questionTimerStopped, startedAt, paused }
+    session: null,
     navFilter: 'all',
     reviewFilter: 'all',
     reviewDomain: 'all',
@@ -130,12 +147,35 @@
     return expected.length === actual.length && expected.every((val, idx) => val === actual[idx]);
   }
 
-  function formatAnswerDisplay(q, ansArr) {
+  const DISPLAY_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+  function getOrderedOptions(q, optionOrders) {
+    if (!q || !Array.isArray(q.options)) return [];
+    if (q.type === 'ordering' || !optionOrders || !Array.isArray(optionOrders[q.id])) {
+      return q.options.map((opt) => ({ opt, displayLetter: opt.id }));
+    }
+    const orderIds = optionOrders[q.id];
+    const byId = {};
+    q.options.forEach((o) => { byId[o.id] = o; });
+    const ordered = [];
+    orderIds.forEach((id) => { if (byId[id]) ordered.push(byId[id]); });
+    q.options.forEach((o) => { if (!ordered.includes(o)) ordered.push(o); });
+    return ordered.map((opt, idx) => ({ opt, displayLetter: DISPLAY_LETTERS[idx] || opt.id }));
+  }
+
+  function formatAnswerDisplay(q, ansArr, optionOrders) {
     if (!ansArr || !ansArr.length || ansArr.every((v) => !v)) return 'Unanswered';
     if (q.type === 'ordering') {
       return ansArr.map((id, i) => `${i + 1}:${id || '—'}`).join(' → ');
     }
-    return ansArr.slice().sort().map((id) => `Option ${id}`).join(', ');
+    const ordered = getOrderedOptions(q, optionOrders);
+    const idToLetter = {};
+    ordered.forEach((entry) => { idToLetter[entry.opt.id] = entry.displayLetter; });
+    return ansArr
+      .map((id) => idToLetter[id] || id)
+      .sort()
+      .map((letter) => `Option ${letter}`)
+      .join(', ');
   }
 
   function computeScaledScore(correctCount, totalCount) {
@@ -244,11 +284,135 @@
     } catch (_) {}
   }
 
+  function loadMastery() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.MASTERY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveMastery() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.MASTERY, JSON.stringify(state.mastery));
+    } catch (_) {}
+  }
+
+  function recordQuestionMastery(qId, isCorrect) {
+    if (!qId) return;
+    const prev = state.mastery[qId] || { attempts: 0, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: 0 };
+    const next = {
+      attempts: (prev.attempts || 0) + 1,
+      correct: (prev.correct || 0) + (isCorrect ? 1 : 0),
+      streak: isCorrect ? (prev.streak || 0) + 1 : 0,
+      lastCorrect: !!isCorrect,
+      lastSeenAt: Date.now()
+    };
+    state.mastery[qId] = next;
+    saveMastery();
+  }
+
+  function getQuestionMasteryStatus(qId) {
+    const rec = state.mastery[qId];
+    if (!rec || !rec.attempts) return 'unseen';
+    if (rec.lastCorrect && (rec.streak || 0) >= 2) return 'mastered';
+    return 'review';
+  }
+
+  function renderMasterySummary() {
+    const total = state.bank.length;
+    let mastered = 0;
+    let review = 0;
+    let unseen = 0;
+    state.bank.forEach((q) => {
+      const st = getQuestionMasteryStatus(q.id);
+      if (st === 'mastered') mastered += 1;
+      else if (st === 'review') review += 1;
+      else unseen += 1;
+    });
+    const mEl = $('mastery-mastered-count');
+    const rEl = $('mastery-review-count');
+    const uEl = $('mastery-unseen-count');
+    if (mEl) mEl.textContent = mastered;
+    if (rEl) rEl.textContent = review;
+    if (uEl) uEl.textContent = unseen;
+    const mFill = $('mastery-fill-mastered');
+    const rFill = $('mastery-fill-review');
+    if (mFill) mFill.style.width = total ? `${(mastered / total) * 100}%` : '0%';
+    if (rFill) rFill.style.width = total ? `${(review / total) * 100}%` : '0%';
+  }
+
+  function updatePackControlsUI() {
+    const loadedPackIds = Object.keys(state.packsById);
+    const total = state.bank.length;
+    const badge = $('pack-status-badge');
+    if (badge) {
+      badge.textContent = loadedPackIds.length > 1
+        ? `${loadedPackIds.length} Exam Sets Loaded • ${total} Questions Ready`
+        : `${loadedPackIds.length} Exam Set Loaded • ${total} Questions Ready`;
+    }
+    $('stat-total').textContent = total;
+
+    const examPackSel = $('exam-pack');
+    if (examPackSel) {
+      Array.from(examPackSel.options).forEach((opt) => {
+        if (opt.value === 'mixed') {
+          opt.disabled = total < 75;
+          opt.textContent = `Random 75 from All ${total} Loaded (Blueprint-Weighted)`;
+        } else {
+          const qs = state.packsById[opt.value];
+          const meta = PACK_CATALOG.find((p) => p.id === opt.value);
+          opt.disabled = !qs || !qs.length;
+          if (meta) {
+            opt.textContent = qs && qs.length ? meta.label : `${meta.label} (Loading…)`;
+          }
+        }
+      });
+    }
+
+    const studyPackSel = $('study-pack');
+    if (studyPackSel) {
+      Array.from(studyPackSel.options).forEach((opt) => {
+        if (opt.value === 'all') {
+          opt.textContent = `All Loaded Sets (${total} Questions)`;
+        } else {
+          const qs = state.packsById[opt.value];
+          const meta = PACK_CATALOG.find((p) => p.id === opt.value);
+          opt.disabled = !qs || !qs.length;
+          if (meta) opt.textContent = qs && qs.length ? meta.label : `${meta.label} (Unavailable)`;
+        }
+      });
+    }
+
+    const activePack = studyPackSel ? studyPackSel.value : 'all';
+    const domainCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let activeTotal = 0;
+    state.bank.forEach((q) => {
+      if (activePack !== 'all' && q.packId !== activePack) return;
+      domainCounts[q.domain] = (domainCounts[q.domain] || 0) + 1;
+      activeTotal += 1;
+    });
+    const studyDomSel = $('study-domain');
+    if (studyDomSel) {
+      Array.from(studyDomSel.options).forEach((opt) => {
+        if (opt.value === 'all') {
+          opt.textContent = `All 5 Domains (${activeTotal} Questions)`;
+        } else {
+          const meta = DOMAIN_META[opt.value];
+          if (meta) opt.textContent = `${meta.name} (${domainCounts[opt.value] || 0})`;
+        }
+      });
+    }
+  }
+
   // ---------- Home Setup ----------
   function renderHome() {
     stopTimer();
+    updatePackControlsUI();
+    renderMasterySummary();
     const total = state.bank.length;
-    $('stat-total').textContent = total;
 
     // Blueprint table
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -290,13 +454,46 @@
   }
 
   function getFilteredStudyQuestions() {
+    const pack = $('study-pack') ? $('study-pack').value : 'all';
     const dom = $('study-domain').value;
     const type = $('study-type').value;
+    const priority = $('study-priority') ? $('study-priority').value : 'smart';
     return state.bank.filter((q) => {
+      if (pack !== 'all' && q.packId !== pack) return false;
       if (dom !== 'all' && String(q.domain) !== dom) return false;
       if (type !== 'all' && q.type !== type) return false;
+      if (priority === 'unseen' && getQuestionMasteryStatus(q.id) !== 'unseen') return false;
+      if (priority === 'review' && getQuestionMasteryStatus(q.id) !== 'review') return false;
       return true;
     });
+  }
+
+  function buildSmartStudyPool(matching, shuffle, priority) {
+    if (priority !== 'smart') {
+      return shuffle ? shuffleArray(matching) : matching.slice();
+    }
+    const unseen = [];
+    const review = [];
+    const mastered = [];
+    matching.forEach((q) => {
+      const st = getQuestionMasteryStatus(q.id);
+      if (st === 'unseen') unseen.push(q);
+      else if (st === 'review') review.push(q);
+      else mastered.push(q);
+    });
+    const sortBucket = (arr) => (shuffle ? shuffleArray(arr) : arr);
+    return [...sortBucket(unseen), ...sortBucket(review), ...sortBucket(mastered)];
+  }
+
+  function buildBlueprintWeightedMixedExam() {
+    const picked = [];
+    Object.keys(BLUEPRINT_PER_EXAM).forEach((domStr) => {
+      const need = BLUEPRINT_PER_EXAM[domStr];
+      const pool = state.bank.filter((q) => String(q.domain) === domStr);
+      const prioritized = buildSmartStudyPool(pool, true, 'smart');
+      picked.push(...prioritized.slice(0, need));
+    });
+    return picked;
   }
 
   function updateStudyMatchCount() {
@@ -447,7 +644,7 @@
   }
 
   // ---------- Study Mode Copy & Screenshot Utilities ----------
-  function buildCopyText(q, userAns, isChecked) {
+  function buildCopyText(q, userAns, isChecked, optionOrders) {
     let typeLabel = 'Single Select';
     if (q.type === 'multi') typeLabel = `Select ${q.selectCount}`;
     else if (q.type === 'ordering') typeLabel = `Ordering (1 -> ${q.selectCount})`;
@@ -463,15 +660,16 @@
       q.type === 'ordering' ? 'STEPS (SCRAMBLED):' : 'OPTIONS:'
     ];
 
-    q.options.forEach((opt) => {
-      lines.push(`${opt.id}. ${opt.text}`);
+    const orderedOpts = getOrderedOptions(q, optionOrders);
+    orderedOpts.forEach(({ opt, displayLetter }) => {
+      lines.push(`${displayLetter}. ${opt.text}`);
     });
 
     if (isChecked) {
       const correct = isCorrectAnswer(q, userAns);
       lines.push('');
-      lines.push(`OFFICIAL VERIFIED ANSWER: ${formatAnswerDisplay(q, q.answer)}`);
-      lines.push(`YOUR ANSWER: ${formatAnswerDisplay(q, userAns)} (${correct ? 'Correct' : 'Incorrect'})`);
+      lines.push(`OFFICIAL VERIFIED ANSWER: ${formatAnswerDisplay(q, q.answer, optionOrders)}`);
+      lines.push(`YOUR ANSWER: ${formatAnswerDisplay(q, userAns, optionOrders)} (${correct ? 'Correct' : 'Incorrect'})`);
       lines.push('');
       lines.push('OPTION-BY-OPTION DISSECTION:');
       if (q.type === 'ordering') {
@@ -480,9 +678,9 @@
           lines.push(`- Step ${idx + 1} (${stepId}): ${opt ? opt.text : ''} — ${opt ? opt.explanation : ''}`);
         });
       } else {
-        q.options.forEach((opt) => {
+        orderedOpts.forEach(({ opt, displayLetter }) => {
           const isRight = q.answer.includes(opt.id);
-          lines.push(`- ${isRight ? '✅' : '❌'} Option ${opt.id} (${isRight ? 'CORRECT' : 'ELIMINATE'}): ${opt.explanation}`);
+          lines.push(`- ${isRight ? '✅' : '❌'} Option ${displayLetter} (${isRight ? 'CORRECT' : 'ELIMINATE'}): ${opt.explanation}`);
         });
       }
       lines.push('');
@@ -502,7 +700,7 @@
     const q = state.bankById[s.questionIds[s.currentIndex]];
     const userAns = s.answers[q.id] || [];
     const isChecked = s.mode === 'study' && !!s.checked[q.id];
-    const text = buildCopyText(q, userAns, isChecked);
+    const text = buildCopyText(q, userAns, isChecked, s.optionOrders);
 
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -610,7 +808,7 @@
         };
   }
 
-  function buildQuestionCanvas(q, userAns, isChecked) {
+  function buildQuestionCanvas(q, userAns, isChecked, optionOrders) {
     const colors = getThemeCanvasColors();
 
     const width = 1040;
@@ -649,19 +847,20 @@
     y += stemLines.length * 27 + 22;
 
     // Options
-    q.options.forEach((opt) => {
+    const orderedOpts = getOrderedOptions(q, optionOrders);
+    orderedOpts.forEach(({ opt, displayLetter }) => {
       const isRight = q.answer.includes(opt.id);
       const isSelected = userAns.includes(opt.id);
-      let prefix = `${opt.id}. `;
+      let prefix = `${displayLetter}. `;
       let bg = colors.subcard;
       let stripe = colors.border;
       if (isChecked && q.type !== 'ordering') {
         if (isRight) {
-          prefix = `✓ ${opt.id}. `;
+          prefix = `✓ ${displayLetter}. `;
           bg = colors.greenBg;
           stripe = colors.green;
         } else if (isSelected) {
-          prefix = `✗ ${opt.id}. `;
+          prefix = `✗ ${displayLetter}. `;
           bg = colors.redBg;
           stripe = colors.red;
         }
@@ -682,7 +881,7 @@
     if (isChecked) {
       y += 12;
       const correct = isCorrectAnswer(q, userAns);
-      const verdictText = `${correct ? '✓ CORRECT' : '✗ INCORRECT'}  |  Official Verified Answer: ${formatAnswerDisplay(q, q.answer)}  |  Your Answer: ${formatAnswerDisplay(q, userAns)}`;
+      const verdictText = `${correct ? '✓ CORRECT' : '✗ INCORRECT'}  |  Official Verified Answer: ${formatAnswerDisplay(q, q.answer, optionOrders)}  |  Your Answer: ${formatAnswerDisplay(q, userAns, optionOrders)}`;
       mctx.font = `700 16px ${fontBase}`;
       const vLines = wrapCanvasLines(mctx, verdictText, innerW - 32);
       const vBoxH = vLines.length * 24 + 22;
@@ -708,9 +907,9 @@
             const opt = q.options.find((o) => o.id === stepId);
             return { isRight: true, text: `Step ${idx + 1} (${stepId}): ${opt ? opt.text : ''} — ${opt ? opt.explanation : ''}` };
           })
-        : q.options.map((opt) => {
+        : orderedOpts.map(({ opt, displayLetter }) => {
             const isRight = q.answer.includes(opt.id);
-            return { isRight, text: `${isRight ? '✓' : '✗'} Option ${opt.id} (${isRight ? 'CORRECT' : 'ELIMINATE'}): ${opt.explanation}` };
+            return { isRight, text: `${isRight ? '✓' : '✗'} Option ${displayLetter} (${isRight ? 'CORRECT' : 'ELIMINATE'}): ${opt.explanation}` };
           });
 
       items.forEach((it) => {
@@ -954,7 +1153,7 @@
     const q = state.bankById[s.questionIds[s.currentIndex]];
     const userAns = s.answers[q.id] || [];
     const isChecked = s.mode === 'study' && !!s.checked[q.id];
-    const canvas = buildQuestionCanvas(q, userAns, isChecked);
+    const canvas = buildQuestionCanvas(q, userAns, isChecked, s.optionOrders);
     const blob = await canvasToBlobAsync(canvas);
     if (!blob) return;
 
@@ -1055,7 +1254,7 @@
     const q = state.bankById[s.questionIds[s.currentIndex]];
     const userAns = s.answers[q.id] || [];
     const isChecked = s.mode === 'study' && !!s.checked[q.id];
-    const canvas = buildQuestionCanvas(q, userAns, isChecked);
+    const canvas = buildQuestionCanvas(q, userAns, isChecked, s.optionOrders);
     const blob = await canvasToBlobAsync(canvas);
     if (!blob) return;
 
@@ -1092,11 +1291,20 @@
   }
 
   // ---------- Start Session ----------
-  function startSession({ mode, questions, shuffle, showHints }) {
+  function startSession({ mode, questions, shuffle, shuffleOptions = true, showHints }) {
     const ordered = shuffle ? shuffleArray(questions) : questions.slice();
+    const optionOrders = {};
+    if (shuffleOptions) {
+      ordered.forEach((q) => {
+        if (q.type !== 'ordering' && Array.isArray(q.options)) {
+          optionOrders[q.id] = shuffleArray(q.options.map((o) => o.id));
+        }
+      });
+    }
     state.session = {
       mode,
       questionIds: ordered.map((q) => q.id),
+      optionOrders,
       currentIndex: 0,
       answers: {},
       struck: {},
@@ -1129,6 +1337,7 @@
     const s = state.session;
     if (typeof s.questionElapsedSec !== 'number') s.questionElapsedSec = 0;
     if (typeof s.showHints !== 'boolean') s.showHints = s.mode === 'study';
+    if (!s.optionOrders || typeof s.optionOrders !== 'object') s.optionOrders = {};
     if (!s.hintLevel || typeof s.hintLevel !== 'object') s.hintLevel = {};
     if (!s.revealed || typeof s.revealed !== 'object') s.revealed = {};
     if (!s.seen || typeof s.seen !== 'object') s.seen = {};
@@ -1609,7 +1818,7 @@
         : '';
 
       if (isChecked) {
-        dissectionEl.innerHTML = buildDissectionHtml(q, userAns, !!(s.revealed && s.revealed[q.id]));
+        dissectionEl.innerHTML = buildDissectionHtml(q, userAns, !!(s.revealed && s.revealed[q.id]), s.optionOrders);
         dissectionEl.classList.remove('hidden');
       } else {
         dissectionEl.classList.add('hidden');
@@ -1756,6 +1965,7 @@
 
     s.checked[q.id] = true;
     s.revealed[q.id] = true;
+    recordQuestionMastery(q.id, false);
     resetQuestionTimer(true);
     saveSession();
     renderCurrentQuestion();
@@ -1778,7 +1988,8 @@
 
   function renderChoiceOptions(container, q, userAns, struckSet, isChecked) {
     container.innerHTML = '';
-    q.options.forEach((opt) => {
+    const orderedOpts = getOrderedOptions(q, state.session && state.session.optionOrders);
+    orderedOpts.forEach(({ opt, displayLetter }) => {
       const row = document.createElement('div');
       row.className = 'option-row';
 
@@ -1797,7 +2008,7 @@
 
       btn.innerHTML = `
         <span class="pv-control-indicator ${q.type === 'multi' ? 'checkbox' : 'radio'}" aria-hidden="true"></span>
-        <span class="option-letter">${escapeHtml(opt.id)}.</span>
+        <span class="option-letter">${escapeHtml(displayLetter)}.</span>
         <span class="option-text">${formatInlineCode(opt.text)}</span>
       `;
       btn.addEventListener('click', () => {
@@ -1944,15 +2155,15 @@
     renderCurrentQuestion();
   }
 
-  function buildDissectionHtml(q, userAns, wasEmergencyReveal = false) {
+  function buildDissectionHtml(q, userAns, wasEmergencyReveal = false, optionOrders = null) {
     const correct = !wasEmergencyReveal && isCorrectAnswer(q, userAns);
     let verdictHtml;
     if (wasEmergencyReveal) {
-      verdictHtml = `<span class="verdict-badge-sm incorrect">Emergency Answer Revealed — Official Answer: ${escapeHtml(formatAnswerDisplay(q, q.answer))}</span>`;
+      verdictHtml = `<span class="verdict-badge-sm incorrect">Emergency Answer Revealed — Official Answer: ${escapeHtml(formatAnswerDisplay(q, q.answer, optionOrders))}</span>`;
     } else if (correct) {
       verdictHtml = `<span class="verdict-badge-sm correct">✅ Correct!</span>`;
     } else {
-      verdictHtml = `<span class="verdict-badge-sm incorrect">❌ Incorrect — Official Answer: ${escapeHtml(formatAnswerDisplay(q, q.answer))}</span>`;
+      verdictHtml = `<span class="verdict-badge-sm incorrect">❌ Incorrect — Official Answer: ${escapeHtml(formatAnswerDisplay(q, q.answer, optionOrders))}</span>`;
     }
 
     let itemsHtml = '';
@@ -1967,9 +2178,10 @@
         `;
       }).join('');
     } else {
-      itemsHtml = q.options.map((opt) => {
+      const orderedOpts = getOrderedOptions(q, optionOrders);
+      itemsHtml = orderedOpts.map(({ opt, displayLetter }) => {
         const isRight = q.answer.includes(opt.id);
-        const tag = isRight ? `✅ Option ${opt.id} (CORRECT)` : `❌ Option ${opt.id} (ELIMINATE)`;
+        const tag = isRight ? `✅ Option ${displayLetter} (CORRECT)` : `❌ Option ${displayLetter} (ELIMINATE)`;
         return `
           <li class="dissection-item ${isRight ? 'correct' : 'eliminate'}">
             <strong>${escapeHtml(tag)}:</strong> ${formatInlineCode(opt.explanation)}
@@ -1981,7 +2193,7 @@
     return `
       <div class="dissection-verdict">
         ${verdictHtml}
-        <span class="muted-note">Your answer: <strong>${escapeHtml(formatAnswerDisplay(q, userAns))}</strong></span>
+        <span class="muted-note">Your answer: <strong>${escapeHtml(formatAnswerDisplay(q, userAns, optionOrders))}</strong></span>
       </div>
       <ul class="dissection-list">${itemsHtml}</ul>
       <div class="guide-ref-box">
@@ -2068,6 +2280,9 @@
       const q = state.bankById[id];
       const userAns = s.answers[id] || [];
       const correct = !(s.revealed && s.revealed[id]) && isCorrectAnswer(q, userAns);
+      if (!(s.mode === 'study' && s.checked[id])) {
+        recordQuestionMastery(id, correct);
+      }
       return { index: idx + 1, q, userAns, correct, flagged: !!s.flagged[id] };
     });
 
@@ -2081,6 +2296,7 @@
     state.lastResults = {
       mode: s.mode,
       items,
+      optionOrders: s.optionOrders || {},
       total,
       correctCount,
       scaledScore,
@@ -2191,7 +2407,7 @@
         </div>
         <div class="q-topic">${escapeHtml(item.q.topic)}</div>
         <div class="review-stem">${escapeHtml(item.q.stem)}</div>
-        ${buildDissectionHtml(item.q, item.userAns)}
+        ${buildDissectionHtml(item.q, item.userAns, false, r.optionOrders)}
       </article>
     `).join('');
   }
@@ -2205,23 +2421,41 @@
       renderHome();
     });
 
+    $('study-pack').addEventListener('change', () => {
+      updatePackControlsUI();
+      updateStudyMatchCount();
+    });
+    $('study-priority').addEventListener('change', updateStudyMatchCount);
     $('study-domain').addEventListener('change', updateStudyMatchCount);
     $('study-type').addEventListener('change', updateStudyMatchCount);
     $('study-count').addEventListener('change', updateStudyMatchCount);
 
+    $('btn-reset-mastery').addEventListener('click', () => {
+      state.mastery = {};
+      saveMastery();
+      renderMasterySummary();
+      updateStudyMatchCount();
+    });
+
     $('btn-start-exam').addEventListener('click', () => {
+      const packChoice = $('exam-pack') ? $('exam-pack').value : 'set1';
+      let pool = packChoice === 'mixed'
+        ? buildBlueprintWeightedMixedExam()
+        : (state.packsById[packChoice] || state.packsById.set1 || state.bank.slice(0, 75));
       showWelcome({
         mode: 'exam',
-        questions: state.bank,
+        questions: pool,
         shuffle: $('exam-shuffle').checked,
+        shuffleOptions: $('exam-shuffle-options') ? $('exam-shuffle-options').checked : true,
         showHints: false
       });
     });
 
     $('btn-start-study').addEventListener('click', () => {
-      let pool = getFilteredStudyQuestions();
+      const matching = getFilteredStudyQuestions();
       const shuffle = $('study-shuffle').checked;
-      if (shuffle) pool = shuffleArray(pool);
+      const priority = $('study-priority') ? $('study-priority').value : 'smart';
+      let pool = buildSmartStudyPool(matching, shuffle, priority);
       const cnt = $('study-count').value;
       if (cnt !== 'all') pool = pool.slice(0, Number(cnt));
       const domSel = $('study-domain');
@@ -2230,6 +2464,7 @@
         mode: 'study',
         questions: pool,
         shuffle: false,
+        shuffleOptions: $('study-shuffle-options') ? $('study-shuffle-options').checked : true,
         showHints: $('study-hints').checked,
         domainLabel: domText.replace(/\s*\(\d+.*?\)\s*$/, '')
       });
@@ -2329,7 +2564,9 @@
 
     $('btn-check-answer').addEventListener('click', () => {
       const qId = state.session.questionIds[state.session.currentIndex];
+      const q = state.bankById[qId];
       state.session.checked[qId] = true;
+      recordQuestionMastery(qId, isCorrectAnswer(q, state.session.answers[qId]));
       resetQuestionTimer(true);
       saveSession();
       renderCurrentQuestion();
@@ -2625,10 +2862,95 @@
       .catch(() => {});
   }
 
+  // ---------- External Question Pack Loader (Sets 2–4 Hosted Outside This Repo) ----------
+  function registerPackQuestions(packId, questions) {
+    if (!Array.isArray(questions) || !questions.length) return false;
+    const tagged = questions.map((q) => ({ ...q, packId }));
+    state.packsById[packId] = tagged;
+
+    const merged = [];
+    const seenIds = new Set();
+    PACK_CATALOG.forEach((p) => {
+      const list = state.packsById[p.id] || [];
+      list.forEach((q) => {
+        if (!seenIds.has(q.id)) {
+          seenIds.add(q.id);
+          merged.push(q);
+        }
+      });
+    });
+    state.bank = merged;
+    state.bankById = {};
+    merged.forEach((q) => { state.bankById[q.id] = q; });
+    state.packsLoadedCount = Object.keys(state.packsById).length;
+    return true;
+  }
+
+  function loadCachedExternalPacks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.PACK_CACHE);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveCachedExternalPack(packId, questions) {
+    try {
+      const cache = loadCachedExternalPacks();
+      cache[packId] = questions;
+      localStorage.setItem(STORAGE_KEYS.PACK_CACHE, JSON.stringify(cache));
+    } catch (_) {}
+  }
+
+  async function fetchExternalPack(pack) {
+    const isLocalHost = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+    const urls = isLocalHost
+      ? [`${PACK_LOCAL_ORIGIN}${pack.file}`, `${PACK_REPO_PAGES}${pack.file}`, `${PACK_REPO_RAW}${pack.file}`]
+      : [`${PACK_REPO_PAGES}${pack.file}`, `${PACK_REPO_RAW}${pack.file}`];
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length >= 20) {
+          saveCachedExternalPack(pack.id, data);
+          return data;
+        }
+      } catch (_) {}
+    }
+
+    const cached = loadCachedExternalPacks();
+    return Array.isArray(cached[pack.id]) ? cached[pack.id] : null;
+  }
+
+  async function loadExternalPacksInBackground() {
+    const externals = PACK_CATALOG.filter((p) => !p.builtIn);
+    const results = await Promise.allSettled(externals.map((p) => fetchExternalPack(p)));
+    let added = false;
+    results.forEach((res, idx) => {
+      if (res.status === 'fulfilled' && res.value) {
+        if (registerPackQuestions(externals[idx].id, res.value)) added = true;
+      }
+    });
+    if (added) {
+      updatePackControlsUI();
+      renderMasterySummary();
+      if ($('view-home').classList.contains('active')) {
+        renderHome();
+      }
+    } else {
+      updatePackControlsUI();
+    }
+  }
+
   // ---------- Boot ----------
   async function init() {
     initTheme();
     initUpdateHistory();
+    state.mastery = loadMastery();
     bindEvents();
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -2642,10 +2964,17 @@
       if (!Array.isArray(questions) || !questions.length) {
         throw new Error('Question bank is empty.');
       }
-      state.bank = questions;
-      state.bankById = {};
-      questions.forEach((q) => { state.bankById[q.id] = q; });
+      registerPackQuestions('set1', questions);
+
+      const cached = loadCachedExternalPacks();
+      PACK_CATALOG.filter((p) => !p.builtIn).forEach((p) => {
+        if (Array.isArray(cached[p.id]) && cached[p.id].length) {
+          registerPackQuestions(p.id, cached[p.id]);
+        }
+      });
+
       renderHome();
+      loadExternalPacksInBackground();
     } catch (err) {
       $('error-message').textContent = `Failed to load data/questions.json (${err.message}). If opening locally, serve the folder over HTTP (e.g., python3 -m http.server) or view it on GitHub Pages.`;
       showView('view-error');

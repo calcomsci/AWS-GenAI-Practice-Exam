@@ -633,6 +633,72 @@ body.in-exam-session .site-footer {
 .stat-pill:nth-child(4) { border-left-color: var(--purple); background: var(--purple-bg); }
 .stat-pill strong { color: var(--heading); }
 
+/* Mastery Progress Strip (Home Launch Window) */
+.mastery-bar-wrap {
+  margin-top: 1rem;
+  padding: 0.72rem 0.9rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.mastery-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+.mastery-counts {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+.mastery-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 3px;
+  font-weight: 700;
+}
+.mastery-tag.mastery-done {
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid var(--green-border);
+}
+.mastery-tag.mastery-review {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+.mastery-tag.mastery-unseen {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.mastery-track {
+  height: 8px;
+  background: var(--divider);
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+}
+.mastery-fill-mastered {
+  height: 100%;
+  width: 0%;
+  background: var(--green);
+  transition: width 0.3s ease;
+}
+.mastery-fill-review {
+  height: 100%;
+  width: 0%;
+  background: var(--accent-bright);
+  transition: width 0.3s ease;
+}
+
 /* ==========================================================================
    Buttons (Crisp Pearson VUE Rectangular Controls)
    ========================================================================== */

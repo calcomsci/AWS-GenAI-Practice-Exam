@@ -100,18 +100,34 @@
       <div class="pv-window">
         <div class="pv-window-bar">
           <span class="pv-window-title">Exam Delivery Launch — AWS Certified Generative AI Developer - Professional (AIP-C01)</span>
-          <span class="pv-window-meta">Pearson VUE Interface Simulation</span>
+          <span class="pv-window-meta" id="pack-status-badge">Loading Exam Sets…</span>
         </div>
         <div class="pv-window-body">
           <h1 class="pv-launch-heading">Prepare for AWS AIP-C01 Inside a Pearson VUE Exam Shell</h1>
           <p class="hero-desc">
-            Practice inside a realistic computer-based testing layout modeled on the official Pearson VUE AWS exam platform: top countdown bar with hide/show clock, upper-right <strong>Flag for Review</strong>, text <strong>Highlighter</strong>, right-click option <strong>Strikethrough</strong>, OnVUE-style <strong>Scratchpad</strong>, <strong>Item Review</strong> table, and official keyboard shortcuts (<code>Alt+N</code>, <code>Alt+P</code>, <code>Alt+F</code>, <code>Alt+H</code>, <code>Alt+W</code>).
+            Practice across up to <strong>300 blueprint-weighted scenarios (4 distinct 75-question exam sets)</strong> inside a realistic Pearson VUE AWS testing shell—complete with randomized answer-choice order, Unseen/Missed-first mastery scheduling, top countdown clock, upper-right <strong>Flag for Review</strong>, OnVUE <strong>Scratchpad</strong>, and <strong>Item Review</strong> table.
           </p>
           <div class="hero-stats" id="hero-stats">
-            <div class="stat-pill"><strong id="stat-total">75</strong> Questions</div>
+            <div class="stat-pill"><strong id="stat-total">75</strong> Questions Loaded</div>
             <div class="stat-pill"><strong>180</strong> Minutes (03:00:00 Exam Clock)</div>
             <div class="stat-pill"><strong>750 / 1000</strong> Passing Score</div>
             <div class="stat-pill"><strong>5</strong> Blueprint Domains</div>
+          </div>
+
+          <!-- Mastery Progress Strip -->
+          <div id="mastery-bar-wrap" class="mastery-bar-wrap">
+            <div class="mastery-bar-head">
+              <div class="mastery-counts">
+                <span class="mastery-tag mastery-done"><strong id="mastery-mastered-count">0</strong> Mastered (2+ streak)</span>
+                <span class="mastery-tag mastery-review"><strong id="mastery-review-count">0</strong> Needs Review</span>
+                <span class="mastery-tag mastery-unseen"><strong id="mastery-unseen-count">75</strong> Unseen</span>
+              </div>
+              <button type="button" id="btn-reset-mastery" class="btn btn-ghost btn-xs">Reset Mastery</button>
+            </div>
+            <div class="mastery-track" aria-label="Question bank mastery progress">
+              <div id="mastery-fill-mastered" class="mastery-fill-mastered"></div>
+              <div id="mastery-fill-review" class="mastery-fill-review"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -136,9 +152,23 @@
               <li>Official-style Item Review table (Complete, Incomplete, Unseen, Flagged) before final submission</li>
             </ul>
             <div class="mode-controls">
+              <div class="form-group" style="margin-bottom: 0.65rem;">
+                <label for="exam-pack">Exam Set (75 Questions Each)</label>
+                <select id="exam-pack">
+                  <option value="set1">Exam Set 1 (Q01–Q75 • Core)</option>
+                  <option value="set2">Exam Set 2 (Q76–Q150)</option>
+                  <option value="set3">Exam Set 3 (Q151–Q225)</option>
+                  <option value="set4">Exam Set 4 (Q226–Q300)</option>
+                  <option value="mixed">Random 75 from All Loaded Sets (Blueprint-Weighted)</option>
+                </select>
+              </div>
               <label class="checkbox-row">
                 <input type="checkbox" id="exam-shuffle" checked />
                 <span>Shuffle question order</span>
+              </label>
+              <label class="checkbox-row" style="margin-top: 0.38rem;">
+                <input type="checkbox" id="exam-shuffle-options" checked />
+                <span>Shuffle answer choices (A/B/C/D)</span>
               </label>
             </div>
             <button type="button" id="btn-start-exam" class="btn btn-primary btn-block btn-lg">
@@ -160,15 +190,37 @@
             </p>
 
             <div class="study-filters">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="study-pack">Question Bank Set</label>
+                  <select id="study-pack">
+                    <option value="all">All Loaded Sets (300)</option>
+                    <option value="set1">Exam Set 1 (Q01–Q75)</option>
+                    <option value="set2">Exam Set 2 (Q76–Q150)</option>
+                    <option value="set3">Exam Set 3 (Q151–Q225)</option>
+                    <option value="set4">Exam Set 4 (Q226–Q300)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="study-priority">Mastery Priority</label>
+                  <select id="study-priority">
+                    <option value="smart" selected>Smart: Unseen &amp; Missed First</option>
+                    <option value="unseen">Unseen Questions Only</option>
+                    <option value="review">Missed / Needs Review Only</option>
+                    <option value="all">All Matching (Ignore Mastery)</option>
+                  </select>
+                </div>
+              </div>
+
               <div class="form-group">
                 <label for="study-domain">Filter by Domain</label>
                 <select id="study-domain">
-                  <option value="all">All 5 Domains (75 Questions)</option>
-                  <option value="1">Domain 1: FM Integration, Data &amp; Compliance (23)</option>
-                  <option value="2">Domain 2: Implementation &amp; Integration (20)</option>
-                  <option value="3">Domain 3: AI Safety, Security &amp; Governance (15)</option>
-                  <option value="4">Domain 4: Operational Efficiency &amp; Optimization (9)</option>
-                  <option value="5">Domain 5: Testing, Validation &amp; Troubleshooting (8)</option>
+                  <option value="all">All 5 Domains</option>
+                  <option value="1">Domain 1: FM Integration, Data &amp; Compliance</option>
+                  <option value="2">Domain 2: Implementation &amp; Integration</option>
+                  <option value="3">Domain 3: AI Safety, Security &amp; Governance</option>
+                  <option value="4">Domain 4: Operational Efficiency &amp; Optimization</option>
+                  <option value="5">Domain 5: Testing, Validation &amp; Troubleshooting</option>
                 </select>
               </div>
 
@@ -196,6 +248,11 @@
               <label class="checkbox-row">
                 <input type="checkbox" id="study-shuffle" checked />
                 <span>Shuffle questions</span>
+              </label>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="study-shuffle-options" checked />
+                <span>Shuffle answer choices (A/B/C/D)</span>
               </label>
 
               <label class="checkbox-row">
