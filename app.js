@@ -6,7 +6,7 @@
     SESSION: 'aip_c01_active_session_v1',
     HISTORY: 'aip_c01_attempt_history_v1',
     MASTERY: 'aip_c01_mastery_v1',
-    PACK_CACHE: 'aip_c01_pack_cache_v2'
+    PACK_CACHE: 'aip_c01_pack_cache_v3'
   };
 
   const STUDY_GUIDE_URL = 'https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/';
@@ -1865,6 +1865,65 @@
     return out.join('');
   }
 
+  function renderHintMatrixHtml(q, isChecked) {
+    const hm = q && q.hintMatrix;
+    if (!hm || !Array.isArray(hm.columns) || !hm.columns.length || !hm.rows) return '';
+
+    const s = state.session;
+    const orderedOpts = getOrderedOptions(q, s && s.optionOrders);
+    const firstColLabel = q.type === 'ordering' ? 'Step' : 'Option';
+
+    const theadCells = [
+      `<th>${firstColLabel}</th>`,
+      ...hm.columns.map((col) => `<th>${formatInlineCode(col)}</th>`)
+    ].join('');
+
+    const tbodyRows = orderedOpts.map(({ opt, displayLetter }) => {
+      const cells = Array.isArray(hm.rows[opt.id]) ? hm.rows[opt.id] : [];
+      const tones = (hm.tones && Array.isArray(hm.tones[opt.id])) ? hm.tones[opt.id] : [];
+      const isWinner = isChecked && q.type !== 'ordering' && Array.isArray(q.answer) && q.answer.includes(opt.id);
+      const stepPos = (isChecked && q.type === 'ordering' && Array.isArray(q.answer))
+        ? q.answer.indexOf(opt.id) + 1
+        : 0;
+
+      let leadCell = `<strong>${escapeHtml(displayLetter)}</strong>`;
+      if (isWinner) {
+        leadCell = `<strong>${escapeHtml(displayLetter)} ✅</strong>`;
+      } else if (stepPos > 0) {
+        leadCell = `<strong>${escapeHtml(displayLetter)}</strong> <span class="hint-step-pos">Step ${stepPos}</span>`;
+      }
+
+      const dataCells = hm.columns.map((_, idx) => {
+        const val = cells[idx] !== undefined ? cells[idx] : '—';
+        let cls = '';
+        if (isChecked) {
+          if (tones[idx] === 'p') cls = ' class="hint-cell-pass"';
+          else if (tones[idx] === 'f') cls = ' class="hint-cell-fail"';
+        }
+        return `<td${cls}>${formatInlineCode(val)}</td>`;
+      }).join('');
+
+      const rowCls = isWinner ? ' class="hint-row-winner"' : '';
+      return `<tr${rowCls}><td class="hint-col-opt">${leadCell}</td>${dataCells}</tr>`;
+    }).join('');
+
+    const subNote = isChecked
+      ? 'Verified side-by-side alignment against the criteria in Hint 1 and Hint 2:'
+      : 'Side-by-side comparison of each option against Hint 1 &amp; Hint 2 (option letters match your current display order):';
+
+    return `
+      <div class="hint-matrix-section">
+        <p class="hint-matrix-caption">${subNote}</p>
+        <div class="hint-matrix-wrap">
+          <table class="hint-matrix-table">
+            <thead><tr>${theadCells}</tr></thead>
+            <tbody>${tbodyRows}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
   function renderStudyHints(q, isChecked) {
     const s = state.session;
     const panel = $('study-hint-panel');
@@ -1916,15 +1975,17 @@
       `);
     }
 
-    // Hint 3: Exact Study Guide Concept Lookup (Spoiler-free comparison table / card)
+    // Hint 3: Side-by-Side Alignment Matrix With Hint 1 & Hint 2 + Study Guide Concept Lookup
     if (level >= 3) {
       const searchTerm = (q.studySearchTerm && q.studySearchTerm.trim()) ? q.studySearchTerm.trim() : q.topic;
       const guideUrl = `${STUDY_GUIDE_URL}?q=${encodeURIComponent(searchTerm)}`;
+      const matrixHtml = renderHintMatrixHtml(q, isChecked);
       cards.push(`
         <div class="study-hint-card hint-guide">
-          <span class="study-hint-label">Hint 3 • Study Guide Concept</span>
+          <span class="study-hint-label">Hint 3 • Side-by-Side Alignment With Hint 1 &amp; Hint 2</span>
           <div class="study-hint-body">
-            <p class="study-hint-lead">Search the Master Study Guide for <code>${escapeHtml(searchTerm)}</code> to compare the relevant AWS options and decision boundaries — <a href="${guideUrl}" target="_blank" rel="noopener noreferrer">Open "${escapeHtml(searchTerm)}" in Study Guide ↗</a></p>
+            ${matrixHtml}
+            <p class="study-hint-lead hint-guide-lookup">Study Guide Reference: search for <code>${escapeHtml(searchTerm)}</code> to review the full architectural decision rules — <a href="${guideUrl}" target="_blank" rel="noopener noreferrer">Open "${escapeHtml(searchTerm)}" in Study Guide ↗</a></p>
           </div>
         </div>
       `);
@@ -1939,7 +2000,7 @@
       prog.textContent = '1 of 3 hints shown';
     } else if (level === 2) {
       btn.disabled = false;
-      btn.textContent = 'Final Hint (3/3: Exact Study Guide Term)';
+      btn.textContent = 'Final Hint (3/3: Hint Alignment Matrix & Guide)';
       prog.textContent = '2 of 3 hints shown';
     } else {
       btn.disabled = true;

@@ -2025,6 +2025,107 @@ span.pv-text-strike {
 .study-hint-card.hint-lens .study-hint-label { color: var(--purple); }
 .study-hint-card.hint-guide .study-hint-label { color: var(--accent); }
 
+.hint-matrix-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.hint-matrix-caption {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.hint-matrix-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.hint-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.hint-matrix-table th,
+.hint-matrix-table td {
+  border-bottom: 1px solid var(--divider);
+  border-right: 1px solid var(--divider);
+  padding: 0.5rem 0.62rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.hint-matrix-table th:first-child,
+.hint-matrix-table td.hint-col-opt {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  width: 1%;
+}
+.hint-matrix-table th:last-child,
+.hint-matrix-table td:last-child {
+  border-right: none;
+}
+.hint-matrix-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.hint-matrix-table thead th {
+  background: var(--pv-toolbar-bg);
+  color: var(--heading);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--border);
+}
+.hint-matrix-table tbody tr:nth-child(even) td {
+  background: var(--card-bg);
+}
+.hint-matrix-table td.hint-col-opt {
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--heading);
+}
+.hint-matrix-table code {
+  font-size: 0.78rem;
+  padding: 0.04rem 0.28rem;
+  color: var(--code-text);
+  background: var(--code-bg);
+  border: none;
+}
+.hint-matrix-table tr.hint-row-winner td {
+  background: var(--green-bg);
+  font-weight: 600;
+}
+.hint-matrix-table td.hint-cell-pass {
+  color: var(--green);
+  font-weight: 700;
+}
+.hint-matrix-table td.hint-cell-fail {
+  color: var(--red);
+  font-weight: 700;
+}
+.hint-step-pos {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid var(--green-border);
+}
+.hint-guide-lookup {
+  margin-top: 0.45rem !important;
+  padding-top: 0.48rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.85rem;
+}
+
 .emergency-reveal-wrap {
   margin-top: 0.75rem;
   padding-top: 0.7rem;
