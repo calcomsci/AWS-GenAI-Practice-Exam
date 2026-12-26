@@ -800,6 +800,17 @@ body.in-exam-session .site-footer {
   overflow: hidden;
   display: flex;
 }
+.mastery-domain-total {
+  margin-top: 0.2rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
 
 /* Collapsible Recent Activity Timeline */
 .mastery-timeline-panel {

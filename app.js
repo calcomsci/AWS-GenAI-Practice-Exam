@@ -486,7 +486,21 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + `
+        <div class="mastery-domain-total">
+          <div>
+            <strong class="mastery-domain-name">Total Bank</strong>
+            <span class="mastery-domain-weight">(100% official blueprint weight • Passing score: 750 / 1000, ~75% scored items)</span>
+          </div>
+          <div class="mastery-domain-stats">
+            <span class="md-done">${mastered} mastered</span>
+            <span>·</span>
+            <span class="md-review">${review} review</span>
+            <span>·</span>
+            <span>${unseen} unseen (of <strong>${total}</strong>)</span>
+          </div>
+        </div>
+      `;
     }
 
     // Build recent activity timeline (merge explicit log + backfill any existing mastery timestamps)
@@ -608,30 +622,6 @@
     stopTimer();
     updatePackControlsUI();
     renderMasterySummary();
-    const total = state.bank.length;
-
-    // Blueprint table
-    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    state.bank.forEach((q) => { counts[q.domain] = (counts[q.domain] || 0) + 1; });
-
-    const tbody = $('blueprint-tbody');
-    tbody.innerHTML = Object.keys(DOMAIN_META).map((d) => {
-      const meta = DOMAIN_META[d];
-      const cnt = counts[d] || 0;
-      return `
-        <tr>
-          <td><strong>${escapeHtml(meta.name)}</strong></td>
-          <td class="num">${meta.weight}%</td>
-          <td class="num">${cnt}</td>
-        </tr>
-      `;
-    }).join('') + `
-      <tr class="blueprint-total-row">
-        <td><strong>Total Bank</strong></td>
-        <td class="num"><strong>100%</strong></td>
-        <td class="num"><strong>${total}</strong></td>
-      </tr>
-    `;
 
     // Resume banner
     const saved = loadSavedSession();
