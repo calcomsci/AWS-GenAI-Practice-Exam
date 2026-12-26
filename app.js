@@ -6,6 +6,7 @@
     SESSION: 'aip_c01_active_session_v1',
     HISTORY: 'aip_c01_attempt_history_v1',
     MASTERY: 'aip_c01_mastery_v1',
+    MASTERY_LOG: 'aip_c01_mastery_log_v1',
     PACK_CACHE: 'aip_c01_pack_cache_v4'
   };
 
@@ -38,6 +39,7 @@
     packsById: {},
     packsLoadedCount: 0,
     mastery: {},
+    masteryLog: [],
     pendingSession: null,
     shareState: null, // { blob, previewUrl, filename, caption }
     session: null,
@@ -300,18 +302,69 @@
     } catch (_) {}
   }
 
-  function recordQuestionMastery(qId, isCorrect) {
+  function loadMasteryLog() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.MASTERY_LOG);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveMasteryLog() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.MASTERY_LOG, JSON.stringify(state.masteryLog.slice(0, 40)));
+    } catch (_) {}
+  }
+
+  function formatRelativeTime(ts) {
+    if (!ts) return '';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return 'just now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDays = Math.floor(diffHr / 24);
+    if (diffDays === 1) return '1 day ago';
+    return `${diffDays} days ago`;
+  }
+
+  function formatActivityTimestamp(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    const datePart = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const timePart = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return `${datePart}, ${timePart}`;
+  }
+
+  function recordQuestionMastery(qId, isCorrect, modeLabel) {
     if (!qId) return;
+    const now = Date.now();
     const prev = state.mastery[qId] || { attempts: 0, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: 0 };
     const next = {
       attempts: (prev.attempts || 0) + 1,
       correct: (prev.correct || 0) + (isCorrect ? 1 : 0),
       streak: isCorrect ? (prev.streak || 0) + 1 : 0,
       lastCorrect: !!isCorrect,
-      lastSeenAt: Date.now()
+      lastSeenAt: now
     };
     state.mastery[qId] = next;
     saveMastery();
+
+    const q = state.bankById[qId];
+    state.masteryLog.unshift({
+      ts: now,
+      qId,
+      domain: q ? q.domain : 0,
+      topic: q ? q.topic : qId,
+      correct: !!isCorrect,
+      mode: modeLabel || (state.session ? state.session.mode : 'study')
+    });
+    state.masteryLog = state.masteryLog.slice(0, 40);
+    saveMasteryLog();
   }
 
   function getQuestionMasteryStatus(qId) {
@@ -326,22 +379,165 @@
     let mastered = 0;
     let review = 0;
     let unseen = 0;
-    state.bank.forEach((q) => {
-      const st = getQuestionMasteryStatus(q.id);
-      if (st === 'mastered') mastered += 1;
-      else if (st === 'review') review += 1;
-      else unseen += 1;
+    let totalAttempts = 0;
+    let totalCorrect = 0;
+    let latestAnsweredAt = 0;
+
+    const perDomain = {};
+    Object.keys(DOMAIN_META).forEach((d) => {
+      perDomain[d] = { total: 0, mastered: 0, review: 0, unseen: 0, attempts: 0, correct: 0, lastSeenAt: 0 };
     });
+
+    state.bank.forEach((q) => {
+      const dBucket = perDomain[q.domain];
+      const rec = state.mastery[q.id];
+      const st = getQuestionMasteryStatus(q.id);
+      if (dBucket) dBucket.total += 1;
+
+      if (st === 'mastered') {
+        mastered += 1;
+        if (dBucket) dBucket.mastered += 1;
+      } else if (st === 'review') {
+        review += 1;
+        if (dBucket) dBucket.review += 1;
+      } else {
+        unseen += 1;
+        if (dBucket) dBucket.unseen += 1;
+      }
+
+      if (rec && rec.attempts) {
+        totalAttempts += rec.attempts;
+        totalCorrect += rec.correct || 0;
+        if (rec.lastSeenAt && rec.lastSeenAt > latestAnsweredAt) latestAnsweredAt = rec.lastSeenAt;
+        if (dBucket) {
+          dBucket.attempts += rec.attempts;
+          dBucket.correct += rec.correct || 0;
+          if (rec.lastSeenAt && rec.lastSeenAt > dBucket.lastSeenAt) dBucket.lastSeenAt = rec.lastSeenAt;
+        }
+      }
+    });
+
     const mEl = $('mastery-mastered-count');
     const rEl = $('mastery-review-count');
     const uEl = $('mastery-unseen-count');
     if (mEl) mEl.textContent = mastered;
     if (rEl) rEl.textContent = review;
     if (uEl) uEl.textContent = unseen;
+
+    const accTag = $('mastery-accuracy-tag');
+    const accVal = $('mastery-accuracy-val');
+    if (accTag && accVal) {
+      if (totalAttempts > 0) {
+        const pct = Math.round((totalCorrect / totalAttempts) * 100);
+        accVal.textContent = `${pct}% (${totalCorrect}/${totalAttempts})`;
+        accTag.classList.remove('hidden');
+      } else {
+        accTag.classList.add('hidden');
+      }
+    }
+
+    const lastEl = $('mastery-last-answered');
+    if (lastEl) {
+      lastEl.textContent = latestAnsweredAt
+        ? `Last answered: ${formatActivityTimestamp(latestAnsweredAt)} (${formatRelativeTime(latestAnsweredAt)})`
+        : 'Last answered: No questions answered yet';
+    }
+
     const mFill = $('mastery-fill-mastered');
     const rFill = $('mastery-fill-review');
     if (mFill) mFill.style.width = total ? `${(mastered / total) * 100}%` : '0%';
     if (rFill) rFill.style.width = total ? `${(review / total) * 100}%` : '0%';
+
+    // Render per-domain breakdown rows
+    const domGrid = $('mastery-domains-grid');
+    if (domGrid) {
+      domGrid.innerHTML = Object.keys(DOMAIN_META).map((d) => {
+        const meta = DOMAIN_META[d];
+        const b = perDomain[d];
+        const mPct = b.total ? (b.mastered / b.total) * 100 : 0;
+        const rPct = b.total ? (b.review / b.total) * 100 : 0;
+        const accHtml = b.attempts > 0
+          ? `<span class="md-acc">${Math.round((b.correct / b.attempts) * 100)}% accuracy</span>`
+          : '';
+        const lastHtml = b.lastSeenAt
+          ? `<span class="md-last">Last: ${escapeHtml(formatRelativeTime(b.lastSeenAt))}</span>`
+          : '<span class="md-last">Not started</span>';
+        return `
+          <div class="mastery-domain-row">
+            <div class="mastery-domain-top">
+              <div>
+                <span class="mastery-domain-name">${escapeHtml(meta.name)}</span>
+                <span class="mastery-domain-weight">(${meta.weight}% weight)</span>
+              </div>
+              <div class="mastery-domain-stats">
+                <span class="md-done">${b.mastered} mastered</span>
+                <span>·</span>
+                <span class="md-review">${b.review} review</span>
+                <span>·</span>
+                <span>${b.unseen} unseen (of ${b.total})</span>
+                ${accHtml ? `<span>·</span>${accHtml}` : ''}
+                <span>·</span>
+                ${lastHtml}
+              </div>
+            </div>
+            <div class="mastery-domain-track" aria-label="${escapeHtml(meta.name)} mastery progress">
+              <div class="mastery-fill-mastered" style="width:${mPct}%"></div>
+              <div class="mastery-fill-review" style="width:${rPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Build recent activity timeline (merge explicit log + backfill any existing mastery timestamps)
+    const tlList = $('mastery-timeline-list');
+    const tlSub = $('mastery-timeline-sub');
+    if (tlList) {
+      let entries = state.masteryLog.slice();
+      if (!entries.length) {
+        entries = Object.keys(state.mastery)
+          .map((qId) => {
+            const rec = state.mastery[qId];
+            const q = state.bankById[qId];
+            if (!rec || !rec.lastSeenAt) return null;
+            return {
+              ts: rec.lastSeenAt,
+              qId,
+              domain: q ? q.domain : 0,
+              topic: q ? q.topic : qId,
+              correct: !!rec.lastCorrect,
+              mode: 'study'
+            };
+          })
+          .filter(Boolean)
+          .sort((a, b) => b.ts - a.ts);
+      }
+      if (tlSub) {
+        tlSub.textContent = entries.length
+          ? `Showing ${Math.min(entries.length, 25)} most recent answered questions`
+          : 'No answered questions recorded yet';
+      }
+      if (!entries.length) {
+        tlList.innerHTML = '<li class="mastery-timeline-empty">Answer questions in Study Mode or Timed Exam Mode to build your study timeline.</li>';
+      } else {
+        tlList.innerHTML = entries.slice(0, 25).map((ev) => {
+          const domBadge = ev.domain ? `<span class="mastery-timeline-dom">Domain ${ev.domain}</span>` : '';
+          const modeTxt = ev.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
+          const statusBadge = ev.correct
+            ? '<span class="mastery-timeline-badge pass">Correct</span>'
+            : '<span class="mastery-timeline-badge fail">Needs Review</span>';
+          return `
+            <li class="mastery-timeline-item">
+              <span class="mastery-timeline-time">${escapeHtml(formatActivityTimestamp(ev.ts))} (${escapeHtml(formatRelativeTime(ev.ts))})</span>
+              <span class="mastery-timeline-qid">${escapeHtml(ev.qId)}</span>
+              ${domBadge}
+              <span>${escapeHtml(ev.topic || ev.qId)} — ${escapeHtml(modeTxt)}</span>
+              ${statusBadge}
+            </li>
+          `;
+        }).join('');
+      }
+    }
   }
 
   function updatePackControlsUI() {
@@ -2341,8 +2537,8 @@
       const q = state.bankById[id];
       const userAns = s.answers[id] || [];
       const correct = !(s.revealed && s.revealed[id]) && isCorrectAnswer(q, userAns);
-      if (!(s.mode === 'study' && s.checked[id])) {
-        recordQuestionMastery(id, correct);
+      if (!(s.mode === 'study' && s.checked[id]) && userAns.length > 0) {
+        recordQuestionMastery(id, correct, s.mode);
       }
       return { index: idx + 1, q, userAns, correct, flagged: !!s.flagged[id] };
     });
@@ -2491,9 +2687,27 @@
     $('study-type').addEventListener('change', updateStudyMatchCount);
     $('study-count').addEventListener('change', updateStudyMatchCount);
 
+    const toggleTimelineBtn = $('btn-toggle-timeline');
+    if (toggleTimelineBtn) {
+      toggleTimelineBtn.addEventListener('click', () => {
+        const panel = $('mastery-timeline-panel');
+        if (!panel) return;
+        const willShow = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !willShow);
+        toggleTimelineBtn.setAttribute('aria-expanded', String(willShow));
+        toggleTimelineBtn.textContent = willShow ? 'Activity Timeline ▴' : 'Activity Timeline ▾';
+      });
+    }
+
     $('btn-reset-mastery').addEventListener('click', () => {
+      const hasData = Object.keys(state.mastery).length > 0 || state.masteryLog.length > 0;
+      if (hasData && !window.confirm('Reset all mastery statistics and your activity timeline across all 300 questions? This cannot be undone.')) {
+        return;
+      }
       state.mastery = {};
+      state.masteryLog = [];
       saveMastery();
+      saveMasteryLog();
       renderMasterySummary();
       updateStudyMatchCount();
     });
@@ -3012,6 +3226,7 @@
     initTheme();
     initUpdateHistory();
     state.mastery = loadMastery();
+    state.masteryLog = loadMasteryLog();
     bindEvents();
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

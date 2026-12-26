@@ -114,19 +114,44 @@
             <div class="stat-pill"><strong>5</strong> Blueprint Domains</div>
           </div>
 
-          <!-- Mastery Progress Strip -->
+          <!-- Mastery Progress & Domain Tracker -->
           <div id="mastery-bar-wrap" class="mastery-bar-wrap">
+            <div class="mastery-title-row">
+              <div class="mastery-title-group">
+                <strong class="mastery-heading">Question Bank Mastery Tracker</strong>
+                <span class="mastery-last-answered" id="mastery-last-answered">Last answered: No questions answered yet</span>
+              </div>
+              <div class="mastery-head-actions">
+                <button type="button" id="btn-toggle-timeline" class="btn btn-ghost btn-xs" aria-expanded="false">Activity Timeline ▾</button>
+                <button type="button" id="btn-reset-mastery" class="btn btn-ghost btn-xs mastery-reset-btn">Reset Mastery</button>
+              </div>
+            </div>
+            <p class="mastery-explainer">
+              Saved indefinitely in this browser until you click <strong>Reset Mastery</strong>. A question moves to <strong>Mastered</strong> after you answer it correctly <strong>2 times in a row</strong>; questions attempted once or missed stay in <strong>Needs Review</strong> so Study Mode prioritizes unseen and missed items first.
+            </p>
             <div class="mastery-bar-head">
               <div class="mastery-counts">
                 <span class="mastery-tag mastery-done"><strong id="mastery-mastered-count">0</strong> Mastered (2+ streak)</span>
                 <span class="mastery-tag mastery-review"><strong id="mastery-review-count">0</strong> Needs Review</span>
                 <span class="mastery-tag mastery-unseen"><strong id="mastery-unseen-count">75</strong> Unseen</span>
+                <span class="mastery-tag mastery-accuracy hidden" id="mastery-accuracy-tag">Accuracy: <strong id="mastery-accuracy-val">0%</strong></span>
               </div>
-              <button type="button" id="btn-reset-mastery" class="btn btn-ghost btn-xs">Reset Mastery</button>
             </div>
-            <div class="mastery-track" aria-label="Question bank mastery progress">
+            <div class="mastery-track" aria-label="Overall question bank mastery progress">
               <div id="mastery-fill-mastered" class="mastery-fill-mastered"></div>
               <div id="mastery-fill-review" class="mastery-fill-review"></div>
+            </div>
+
+            <!-- Per-Domain Mastery Breakdown -->
+            <div class="mastery-domains-grid" id="mastery-domains-grid" aria-label="Mastery breakdown by AWS AIP-C01 exam domain"></div>
+
+            <!-- Collapsible Activity Timeline -->
+            <div class="mastery-timeline-panel hidden" id="mastery-timeline-panel">
+              <div class="mastery-timeline-head">
+                <strong>Recent Activity Timeline</strong>
+                <span class="mastery-timeline-sub" id="mastery-timeline-sub">Most recent answered questions</span>
+              </div>
+              <ul class="mastery-timeline-list" id="mastery-timeline-list"></ul>
             </div>
           </div>
         </div>

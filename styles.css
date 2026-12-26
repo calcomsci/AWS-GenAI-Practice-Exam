@@ -633,13 +633,58 @@ body.in-exam-session .site-footer {
 .stat-pill:nth-child(4) { border-left-color: var(--purple); background: var(--purple-bg); }
 .stat-pill strong { color: var(--heading); }
 
-/* Mastery Progress Strip (Home Launch Window) */
+/* Mastery Progress & Domain Tracker (Home Launch Window) */
 .mastery-bar-wrap {
   margin-top: 1rem;
-  padding: 0.72rem 0.9rem;
+  padding: 0.85rem 1rem;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 3px;
+}
+.mastery-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.3rem;
+}
+.mastery-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.mastery-heading {
+  font-size: 0.9rem;
+  color: var(--heading);
+}
+.mastery-last-answered {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.mastery-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.mastery-reset-btn {
+  color: var(--red);
+  border-color: var(--red-border);
+}
+.mastery-reset-btn:hover {
+  background: var(--red-bg);
+}
+.mastery-explainer {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--muted);
+}
+.mastery-explainer strong {
+  color: var(--text);
 }
 .mastery-bar-head {
   display: flex;
@@ -652,7 +697,7 @@ body.in-exam-session .site-footer {
 .mastery-counts {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   flex-wrap: wrap;
   font-size: 0.8rem;
 }
@@ -679,6 +724,11 @@ body.in-exam-session .site-footer {
   color: var(--muted);
   border: 1px solid var(--border);
 }
+.mastery-tag.mastery-accuracy {
+  background: var(--fact-bg);
+  color: var(--accent);
+  border: 1px solid var(--fact-border);
+}
 .mastery-track {
   height: 8px;
   background: var(--divider);
@@ -697,6 +747,138 @@ body.in-exam-session .site-footer {
   width: 0%;
   background: var(--accent-bright);
   transition: width 0.3s ease;
+}
+
+/* Per-Domain Breakdown Rows */
+.mastery-domains-grid {
+  margin-top: 0.8rem;
+  padding-top: 0.72rem;
+  border-top: 1px solid var(--divider);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+.mastery-domain-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+.mastery-domain-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+.mastery-domain-name {
+  font-weight: 700;
+  color: var(--text);
+}
+.mastery-domain-weight {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-left: 0.3rem;
+}
+.mastery-domain-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.mastery-domain-stats .md-done { color: var(--green); font-weight: 700; }
+.mastery-domain-stats .md-review { color: var(--amber); font-weight: 700; }
+.mastery-domain-stats .md-acc { color: var(--accent); font-weight: 700; }
+.mastery-domain-stats .md-last { color: var(--muted); }
+.mastery-domain-track {
+  height: 6px;
+  background: var(--divider);
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+}
+
+/* Collapsible Recent Activity Timeline */
+.mastery-timeline-panel {
+  margin-top: 0.8rem;
+  padding-top: 0.72rem;
+  border-top: 1px solid var(--divider);
+}
+.mastery-timeline-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--heading);
+}
+.mastery-timeline-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.mastery-timeline-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 220px;
+  overflow-y: auto;
+  font-size: 0.79rem;
+  color: var(--text);
+}
+.mastery-timeline-item {
+  line-height: 1.4;
+}
+.mastery-timeline-time {
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 0.35rem;
+}
+.mastery-timeline-qid {
+  font-weight: 700;
+  color: var(--heading);
+  margin-right: 0.3rem;
+}
+.mastery-timeline-dom {
+  display: inline-block;
+  padding: 0.04rem 0.36rem;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 0.35rem;
+}
+.mastery-timeline-badge {
+  display: inline-block;
+  padding: 0.04rem 0.38rem;
+  border-radius: 3px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  margin-left: 0.35rem;
+}
+.mastery-timeline-badge.pass {
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid var(--green-border);
+}
+.mastery-timeline-badge.fail {
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid var(--red-border);
+}
+.mastery-timeline-empty {
+  list-style: none;
+  margin-left: -1.15rem;
+  color: var(--muted);
+  font-style: italic;
 }
 
 /* ==========================================================================
