@@ -781,17 +781,17 @@
             <button type="button" id="btn-generate-pair-code" class="btn btn-primary btn-sm">Generate 8-Char Code</button>
           </div>
 
-          <div id="pair-code-display-wrap" class="pair-code-display-wrap hidden">
+          <div id="pair-code-display-wrap" class="pair-code-display-wrap">
             <div class="pair-code-top-row">
-              <span id="pair-code-value" class="pair-code-value">A7CF-9B2Z</span>
-              <span id="pair-code-expiry" class="pair-code-expiry">Expires in 15:00</span>
+              <span id="pair-code-value" class="pair-code-value is-placeholder">---- ----</span>
+              <span id="pair-code-expiry" class="pair-code-expiry">Generate a code above</span>
             </div>
             <div class="pair-send-actions">
-              <button type="button" id="btn-copy-pair-code" class="btn btn-outline btn-xs">Copy Code</button>
-              <button type="button" id="btn-email-pair-code" class="btn btn-outline btn-xs">Email Code</button>
-              <button type="button" id="btn-text-pair-code" class="btn btn-outline btn-xs">Text Code (SMS)</button>
-              <button type="button" id="btn-copy-pair-link" class="btn btn-outline btn-xs">Copy 1-Tap Link</button>
-              <button type="button" id="btn-share-pair-code" class="btn btn-accent btn-xs hidden">Share…</button>
+              <button type="button" id="btn-email-pair-code" class="btn btn-outline btn-xs" disabled>Email the Code</button>
+              <button type="button" id="btn-text-pair-code" class="btn btn-outline btn-xs" disabled>Text the Code</button>
+              <button type="button" id="btn-copy-pair-code" class="btn btn-outline btn-xs" disabled>Copy Code</button>
+              <button type="button" id="btn-copy-pair-link" class="btn btn-outline btn-xs" disabled>Copy 1-Tap Link</button>
+              <button type="button" id="btn-share-pair-code" class="btn btn-accent btn-xs hidden" disabled>Share…</button>
             </div>
           </div>
         </div>

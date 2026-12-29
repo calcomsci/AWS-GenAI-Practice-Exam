@@ -900,6 +900,10 @@ body.in-exam-session .site-footer {
   letter-spacing: 0.14em;
   color: var(--heading);
 }
+.pair-code-value.is-placeholder {
+  color: var(--muted);
+  opacity: 0.65;
+}
 .pair-code-expiry {
   font-size: 0.76rem;
   font-weight: 700;

@@ -118,14 +118,28 @@
     el.classList.remove('hidden');
   }
 
+  function setPairActionButtonsEnabled(isEnabled) {
+    ['btn-email-pair-code', 'btn-text-pair-code', 'btn-copy-pair-code', 'btn-copy-pair-link', 'btn-share-pair-code'].forEach((id) => {
+      const btn = $(id);
+      if (btn) btn.disabled = !isEnabled;
+    });
+  }
+
   function updatePairCountdownUI() {
-    const box = $('pair-code-display-wrap');
     const codeEl = $('pair-code-value');
     const expEl = $('pair-code-expiry');
-    if (!box || !codeEl || !expEl) return;
+    if (!codeEl || !expEl) return;
+
+    const shareBtn = $('btn-share-pair-code');
+    if (shareBtn) {
+      shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
+    }
 
     if (!syncState.pairCode || !syncState.pairExpiresAt) {
-      box.classList.add('hidden');
+      codeEl.textContent = '---- ----';
+      codeEl.classList.add('is-placeholder');
+      expEl.textContent = 'Generate a code above';
+      setPairActionButtonsEnabled(false);
       return;
     }
 
@@ -137,7 +151,10 @@
         clearInterval(syncState.pairTimer);
         syncState.pairTimer = null;
       }
-      box.classList.add('hidden');
+      codeEl.textContent = '---- ----';
+      codeEl.classList.add('is-placeholder');
+      expEl.textContent = 'Code expired';
+      setPairActionButtonsEnabled(false);
       showModalMessage('Your 8-character Sync Code expired. Click "Generate 8-Char Code" for a fresh one.', 'warn');
       return;
     }
@@ -145,14 +162,9 @@
     const mins = Math.floor(remainingSec / 60);
     const secs = remainingSec % 60;
     codeEl.textContent = syncState.pairCode;
+    codeEl.classList.remove('is-placeholder');
     expEl.textContent = `Expires in ${mins}:${String(secs).padStart(2, '0')}`;
-    box.classList.remove('hidden');
-
-    // Show native Share button only on supported browsers (iOS/Android/macOS Safari)
-    const shareBtn = $('btn-share-pair-code');
-    if (shareBtn) {
-      shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
-    }
+    setPairActionButtonsEnabled(true);
   }
 
   async function generateShortPairCode() {
