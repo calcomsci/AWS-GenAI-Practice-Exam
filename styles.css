@@ -768,6 +768,11 @@ body.in-exam-session .site-footer {
   color: var(--accent);
   margin-bottom: 0.6rem;
 }
+.btn-copy-confirmed {
+  background: var(--green) !important;
+  border-color: var(--green) !important;
+  color: #ffffff !important;
+}
 .qr-paste-input {
   text-transform: none !important;
   letter-spacing: normal !important;

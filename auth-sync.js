@@ -303,21 +303,60 @@
     );
   }
 
+  function flashButtonCue(btn, doneText, ms = 2400) {
+    if (!btn) return;
+    if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+    if (btn._cueTimer) clearTimeout(btn._cueTimer);
+    btn.textContent = doneText;
+    btn.classList.add('btn-copy-confirmed');
+    btn._cueTimer = setTimeout(() => {
+      btn.textContent = btn.dataset.origLabel;
+      btn.classList.remove('btn-copy-confirmed');
+      btn._cueTimer = null;
+    }, ms);
+  }
+
+  async function copyTextReliable(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function copyQrSyncLink() {
     refreshQrDisplay();
     const url = syncState.currentSyncUrl;
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      showModalMessage('1-Tap Sync Link copied! Open or paste it on your other device to merge mastery.', 'success');
-    } catch (_) {
+    const btn = $('btn-copy-qr-link');
+    const copied = await copyTextReliable(url);
+    if (copied) {
+      flashButtonCue(btn, 'Copied Link to Clipboard ✓');
+      showModalMessage('Copied link to clipboard! Open or paste it on your other device to merge mastery.', 'success');
+    } else {
       const box = $('qr-paste-input');
       if (box) {
         box.value = url;
         box.focus();
         box.select();
       }
-      showModalMessage('Sync Link placed in the box below — copy it and open it on your other device.', 'success');
+      flashButtonCue(btn, 'Link Ready Below');
+      showModalMessage('Sync Link placed in the box below — press Cmd+C / Ctrl+C to copy it.', 'warn');
     }
   }
 
@@ -331,6 +370,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
+    flashButtonCue($('btn-download-qr-png'), 'QR Image Saved ✓');
     showModalMessage('QR Code PNG downloaded — scan it anytime from another device.', 'success');
   }
 
