@@ -761,7 +761,19 @@ body.in-exam-session .site-footer {
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--accent);
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.5rem;
+}
+.sync-recipient-row {
+  margin-bottom: 0.55rem;
+}
+.sync-recipient-input {
+  width: 100%;
+  padding: 0.42rem 0.6rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 0.8rem;
 }
 .qr-paste-input {
   text-transform: none !important;
