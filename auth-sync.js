@@ -1,16 +1,9 @@
 (() => {
   'use strict';
 
-  const AUTH_STORAGE_KEY = 'aip_c01_cloud_auth_v1';
-  const PKCE_STORAGE_KEY = 'aip_c01_pkce_state_v1';
   const META_STORAGE_KEY = 'aip_c01_sync_meta_v1';
   const VALID_PAIR_CODE_RE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
-
-  const PROVIDER_LABELS = {
-    Google: 'Google',
-    Facebook: 'Facebook / Meta',
-    LoginWithAmazon: 'Amazon'
-  };
+  const LIVE_EXAM_URL = 'https://calcomsci.github.io/AWS-GenAI-Practice-Exam/';
 
   let hooks = {
     getLocalSnapshot: null,
@@ -18,11 +11,6 @@
   };
 
   let syncState = {
-    auth: null,
-    status: 'local',
-    statusText: 'Saved locally on this device',
-    lastSyncedAt: 0,
-    pushTimer: null,
     pairCode: '',
     pairExpiresAt: 0,
     pairTimer: null
@@ -32,35 +20,9 @@
 
   function getConfig() {
     const raw = window.AIP_SYNC_CONFIG || {};
-    const cognitoDomain = String(raw.cognitoDomain || '').replace(/\/+$/, '');
     const apiBaseUrl = String(raw.apiBaseUrl || '').replace(/\/+$/, '');
-    const clientId = String(raw.clientId || '').trim();
-    const enabled = Boolean(raw.enabled && cognitoDomain && clientId && apiBaseUrl);
-    const pairEnabled = Boolean(raw.enabled && apiBaseUrl);
-    const defaultRedirect = `${window.location.origin}${window.location.pathname}`;
-    const redirectUri = String(raw.redirectUri || '').trim() || defaultRedirect;
-    const providers = Object.assign(
-      { Google: true, Facebook: true, LoginWithAmazon: true },
-      raw.providers || {}
-    );
-    return { enabled, pairEnabled, cognitoDomain, clientId, apiBaseUrl, redirectUri, providers };
-  }
-
-  function loadStoredAuth() {
-    try {
-      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.idToken && parsed.user ? parsed : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function saveStoredAuth(authObj) {
-    try {
-      if (!authObj) localStorage.removeItem(AUTH_STORAGE_KEY);
-      else localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authObj));
-    } catch (_) {}
+    const enabled = Boolean(raw.enabled && apiBaseUrl);
+    return { enabled, apiBaseUrl };
   }
 
   function loadSyncMeta() {
@@ -81,68 +43,6 @@
     } catch (_) {
       return {};
     }
-  }
-
-  function base64UrlEncode(bytes) {
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-
-  function randomUrlSafeString(byteLen) {
-    const arr = new Uint8Array(byteLen);
-    crypto.getRandomValues(arr);
-    return base64UrlEncode(arr);
-  }
-
-  async function sha256Base64Url(str) {
-    const data = new TextEncoder().encode(str);
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return base64UrlEncode(new Uint8Array(digest));
-  }
-
-  function decodeJwtPayload(jwt) {
-    try {
-      const part = String(jwt || '').split('.')[1];
-      if (!part) return null;
-      const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-      const jsonStr = decodeURIComponent(
-        atob(padded)
-          .split('')
-          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join('')
-      );
-      return JSON.parse(jsonStr);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function parseUserFromIdToken(idToken, fallbackProvider) {
-    const claims = decodeJwtPayload(idToken) || {};
-    let provider = fallbackProvider || 'Cloud Account';
-    if (Array.isArray(claims.identities) && claims.identities[0] && claims.identities[0].providerName) {
-      provider = PROVIDER_LABELS[claims.identities[0].providerName] || claims.identities[0].providerName;
-    }
-    return {
-      sub: claims.sub || '',
-      email: claims.email || '',
-      name: claims.name || claims.given_name || (claims.email ? claims.email.split('@')[0] : 'AWS Candidate'),
-      provider
-    };
-  }
-
-  function formatShortTime(ts) {
-    if (!ts) return 'Never';
-    const d = new Date(ts);
-    if (isNaN(d.getTime())) return 'Never';
-    return d.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit'
-    });
   }
 
   // ---------- Conflict-Free 300-Question Mastery Bank Merge ----------
@@ -193,250 +93,29 @@
     };
   }
 
-  // ---------- OAuth 2.0 + PKCE Flow (Amazon Cognito) ----------
-  async function startSignIn(providerName) {
-    const cfg = getConfig();
-    if (!cfg.enabled) {
-      showModalMessage(
-        'Cloud Sign-In requires your free-tier AWS Cognito backend to be deployed first. Follow cloud-sync/SETUP.md (takes ~10 min), or use Export/Import Mastery (.json) below right now.',
-        'warn'
-      );
-      return;
-    }
-    if (!cfg.providers[providerName]) {
-      showModalMessage(`${PROVIDER_LABELS[providerName] || providerName} is disabled in sync-config.js.`, 'warn');
-      return;
-    }
-
-    const codeVerifier = randomUrlSafeString(48);
-    const codeChallenge = await sha256Base64Url(codeVerifier);
-    const stateToken = randomUrlSafeString(24);
-
-    sessionStorage.setItem(
-      PKCE_STORAGE_KEY,
-      JSON.stringify({
-        codeVerifier,
-        state: stateToken,
-        provider: PROVIDER_LABELS[providerName] || providerName,
-        createdAt: Date.now()
-      })
-    );
-
-    const params = new URLSearchParams({
-      response_type: 'code',
-      client_id: cfg.clientId,
-      redirect_uri: cfg.redirectUri,
-      scope: 'openid email profile',
-      identity_provider: providerName,
-      code_challenge: codeChallenge,
-      code_challenge_method: 'S256',
-      state: stateToken
-    });
-
-    window.location.assign(`${cfg.cognitoDomain}/oauth2/authorize?${params.toString()}`);
-  }
-
-  async function handleOAuthCallbackIfPresent() {
-    const url = new URL(window.location.href);
-    const code = url.searchParams.get('code');
-    const returnedState = url.searchParams.get('state');
-    const errParam = url.searchParams.get('error');
-    const errDesc = url.searchParams.get('error_description');
-
-    if (!code && !errParam) return false;
-
-    url.searchParams.delete('code');
-    url.searchParams.delete('state');
-    url.searchParams.delete('error');
-    url.searchParams.delete('error_description');
-    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
-
-    if (errParam) {
-      setSyncStatus('error', `Sign-in canceled or failed (${errDesc || errParam})`);
-      return false;
-    }
-
-    const cfg = getConfig();
-    if (!cfg.enabled) return false;
-
-    let pkce = null;
-    try {
-      pkce = JSON.parse(sessionStorage.getItem(PKCE_STORAGE_KEY) || 'null');
-      sessionStorage.removeItem(PKCE_STORAGE_KEY);
-    } catch (_) {}
-
-    if (!pkce || !pkce.codeVerifier || pkce.state !== returnedState) {
-      setSyncStatus('error', 'Sign-in verification failed (state mismatch). Please try again.');
-      return false;
-    }
-
-    setSyncStatus('syncing', 'Completing sign-in…');
-    try {
-      const body = new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: cfg.clientId,
-        code,
-        redirect_uri: cfg.redirectUri,
-        code_verifier: pkce.codeVerifier
-      });
-
-      const res = await fetch(`${cfg.cognitoDomain}/oauth2/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString()
-      });
-
-      if (!res.ok) throw new Error(`Token exchange failed (HTTP ${res.status})`);
-
-      const tokens = await res.json();
-      const user = parseUserFromIdToken(tokens.id_token, pkce.provider);
-      syncState.auth = {
-        idToken: tokens.id_token,
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token || '',
-        expiresAt: Date.now() + (Number(tokens.expires_in) || 3600) * 1000,
-        user
-      };
-      saveStoredAuth(syncState.auth);
-      renderAuthUI();
-      await syncNow({ pullFirst: true });
-      return true;
-    } catch (err) {
-      setSyncStatus('error', `Sign-in failed: ${err.message}`);
-      return false;
-    }
-  }
-
-  async function ensureFreshToken() {
-    const cfg = getConfig();
-    if (!cfg.enabled || !syncState.auth) return null;
-
-    if (syncState.auth.expiresAt && syncState.auth.expiresAt - Date.now() > 120000) {
-      return syncState.auth.idToken;
-    }
-
-    if (!syncState.auth.refreshToken) {
-      signOutLocal('Session expired — please sign in again');
-      return null;
-    }
-
-    try {
-      const body = new URLSearchParams({
-        grant_type: 'refresh_token',
-        client_id: cfg.clientId,
-        refresh_token: syncState.auth.refreshToken
-      });
-      const res = await fetch(`${cfg.cognitoDomain}/oauth2/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString()
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const tokens = await res.json();
-      syncState.auth = {
-        ...syncState.auth,
-        idToken: tokens.id_token || syncState.auth.idToken,
-        accessToken: tokens.access_token || syncState.auth.accessToken,
-        expiresAt: Date.now() + (Number(tokens.expires_in) || 3600) * 1000,
-        user: tokens.id_token
-          ? parseUserFromIdToken(tokens.id_token, syncState.auth.user && syncState.auth.user.provider)
-          : syncState.auth.user
-      };
-      saveStoredAuth(syncState.auth);
-      return syncState.auth.idToken;
-    } catch (_) {
-      signOutLocal('Session expired — please sign in again');
-      return null;
-    }
-  }
-
-  function signOutLocal(reasonText) {
-    syncState.auth = null;
-    saveStoredAuth(null);
-    setSyncStatus('local', reasonText || 'Signed out • Saved locally on this device');
-    renderAuthUI();
-  }
-
-  function signOut() {
-    const cfg = getConfig();
-    signOutLocal('Signed out • Saved locally on this device');
-    if (cfg.enabled) {
-      const params = new URLSearchParams({
-        client_id: cfg.clientId,
-        logout_uri: cfg.redirectUri
-      });
-      window.location.assign(`${cfg.cognitoDomain}/logout?${params.toString()}`);
-    }
-  }
-
-  // ---------- Authenticated Cloud Sync (300-Question Mastery Bank Only) ----------
-  async function syncNow(opts = {}) {
-    const cfg = getConfig();
-    if (!cfg.enabled || !syncState.auth || !hooks.getLocalSnapshot) return false;
-
-    const token = await ensureFreshToken();
-    if (!token) return false;
-
-    setSyncStatus('syncing', 'Syncing mastery with AWS Cloud…');
-    try {
-      const localSnap = hooks.getLocalSnapshot();
-      const meta = loadSyncMeta();
-      localSnap.resetAt = Math.max(Number(localSnap.resetAt) || 0, Number(meta.resetAt) || 0);
-
-      let snapshotToPush = localSnap;
-
-      if (opts.pullFirst !== false) {
-        const getRes = await fetch(`${cfg.apiBaseUrl}/progress`, {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!getRes.ok) throw new Error(`Cloud load failed (HTTP ${getRes.status})`);
-        const remoteSnap = await getRes.json();
-        snapshotToPush = mergeSnapshots(localSnap, remoteSnap);
-        saveSyncMeta({ resetAt: snapshotToPush.resetAt || 0 });
-        if (hooks.applyMergedSnapshot) {
-          hooks.applyMergedSnapshot(snapshotToPush);
-        }
-      }
-
-      const putRes = await fetch(`${cfg.apiBaseUrl}/progress`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(snapshotToPush)
-      });
-      if (!putRes.ok) throw new Error(`Cloud save failed (HTTP ${putRes.status})`);
-      const saved = await putRes.json();
-      syncState.lastSyncedAt = saved.updatedAt || Date.now();
-      saveSyncMeta({ lastSyncedAt: syncState.lastSyncedAt });
-      setSyncStatus('synced', `Mastery synced • ${formatShortTime(syncState.lastSyncedAt)}`);
-      return true;
-    } catch (err) {
-      setSyncStatus('error', `Offline or sync error (${err.message}) — saved locally`);
-      return false;
-    }
-  }
-
-  function notifyLocalChange(metaOpts = {}) {
-    if (metaOpts.wasReset) {
-      saveSyncMeta({ resetAt: Date.now() });
-    }
-    const cfg = getConfig();
-    if (!cfg.enabled || !syncState.auth) return;
-
-    if (syncState.pushTimer) clearTimeout(syncState.pushTimer);
-    syncState.pushTimer = setTimeout(() => {
-      syncNow({ pullFirst: !metaOpts.wasReset });
-    }, 1200);
-  }
-
-  // ---------- 8-Character Human-Friendly Device Sync Code (XXXX-XXXX, 15-Min DynamoDB TTL) ----------
   function formatPairInputValue(raw) {
     const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     if (cleaned.length > 4) return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
     return cleaned;
+  }
+
+  function buildOneTapSyncUrl(code) {
+    const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+    const base = isLocal ? LIVE_EXAM_URL : `${window.location.origin}${window.location.pathname}`;
+    return `${base}?sync=${encodeURIComponent(code)}`;
+  }
+
+  function buildShareMessage(code) {
+    const link = buildOneTapSyncUrl(code);
+    return `AWS AIP-C01 Practice Exam Mastery Sync Code: ${code} (valid for 15 minutes).\n\nTap to sync automatically on your other device:\n${link}`;
+  }
+
+  function showModalMessage(text, tone) {
+    const el = $('auth-modal-feedback');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `auth-feedback-banner ${tone || 'info'}`;
+    el.classList.remove('hidden');
   }
 
   function updatePairCountdownUI() {
@@ -468,13 +147,19 @@
     codeEl.textContent = syncState.pairCode;
     expEl.textContent = `Expires in ${mins}:${String(secs).padStart(2, '0')}`;
     box.classList.remove('hidden');
+
+    // Show native Share button only on supported browsers (iOS/Android/macOS Safari)
+    const shareBtn = $('btn-share-pair-code');
+    if (shareBtn) {
+      shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
+    }
   }
 
   async function generateShortPairCode() {
     const cfg = getConfig();
-    if (!cfg.pairEnabled) {
+    if (!cfg.enabled) {
       showModalMessage(
-        '8-character Sync Codes use your free-tier AWS DynamoDB backend. Deploy cloud-sync/template.yaml and paste apiBaseUrl into sync-config.js (or use Export/Import .json Backup below right now).',
+        '8-character Sync Codes use your 2-minute AWS free-tier backend. Deploy cloud-sync/template.yaml and paste apiBaseUrl into sync-config.js (or use Export/Import Mastery .json below right now).',
         'warn'
       );
       return;
@@ -503,7 +188,7 @@
       if (syncState.pairTimer) clearInterval(syncState.pairTimer);
       syncState.pairTimer = setInterval(updatePairCountdownUI, 1000);
       updatePairCountdownUI();
-      showModalMessage(`Sync Code ${data.code} ready! Type it on your other device within 15 minutes to sync your 300-question mastery.`, 'success');
+      showModalMessage(`Sync Code ${data.code} ready! Email or text it to yourself, or type it on your other device within 15 minutes.`, 'success');
     } catch (err) {
       showModalMessage(`Could not generate Sync Code: ${err.message}`, 'error');
     } finally {
@@ -521,9 +206,9 @@
       showModalMessage('Enter a valid 8-character Sync Code (for example: A7CF-9B2Z). Letters O, I, L and digits 0, 1 are never used.', 'warn');
       return;
     }
-    if (!cfg.pairEnabled) {
+    if (!cfg.enabled) {
       showModalMessage(
-        'Deploy cloud-sync/template.yaml and set apiBaseUrl in sync-config.js to redeem 8-character Sync Codes (or use Import .json Backup below).',
+        'Deploy cloud-sync/template.yaml and paste apiBaseUrl into sync-config.js to redeem 8-character Sync Codes (or use Import Mastery .json below).',
         'warn'
       );
       return;
@@ -548,7 +233,6 @@
       const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap);
       saveSyncMeta({ resetAt: merged.resetAt || 0 });
       hooks.applyMergedSnapshot(merged);
-      notifyLocalChange();
       const inputEl = $('pair-code-input');
       if (inputEl) inputEl.value = '';
       const count = Object.keys(merged.mastery || {}).length;
@@ -561,6 +245,45 @@
         btn.textContent = 'Sync Mastery';
       }
     }
+  }
+
+  function emailPairCode() {
+    if (!syncState.pairCode) return;
+    const subject = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode}`);
+    const body = encodeURIComponent(buildShareMessage(syncState.pairCode));
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    showModalMessage(`Opened your email app with Sync Code ${syncState.pairCode} and a 1-tap sync link.`, 'success');
+  }
+
+  function textPairCode() {
+    if (!syncState.pairCode) return;
+    const body = encodeURIComponent(buildShareMessage(syncState.pairCode));
+    const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
+    const smsHref = isApple ? `sms:?&body=${body}` : `sms:?body=${body}`;
+    window.location.href = smsHref;
+    showModalMessage(`Opened your Messages / SMS app with Sync Code ${syncState.pairCode} and a 1-tap sync link.`, 'success');
+  }
+
+  async function copyOneTapLink() {
+    if (!syncState.pairCode) return;
+    const link = buildOneTapSyncUrl(syncState.pairCode);
+    try {
+      await navigator.clipboard.writeText(link);
+      showModalMessage('1-Tap Sync Link copied! Open it on your other device to merge automatically.', 'success');
+    } catch (_) {
+      showModalMessage(`Copy this link: ${link}`, 'success');
+    }
+  }
+
+  async function sharePairCodeNative() {
+    if (!syncState.pairCode || typeof navigator.share !== 'function') return;
+    try {
+      await navigator.share({
+        title: `AWS AIP-C01 Sync Code: ${syncState.pairCode}`,
+        text: `AWS AIP-C01 Mastery Sync Code: ${syncState.pairCode} (valid for 15 minutes)`,
+        url: buildOneTapSyncUrl(syncState.pairCode)
+      });
+    } catch (_) {}
   }
 
   // ---------- Offline File Backup (.json — Mastery Bank Only) ----------
@@ -588,130 +311,63 @@
     const merged = mergeSnapshots(hooks.getLocalSnapshot(), incoming);
     saveSyncMeta({ resetAt: merged.resetAt || 0 });
     hooks.applyMergedSnapshot(merged);
-    notifyLocalChange();
     const count = Object.keys(merged.mastery || {}).length;
     showModalMessage(`Mastery backup imported (${count} tracked questions merged).`, 'success');
   }
 
-  // ---------- UI Rendering ----------
-  function setSyncStatus(status, text) {
-    syncState.status = status;
-    syncState.statusText = text;
-    renderAuthUI();
-  }
-
-  function showModalMessage(text, tone) {
-    const el = $('auth-modal-feedback');
-    if (!el) return;
-    el.textContent = text;
-    el.className = `auth-feedback-banner ${tone || 'info'}`;
-    el.classList.remove('hidden');
-  }
-
-  function renderAuthUI() {
+  function renderSyncUI() {
     const cfg = getConfig();
-    const user = syncState.auth && syncState.auth.user;
-
-    const headerBtn = $('btn-header-auth');
-    const headerLabel = $('header-auth-label');
-    if (headerBtn && headerLabel) {
-      if (user) {
-        headerBtn.classList.add('is-signed-in');
-        headerLabel.textContent = `${user.name} • Sync`;
-      } else {
-        headerBtn.classList.remove('is-signed-in');
-        headerLabel.textContent = 'Sign In / Sync';
-      }
-    }
-
-    const masterySyncBtn = $('btn-mastery-sync');
-    if (masterySyncBtn) {
-      if (user) {
-        masterySyncBtn.textContent = syncState.status === 'syncing' ? 'Syncing…' : 'Cloud Synced ✓';
-        masterySyncBtn.classList.add('is-synced');
-      } else {
-        masterySyncBtn.textContent = 'Sign In / Sync';
-        masterySyncBtn.classList.remove('is-synced');
-      }
-    }
-
-    const signedOutPanel = $('auth-signed-out-panel');
-    const signedInPanel = $('auth-signed-in-panel');
     const setupNotice = $('auth-setup-notice');
-
-    if (signedOutPanel && signedInPanel) {
-      signedOutPanel.classList.toggle('hidden', !!user);
-      signedInPanel.classList.toggle('hidden', !user);
-    }
-
     if (setupNotice) {
-      setupNotice.classList.toggle('hidden', cfg.enabled || !!user);
+      setupNotice.classList.toggle('hidden', cfg.enabled);
     }
-
-    const btnGoogle = $('btn-oauth-google');
-    const btnFacebook = $('btn-oauth-facebook');
-    const btnAmazon = $('btn-oauth-amazon');
-    if (btnGoogle) btnGoogle.classList.toggle('hidden', !cfg.providers.Google);
-    if (btnFacebook) btnFacebook.classList.toggle('hidden', !cfg.providers.Facebook);
-    if (btnAmazon) btnAmazon.classList.toggle('hidden', !cfg.providers.LoginWithAmazon);
-
-    if (user) {
-      const nameEl = $('auth-user-name');
-      const emailEl = $('auth-user-email');
-      const provEl = $('auth-user-provider');
-      const statusEl = $('auth-sync-status-text');
-      if (nameEl) nameEl.textContent = user.name || 'Signed-In User';
-      if (emailEl) emailEl.textContent = user.email || user.sub;
-      if (provEl) provEl.textContent = `Signed in with ${user.provider || 'AWS Cognito'}`;
-      if (statusEl) statusEl.textContent = syncState.statusText;
-    }
-
     updatePairCountdownUI();
   }
 
-  function openAuthModal() {
+  function openSyncModal() {
     const modal = $('modal-auth');
     if (!modal) return;
     const fb = $('auth-modal-feedback');
     if (fb) fb.classList.add('hidden');
-    renderAuthUI();
+    renderSyncUI();
     modal.classList.remove('hidden');
   }
 
-  function closeAuthModal() {
+  function closeSyncModal() {
     const modal = $('modal-auth');
     if (modal) modal.classList.add('hidden');
   }
 
-  function bindAuthUI() {
+  function handleSyncQueryParamIfPresent() {
+    const url = new URL(window.location.href);
+    const syncParam = url.searchParams.get('sync');
+    if (!syncParam) return;
+
+    url.searchParams.delete('sync');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+
+    const formatted = formatPairInputValue(syncParam);
+    openSyncModal();
+    const inputEl = $('pair-code-input');
+    if (inputEl) inputEl.value = formatted;
+    redeemShortPairCode(formatted);
+  }
+
+  function bindSyncUI() {
     [$('btn-header-auth'), $('btn-mastery-sync')].forEach((btn) => {
-      if (btn) btn.addEventListener('click', openAuthModal);
+      if (btn) btn.addEventListener('click', openSyncModal);
     });
 
     const closeBtn = $('btn-close-auth');
-    if (closeBtn) closeBtn.addEventListener('click', closeAuthModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeSyncModal);
 
     const modal = $('modal-auth');
     if (modal) {
       modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeAuthModal();
+        if (e.target === modal) closeSyncModal();
       });
     }
 
-    const btnGoogle = $('btn-oauth-google');
-    const btnFacebook = $('btn-oauth-facebook');
-    const btnAmazon = $('btn-oauth-amazon');
-    if (btnGoogle) btnGoogle.addEventListener('click', () => startSignIn('Google'));
-    if (btnFacebook) btnFacebook.addEventListener('click', () => startSignIn('Facebook'));
-    if (btnAmazon) btnAmazon.addEventListener('click', () => startSignIn('LoginWithAmazon'));
-
-    const syncNowBtn = $('btn-cloud-sync-now');
-    if (syncNowBtn) syncNowBtn.addEventListener('click', () => syncNow({ pullFirst: true }));
-
-    const signOutBtn = $('btn-cloud-sign-out');
-    if (signOutBtn) signOutBtn.addEventListener('click', signOut);
-
-    // 8-Character Sync Code controls
     const genCodeBtn = $('btn-generate-pair-code');
     if (genCodeBtn) genCodeBtn.addEventListener('click', generateShortPairCode);
 
@@ -727,6 +383,18 @@
         }
       });
     }
+
+    const emailBtn = $('btn-email-pair-code');
+    if (emailBtn) emailBtn.addEventListener('click', emailPairCode);
+
+    const textBtn = $('btn-text-pair-code');
+    if (textBtn) textBtn.addEventListener('click', textPairCode);
+
+    const linkBtn = $('btn-copy-pair-link');
+    if (linkBtn) linkBtn.addEventListener('click', copyOneTapLink);
+
+    const shareBtn = $('btn-share-pair-code');
+    if (shareBtn) shareBtn.addEventListener('click', sharePairCodeNative);
 
     const pairInput = $('pair-code-input');
     if (pairInput) {
@@ -748,7 +416,6 @@
       });
     }
 
-    // Offline .json backup controls
     const exportFileBtn = $('btn-export-progress-file');
     if (exportFileBtn) exportFileBtn.addEventListener('click', exportBackupJsonFile);
 
@@ -774,31 +441,23 @@
     }
   }
 
-  async function init(userHooks) {
-    hooks = Object.assign(hooks, userHooks || {});
-    syncState.auth = loadStoredAuth();
-    const meta = loadSyncMeta();
-    syncState.lastSyncedAt = meta.lastSyncedAt || 0;
-    if (syncState.auth) {
-      syncState.status = 'synced';
-      syncState.statusText = syncState.lastSyncedAt
-        ? `Mastery synced • ${formatShortTime(syncState.lastSyncedAt)}`
-        : 'Signed in • Ready to sync';
+  function notifyLocalChange(metaOpts = {}) {
+    if (metaOpts.wasReset) {
+      saveSyncMeta({ resetAt: Date.now() });
     }
-    bindAuthUI();
-    renderAuthUI();
+  }
 
-    const handledCallback = await handleOAuthCallbackIfPresent();
-    if (!handledCallback && syncState.auth && getConfig().enabled) {
-      syncNow({ pullFirst: true });
-    }
+  function init(userHooks) {
+    hooks = Object.assign(hooks, userHooks || {});
+    bindSyncUI();
+    renderSyncUI();
+    handleSyncQueryParamIfPresent();
   }
 
   window.AipCloudSync = {
     init,
-    openModal: openAuthModal,
+    openModal: openSyncModal,
     notifyLocalChange,
-    syncNow,
     getResetAt: () => Number(loadSyncMeta().resetAt) || 0
   };
 })();

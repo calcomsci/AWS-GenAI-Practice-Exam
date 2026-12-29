@@ -864,20 +864,34 @@ body.in-exam-session .site-footer {
   line-height: 1.45;
   color: var(--muted);
 }
+.sync-step-box {
+  margin-bottom: 0.25rem;
+}
 .pair-generate-row {
   margin-bottom: 0.55rem;
 }
 .pair-code-display-wrap {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-  padding: 0.65rem 0.85rem;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.72rem 0.88rem;
   margin-bottom: 0.65rem;
   background: var(--fact-bg);
   border: 1px solid var(--fact-border);
   border-radius: 4px;
+}
+.pair-code-top-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.pair-send-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
 }
 .pair-code-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

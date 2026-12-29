@@ -1,181 +1,27 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  Free-tier AWS-native Cloud Sync backend for AWS AIP-C01 Practice Exam Simulator.
-  Amazon Cognito (Google, Facebook/Meta, Login with Amazon via PKCE) + API Gateway HTTP API + Lambda + DynamoDB.
+  Ultra-simple free-tier AWS backend for 8-character Cross-Device Sync Codes (XXXX-XXXX)
+  for the AWS AIP-C01 Practice Exam Simulator. Zero OAuth setup, zero secrets, $0 when idle.
 
 Parameters:
-  CognitoDomainPrefix:
-    Type: String
-    Default: aip-c01-exam-sync
-    Description: Globally unique lowercase prefix for the Cognito Hosted UI domain (letters, numbers, hyphens).
   ProductionOrigin:
     Type: String
     Default: https://calcomsci.github.io
-    Description: Production GitHub Pages origin for CORS.
-  ProductionCallbackUrl:
-    Type: String
-    Default: https://calcomsci.github.io/AWS-GenAI-Practice-Exam/
-    Description: Exact OAuth redirect URL for production GitHub Pages.
-  LocalCallbackUrl:
-    Type: String
-    Default: http://127.0.0.1:8765/
-    Description: Exact OAuth redirect URL for local preview testing.
-
-  GoogleClientId:
-    Type: String
-    Default: ''
-    Description: Optional Google OAuth 2.0 Client ID (leave blank to skip Google for now).
-  GoogleClientSecret:
-    Type: String
-    Default: ''
-    NoEcho: true
-    Description: Optional Google OAuth 2.0 Client Secret.
-
-  FacebookAppId:
-    Type: String
-    Default: ''
-    Description: Optional Meta/Facebook App ID (leave blank to skip Facebook for now).
-  FacebookAppSecret:
-    Type: String
-    Default: ''
-    NoEcho: true
-    Description: Optional Meta/Facebook App Secret.
-
-  AmazonClientId:
-    Type: String
-    Default: ''
-    Description: Optional Login with Amazon Client ID (leave blank to skip Amazon for now).
-  AmazonClientSecret:
-    Type: String
-    Default: ''
-    NoEcho: true
-    Description: Optional Login with Amazon Client Secret.
-
-Conditions:
-  HasGoogle: !Not [!Equals [!Ref GoogleClientId, '']]
-  HasFacebook: !Not [!Equals [!Ref FacebookAppId, '']]
-  HasAmazon: !Not [!Equals [!Ref AmazonClientId, '']]
+    Description: Production GitHub Pages origin allowed by CORS.
 
 Resources:
-  # ---------------------------------------------------------------------------
-  # 1. Amazon Cognito User Pool + Hosted UI Domain + Social Identity Providers
-  # ---------------------------------------------------------------------------
-  ExamUserPool:
-    Type: AWS::Cognito::UserPool
-    Properties:
-      UserPoolName: !Sub '${AWS::StackName}-users'
-      UsernameAttributes:
-        - email
-      AutoVerifiedAttributes:
-        - email
-      Schema:
-        - Name: email
-          Required: true
-          Mutable: true
-        - Name: name
-          Required: false
-          Mutable: true
-
-  ExamUserPoolDomain:
-    Type: AWS::Cognito::UserPoolDomain
-    Properties:
-      Domain: !Ref CognitoDomainPrefix
-      UserPoolId: !Ref ExamUserPool
-
-  GoogleIdentityProvider:
-    Type: AWS::Cognito::UserPoolIdentityProvider
-    Condition: HasGoogle
-    Properties:
-      UserPoolId: !Ref ExamUserPool
-      ProviderName: Google
-      ProviderType: Google
-      ProviderDetails:
-        client_id: !Ref GoogleClientId
-        client_secret: !Ref GoogleClientSecret
-        authorize_scopes: 'openid email profile'
-      AttributeMapping:
-        email: email
-        name: name
-
-  FacebookIdentityProvider:
-    Type: AWS::Cognito::UserPoolIdentityProvider
-    Condition: HasFacebook
-    Properties:
-      UserPoolId: !Ref ExamUserPool
-      ProviderName: Facebook
-      ProviderType: Facebook
-      ProviderDetails:
-        client_id: !Ref FacebookAppId
-        client_secret: !Ref FacebookAppSecret
-        authorize_scopes: 'public_profile,email'
-      AttributeMapping:
-        email: email
-        name: name
-
-  AmazonIdentityProvider:
-    Type: AWS::Cognito::UserPoolIdentityProvider
-    Condition: HasAmazon
-    Properties:
-      UserPoolId: !Ref ExamUserPool
-      ProviderName: LoginWithAmazon
-      ProviderType: LoginWithAmazon
-      ProviderDetails:
-        client_id: !Ref AmazonClientId
-        client_secret: !Ref AmazonClientSecret
-        authorize_scopes: 'profile'
-      AttributeMapping:
-        email: email
-        name: name
-
-  # Public SPA App Client (Authorization Code + PKCE, zero client secret in browser)
-  ExamSpaClient:
-    Type: AWS::Cognito::UserPoolClient
-    Properties:
-      ClientName: aip-c01-spa-client
-      UserPoolId: !Ref ExamUserPool
-      GenerateSecret: false
-      AllowedOAuthFlowsUserPoolClient: true
-      AllowedOAuthFlows:
-        - code
-      AllowedOAuthScopes:
-        - openid
-        - email
-        - profile
-      SupportedIdentityProviders:
-        - COGNITO
-        - !If [HasGoogle, Google, !Ref 'AWS::NoValue']
-        - !If [HasFacebook, Facebook, !Ref 'AWS::NoValue']
-        - !If [HasAmazon, LoginWithAmazon, !Ref 'AWS::NoValue']
-      CallbackURLs:
-        - !Ref ProductionCallbackUrl
-        - !Ref LocalCallbackUrl
-      LogoutURLs:
-        - !Ref ProductionCallbackUrl
-        - !Ref LocalCallbackUrl
-      PreventUserExistenceErrors: ENABLED
-      RefreshTokenValidity: 30
-      AccessTokenValidity: 60
-      IdTokenValidity: 60
-      TokenValidityUnits:
-        RefreshToken: days
-        AccessToken: minutes
-        IdToken: minutes
-
-  # ---------------------------------------------------------------------------
-  # 2. Amazon DynamoDB Table (On-Demand Free Tier — $0 when idle)
-  #    Stores permanent user mastery rows + 15-min TTL 8-char pairing codes
-  # ---------------------------------------------------------------------------
-  ProgressTable:
+  # 1. Amazon DynamoDB Table (On-Demand Free Tier + automatic 15-minute TTL cleanup)
+  SyncCodesTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub '${AWS::StackName}-progress'
+      TableName: !Sub '${AWS::StackName}-codes'
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
-        - AttributeName: userId
+        - AttributeName: codeId
           AttributeType: S
       KeySchema:
-        - AttributeName: userId
+        - AttributeName: codeId
           KeyType: HASH
       TimeToLiveSpecification:
         AttributeName: ttl
@@ -183,9 +29,7 @@ Resources:
       SSESpecification:
         SSEEnabled: true
 
-  # ---------------------------------------------------------------------------
-  # 3. API Gateway HTTP API with Native Cognito JWT Authorizer + Lambda
-  # ---------------------------------------------------------------------------
+  # 2. Rate-Limited API Gateway HTTP API (No OAuth, No Secrets)
   SyncHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -198,25 +42,15 @@ Resources:
           - 'http://127.0.0.1:8765'
           - 'http://localhost:8765'
         AllowHeaders:
-          - Authorization
           - Content-Type
         AllowMethods:
           - GET
           - POST
-          - PUT
           - OPTIONS
         MaxAge: 86400
-      Auth:
-        DefaultAuthorizer: CognitoJwtAuth
-        Authorizers:
-          CognitoJwtAuth:
-            IdentitySource: '$request.header.Authorization'
-            JwtConfiguration:
-              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${ExamUserPool}'
-              audience:
-                - !Ref ExamSpaClient
 
-  ProgressSyncFunction:
+  # 3. Single Lightweight Lambda (Node.js 20 — 1M requests/month Always Free)
+  PairCodeFunction:
     Type: AWS::Serverless::Function
     Properties:
       Runtime: nodejs20.x
@@ -226,53 +60,28 @@ Resources:
       Timeout: 10
       Environment:
         Variables:
-          TABLE_NAME: !Ref ProgressTable
+          TABLE_NAME: !Ref SyncCodesTable
       Policies:
         - DynamoDBCrudPolicy:
-            TableName: !Ref ProgressTable
+            TableName: !Ref SyncCodesTable
       Events:
-        GetProgress:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SyncHttpApi
-            Path: /progress
-            Method: GET
-        PutProgress:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SyncHttpApi
-            Path: /progress
-            Method: PUT
         CreatePairCode:
           Type: HttpApi
           Properties:
             ApiId: !Ref SyncHttpApi
             Path: /pair
             Method: POST
-            Auth:
-              Authorizer: NONE
         RedeemPairCode:
           Type: HttpApi
           Properties:
             ApiId: !Ref SyncHttpApi
             Path: /pair/{code}
             Method: GET
-            Auth:
-              Authorizer: NONE
 
 Outputs:
-  CognitoDomain:
-    Description: Paste into sync-config.js -> cognitoDomain
-    Value: !Sub 'https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com'
-  CognitoOAuthRedirectUriForProviders:
-    Description: Paste this exact Redirect URI into Google Cloud, Meta, and Login with Amazon consoles
-    Value: !Sub 'https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com/oauth2/idpresponse'
-  CognitoClientId:
-    Description: Paste into sync-config.js -> clientId
-    Value: !Ref ExamSpaClient
   ApiBaseUrl:
-    Description: Paste into sync-config.js -> apiBaseUrl
+    Description: Paste this single URL into sync-config.js -> apiBaseUrl
     Value: !Sub 'https://${SyncHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
-  ProgressTableName:
-    Description: DynamoDB table storing synced user progress
-    Value: !Ref ProgressTable
+  SyncCodesTableName:
+    Description: DynamoDB table storing 15-minute temporary 8-character sync codes
+    Value: !Ref SyncCodesTable
