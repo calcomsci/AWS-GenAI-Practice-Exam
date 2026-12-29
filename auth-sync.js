@@ -188,7 +188,7 @@
       if (syncState.pairTimer) clearInterval(syncState.pairTimer);
       syncState.pairTimer = setInterval(updatePairCountdownUI, 1000);
       updatePairCountdownUI();
-      showModalMessage(`Sync Code ${data.code} ready! Email or text it to yourself, or type it on your other device within 15 minutes.`, 'success');
+      showModalMessage(`Sync Code ${data.code} ready! Simply remember it and type it on your other device within 15 minutes — or optionally email or text it to yourself.`, 'success');
     } catch (err) {
       showModalMessage(`Could not generate Sync Code: ${err.message}`, 'error');
     } finally {
