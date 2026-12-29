@@ -303,58 +303,6 @@
     );
   }
 
-  function restoreRecipientInputs() {
-    const meta = loadSyncMeta();
-    const emailEl = $('sync-email-input');
-    const phoneEl = $('sync-phone-input');
-    if (emailEl && !emailEl.value && meta.lastEmail) emailEl.value = meta.lastEmail;
-    if (phoneEl && !phoneEl.value && meta.lastPhone) phoneEl.value = meta.lastPhone;
-  }
-
-  function emailQrSyncLink() {
-    refreshQrDisplay();
-    const url = syncState.currentSyncUrl;
-    if (!url) return;
-    const emailEl = $('sync-email-input');
-    const to = emailEl ? String(emailEl.value || '').trim() : '';
-    if (to) saveSyncMeta({ lastEmail: to });
-    const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
-    const body = encodeURIComponent(
-      `Open this link on your other device to merge your 300-question AWS AIP-C01 Mastery Bank automatically (no login required):\n\n${url}`
-    );
-    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
-    window.location.href = `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`;
-    showModalMessage(
-      to
-        ? `Opened your default email app addressed to ${to} (link also copied to clipboard). Hit Send, then open the link on your other device.`
-        : 'Opened your default email app with the 1-Tap Sync Link (also copied to clipboard). Enter your email and hit Send.',
-      'success'
-    );
-  }
-
-  function textQrSyncLink() {
-    refreshQrDisplay();
-    const url = syncState.currentSyncUrl;
-    if (!url) return;
-    const phoneEl = $('sync-phone-input');
-    const rawPhone = phoneEl ? String(phoneEl.value || '').trim() : '';
-    if (rawPhone) saveSyncMeta({ lastPhone: rawPhone });
-    const phone = rawPhone.replace(/[^\d+]/g, '');
-    const body = encodeURIComponent(
-      `Tap to sync my AWS AIP-C01 Mastery Bank:\n${url}`
-    );
-    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
-    const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
-    const sep = isApple ? '&' : '?';
-    window.location.href = `sms:${phone}${sep}body=${body}`;
-    showModalMessage(
-      phone
-        ? `Opened your Messages / SMS app addressed to ${rawPhone} (link also copied to clipboard). Hit Send, then tap the link on your other device.`
-        : 'Opened your Messages / SMS app with the 1-Tap Sync Link (also copied to clipboard in case this browser has no SMS app).',
-      'success'
-    );
-  }
-
   async function copyQrSyncLink() {
     refreshQrDisplay();
     const url = syncState.currentSyncUrl;
@@ -540,7 +488,6 @@
       awsSection.classList.toggle('hidden', !cfg.enabled);
     }
     refreshQrDisplay();
-    restoreRecipientInputs();
     if (cfg.enabled) updatePairCountdownUI();
   }
 
@@ -604,12 +551,6 @@
     }
 
     // Instant QR & 1-Tap Link actions
-    const emailQrBtn = $('btn-email-qr-link');
-    if (emailQrBtn) emailQrBtn.addEventListener('click', emailQrSyncLink);
-
-    const textQrBtn = $('btn-text-qr-link');
-    if (textQrBtn) textQrBtn.addEventListener('click', textQrSyncLink);
-
     const copyQrBtn = $('btn-copy-qr-link');
     if (copyQrBtn) copyQrBtn.addEventListener('click', copyQrSyncLink);
 

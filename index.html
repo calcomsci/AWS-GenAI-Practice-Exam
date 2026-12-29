@@ -771,23 +771,13 @@
             <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="240" height="240" aria-label="QR code containing your 300-question mastery progress"></canvas>
           </div>
           <div class="qr-sync-details">
-            <div class="auth-portable-title">1. Scan with Your Phone Camera (or Send 1-Tap Link)</div>
+            <div class="auth-portable-title">1. Scan with Your Phone Camera (or Copy 1-Tap Link)</div>
             <p class="auth-portable-desc">
-              Point your phone camera at this QR code and tap the link to merge your mastery instantly. To sync computer-to-computer, email, text, or copy the 1-tap link below.
+              Point your phone camera at this QR code and tap the banner to merge your mastery instantly. To sync between computers, click <strong>Copy 1-Tap Link</strong> and open or paste it on your other device.
             </p>
             <div id="sync-qr-meta" class="sync-qr-meta">Generating QR code…</div>
-            <div class="sync-send-grid">
-              <div class="sync-send-field">
-                <input type="email" id="sync-email-input" class="sync-recipient-input" autocomplete="email" placeholder="Your email address" aria-label="Your email address" />
-                <button type="button" id="btn-email-qr-link" class="btn btn-primary btn-xs btn-block">Email Sync Link</button>
-              </div>
-              <div class="sync-send-field">
-                <input type="tel" id="sync-phone-input" class="sync-recipient-input" autocomplete="tel" placeholder="Your phone number" aria-label="Your phone number" />
-                <button type="button" id="btn-text-qr-link" class="btn btn-primary btn-xs btn-block">Text Sync Link</button>
-              </div>
-            </div>
             <div class="pair-send-actions">
-              <button type="button" id="btn-copy-qr-link" class="btn btn-outline btn-xs">Copy 1-Tap Link</button>
+              <button type="button" id="btn-copy-qr-link" class="btn btn-primary btn-xs">Copy 1-Tap Link</button>
               <button type="button" id="btn-download-qr-png" class="btn btn-outline btn-xs">Save QR Image</button>
               <button type="button" id="btn-share-qr-link" class="btn btn-accent btn-xs hidden">Share…</button>
             </div>

@@ -726,7 +726,9 @@ body.in-exam-session .site-footer {
 
 /* Account & Cloud Sync Modal */
 .auth-modal-card {
-  max-width: 600px;
+  max-width: 580px;
+  width: min(580px, calc(100vw - 1.5rem));
+  overflow-x: hidden;
 }
 .qr-sync-card {
   display: flex;
@@ -736,6 +738,8 @@ body.in-exam-session .site-footer {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 4px;
+  max-width: 100%;
+  overflow: hidden;
 }
 .qr-canvas-shell {
   flex-shrink: 0;
@@ -749,44 +753,20 @@ body.in-exam-session .site-footer {
 }
 .sync-qr-canvas {
   display: block;
-  width: 196px;
-  height: 196px;
+  width: 184px;
+  height: 184px;
   image-rendering: pixelated;
 }
 .qr-sync-details {
   flex: 1;
   min-width: 0;
+  overflow-wrap: break-word;
 }
 .sync-qr-meta {
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--accent);
-  margin-bottom: 0.5rem;
-}
-.sync-send-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-bottom: 0.55rem;
-}
-.sync-send-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.32rem;
-}
-.sync-recipient-input {
-  width: 100%;
-  padding: 0.4rem 0.55rem;
-  border-radius: 3px;
-  border: 1px solid var(--border);
-  background: var(--card-bg);
-  color: var(--text);
-  font-size: 0.78rem;
-}
-@media (max-width: 480px) {
-  .sync-send-grid {
-    grid-template-columns: 1fr;
-  }
+  margin-bottom: 0.6rem;
 }
 .qr-paste-input {
   text-transform: none !important;
@@ -794,7 +774,7 @@ body.in-exam-session .site-footer {
   font-weight: 500 !important;
   font-size: 0.8rem !important;
 }
-@media (max-width: 560px) {
+@media (max-width: 620px) {
   .qr-sync-card {
     flex-direction: column;
     align-items: center;
