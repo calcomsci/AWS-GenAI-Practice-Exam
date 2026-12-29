@@ -4,6 +4,8 @@
   const META_STORAGE_KEY = 'aip_c01_sync_meta_v1';
   const VALID_PAIR_CODE_RE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
   const LIVE_EXAM_URL = 'https://calcomsci.github.io/AWS-GenAI-Practice-Exam/';
+  const TOTAL_QUESTIONS = 300;
+  const PACKED_BYTES = Math.ceil((TOTAL_QUESTIONS * 2) / 8); // 75 bytes for 300 questions
 
   let hooks = {
     getLocalSnapshot: null,
@@ -11,6 +13,7 @@
   };
 
   let syncState = {
+    currentSyncUrl: '',
     pairCode: '',
     pairExpiresAt: 0,
     pairTimer: null
@@ -45,8 +48,136 @@
     }
   }
 
+  function base64UrlEncode(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlDecode(str) {
+    const b64 = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const bin = atob(padded);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function parseQIndex(qId) {
+    const m = /^Q0*(\d+)$/i.exec(String(qId || '').trim());
+    if (!m) return -1;
+    const n = parseInt(m[1], 10);
+    return (n >= 1 && n <= TOTAL_QUESTIONS) ? (n - 1) : -1;
+  }
+
+  function formatQId(indexZeroBased) {
+    const n = indexZeroBased + 1;
+    return n < 10 ? `Q0${n}` : `Q${n}`;
+  }
+
+  // ---------- 75-Byte Bit-Packed 300-Question Mastery Codec ----------
+  // 2 bits per question:
+  //   0 (00) = Unseen
+  //   1 (01) = Needs Review (0 streak / missed)
+  //   2 (10) = Needs Review (1 streak / got right once)
+  //   3 (11) = Mastered (2+ streak)
+  function encodeQrMasteryToken(snap) {
+    const mastery = (snap && snap.mastery) || {};
+    const resetAt = Number(snap && snap.resetAt) || 0;
+    let latestMs = 0;
+
+    const packed = new Uint8Array(PACKED_BYTES);
+    Object.keys(mastery).forEach((qId) => {
+      const idx = parseQIndex(qId);
+      if (idx < 0) return;
+      const rec = mastery[qId];
+      if (!rec || !rec.attempts) return;
+      if ((rec.lastSeenAt || 0) <= resetAt) return;
+      if (rec.lastSeenAt > latestMs) latestMs = rec.lastSeenAt;
+
+      let stateCode = 1; // missed / 0 streak
+      if (rec.lastCorrect && (rec.streak || 0) >= 2) stateCode = 3; // mastered
+      else if (rec.lastCorrect && (rec.streak || 0) === 1) stateCode = 2; // 1-streak
+
+      const byteIdx = idx >>> 2;
+      const bitShift = (idx & 3) * 2;
+      packed[byteIdx] |= (stateCode << bitShift);
+    });
+
+    // Trim trailing zero bytes so early progress yields an extra-crisp QR code
+    let trimmedLen = PACKED_BYTES;
+    while (trimmedLen > 0 && packed[trimmedLen - 1] === 0) trimmedLen--;
+
+    const buf = new Uint8Array(9 + trimmedLen);
+    const view = new DataView(buf.buffer);
+    buf[0] = 1; // Format version 1
+    view.setUint32(1, Math.floor(latestMs / 60000) >>> 0, false);
+    view.setUint32(5, Math.floor(resetAt / 60000) >>> 0, false);
+    if (trimmedLen > 0) buf.set(packed.subarray(0, trimmedLen), 9);
+
+    return '1.' + base64UrlEncode(buf);
+  }
+
+  function decodeQrMasteryToken(rawInput) {
+    let token = String(rawInput || '').trim();
+    if (!token) throw new Error('Empty sync link or code.');
+
+    const hashMatch = token.match(/#qr=([A-Za-z0-9._-]+)/);
+    if (hashMatch) token = hashMatch[1];
+    else {
+      const queryMatch = token.match(/[?&]qr=([A-Za-z0-9._-]+)/);
+      if (queryMatch) token = queryMatch[1];
+    }
+
+    if (token.startsWith('1.')) token = token.slice(2);
+    const buf = base64UrlDecode(token);
+    if (buf.length < 9 || buf[0] !== 1) {
+      throw new Error('Unrecognized QR sync link format.');
+    }
+
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const latestMs = view.getUint32(1, false) * 60000 || Date.now();
+    const resetMs = view.getUint32(5, false) * 60000;
+    const mastery = {};
+
+    const dataLen = Math.min(PACKED_BYTES, buf.length - 9);
+    for (let byteIdx = 0; byteIdx < dataLen; byteIdx++) {
+      const b = buf[9 + byteIdx];
+      if (b === 0) continue;
+      for (let slot = 0; slot < 4; slot++) {
+        const stateCode = (b >>> (slot * 2)) & 3;
+        if (stateCode === 0) continue;
+        const qIdx = byteIdx * 4 + slot;
+        if (qIdx >= TOTAL_QUESTIONS) break;
+        const qId = formatQId(qIdx);
+        if (stateCode === 3) {
+          mastery[qId] = { attempts: 2, correct: 2, streak: 2, lastCorrect: true, lastSeenAt: latestMs };
+        } else if (stateCode === 2) {
+          mastery[qId] = { attempts: 1, correct: 1, streak: 1, lastCorrect: true, lastSeenAt: latestMs };
+        } else {
+          mastery[qId] = { attempts: 1, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: latestMs };
+        }
+      }
+    }
+
+    return {
+      updatedAt: latestMs,
+      resetAt: resetMs,
+      mastery,
+      masteryLog: []
+    };
+  }
+
+  function buildQrSyncUrl(snap) {
+    const token = encodeQrMasteryToken(snap);
+    // Always target the live GitHub Pages URL when running on 127.0.0.1 so scanning from laptop -> phone works immediately
+    const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+    const base = isLocal ? LIVE_EXAM_URL : `${window.location.origin}${window.location.pathname}`;
+    return `${base}#qr=${token}`;
+  }
+
   // ---------- Conflict-Free 300-Question Mastery Bank Merge ----------
-  function mergeSnapshots(localSnap, remoteSnap) {
+  function mergeSnapshots(localSnap, remoteSnap, isCompactQr = false) {
     const loc = localSnap || {};
     const rem = remoteSnap || {};
     const resetAt = Math.max(Number(loc.resetAt) || 0, Number(rem.resetAt) || 0);
@@ -66,6 +197,21 @@
         mergedMastery[qId] = a;
       } else if (!aValid && bValid) {
         mergedMastery[qId] = b;
+      } else if (isCompactQr) {
+        // For compact QR sync, preserve richer local metadata while upgrading mastery state if remote is higher
+        const aRank = (a.lastCorrect && (a.streak || 0) >= 2) ? 3 : (a.lastCorrect && (a.streak || 0) === 1 ? 2 : 1);
+        const bRank = (b.lastCorrect && (b.streak || 0) >= 2) ? 3 : (b.lastCorrect && (b.streak || 0) === 1 ? 2 : 1);
+        if (bRank > aRank) {
+          mergedMastery[qId] = {
+            attempts: Math.max(a.attempts || 0, b.attempts || 0),
+            correct: Math.max(a.correct || 0, b.correct || 0),
+            streak: Math.max(a.streak || 0, b.streak || 0),
+            lastCorrect: true,
+            lastSeenAt: Math.max(a.lastSeenAt || 0, b.lastSeenAt || 0)
+          };
+        } else {
+          mergedMastery[qId] = a;
+        }
       } else {
         const aTs = a.lastSeenAt || 0;
         const bTs = b.lastSeenAt || 0;
@@ -93,21 +239,16 @@
     };
   }
 
-  function formatPairInputValue(raw) {
-    const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-    if (cleaned.length > 4) return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
-    return cleaned;
-  }
-
-  function buildOneTapSyncUrl(code) {
-    const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
-    const base = isLocal ? LIVE_EXAM_URL : `${window.location.origin}${window.location.pathname}`;
-    return `${base}?sync=${encodeURIComponent(code)}`;
-  }
-
-  function buildShareMessage(code) {
-    const link = buildOneTapSyncUrl(code);
-    return `AWS AIP-C01 Practice Exam Mastery Sync Code: ${code} (valid for 15 minutes).\n\nTap to sync automatically on your other device:\n${link}`;
+  function countMasteryStats(mastery) {
+    let mastered = 0;
+    let review = 0;
+    Object.keys(mastery || {}).forEach((qId) => {
+      const rec = mastery[qId];
+      if (!rec || !rec.attempts) return;
+      if (rec.lastCorrect && (rec.streak || 0) >= 2) mastered++;
+      else review++;
+    });
+    return { mastered, review, totalTracked: mastered + review };
   }
 
   function showModalMessage(text, tone) {
@@ -118,8 +259,126 @@
     el.classList.remove('hidden');
   }
 
+  // ---------- Render Instant QR Code (Zero Setup, Offline Capable) ----------
+  function refreshQrDisplay() {
+    if (!hooks.getLocalSnapshot) return;
+    const snap = hooks.getLocalSnapshot();
+    const url = buildQrSyncUrl(snap);
+    syncState.currentSyncUrl = url;
+
+    const canvas = $('sync-qr-canvas');
+    const metaEl = $('sync-qr-meta');
+    const stats = countMasteryStats(snap.mastery);
+
+    if (canvas && window.AipQrCode) {
+      try {
+        const qr = window.AipQrCode.drawToCanvas(canvas, url, 240);
+        if (metaEl) {
+          metaEl.textContent = stats.totalTracked > 0
+            ? `Encodes ${stats.totalTracked} tracked questions (${stats.mastered} mastered, ${stats.review} review) • QR V${qr.version}`
+            : `Ready to sync • Answer questions to populate your QR code (QR V${qr.version})`;
+        }
+      } catch (err) {
+        if (metaEl) metaEl.textContent = `QR render error: ${err.message}`;
+      }
+    }
+
+    const shareBtn = $('btn-share-qr-link');
+    if (shareBtn) {
+      shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
+    }
+  }
+
+  function applyQrSyncFromString(rawInput, sourceLabel) {
+    if (!hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
+    const remoteSnap = decodeQrMasteryToken(rawInput);
+    const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap, true);
+    saveSyncMeta({ resetAt: merged.resetAt || 0 });
+    hooks.applyMergedSnapshot(merged);
+    refreshQrDisplay();
+    const stats = countMasteryStats(merged.mastery);
+    showModalMessage(
+      `Mastery synced via ${sourceLabel || 'QR Sync Link'}! Now tracking ${stats.totalTracked} questions (${stats.mastered} mastered, ${stats.review} needs review).`,
+      'success'
+    );
+  }
+
+  function emailQrSyncLink() {
+    refreshQrDisplay();
+    const url = syncState.currentSyncUrl;
+    if (!url) return;
+    const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
+    const body = encodeURIComponent(
+      `Open this link on your other device to merge your 300-question AWS AIP-C01 Mastery Bank automatically (no login required):\n\n${url}`
+    );
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    showModalMessage('Opened your email app with your 1-Tap Mastery Sync Link.', 'success');
+  }
+
+  function textQrSyncLink() {
+    refreshQrDisplay();
+    const url = syncState.currentSyncUrl;
+    if (!url) return;
+    const body = encodeURIComponent(
+      `Tap to sync my AWS AIP-C01 Mastery Bank:\n${url}`
+    );
+    const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
+    window.location.href = isApple ? `sms:?&body=${body}` : `sms:?body=${body}`;
+    showModalMessage('Opened your Messages / SMS app with your 1-Tap Mastery Sync Link.', 'success');
+  }
+
+  async function copyQrSyncLink() {
+    refreshQrDisplay();
+    const url = syncState.currentSyncUrl;
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      showModalMessage('1-Tap Sync Link copied! Open or paste it on your other device to merge mastery.', 'success');
+    } catch (_) {
+      const box = $('qr-paste-input');
+      if (box) {
+        box.value = url;
+        box.focus();
+        box.select();
+      }
+      showModalMessage('Sync Link placed in the box below — copy it and open it on your other device.', 'success');
+    }
+  }
+
+  function downloadQrPng() {
+    refreshQrDisplay();
+    const canvas = $('sync-qr-canvas');
+    if (!canvas) return;
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `aws-aip-c01-mastery-qr-${new Date().toISOString().slice(0, 10)}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showModalMessage('QR Code PNG downloaded — scan it anytime from another device.', 'success');
+  }
+
+  async function shareQrLinkNative() {
+    refreshQrDisplay();
+    if (!syncState.currentSyncUrl || typeof navigator.share !== 'function') return;
+    try {
+      await navigator.share({
+        title: 'AWS AIP-C01 Mastery Sync Link',
+        text: 'Tap to sync your 300-question AWS AIP-C01 Mastery Bank:',
+        url: syncState.currentSyncUrl
+      });
+    } catch (_) {}
+  }
+
+  // ---------- Optional AWS 8-Character Sync Code (Hidden Until sync-config.js enabled: true) ----------
+  function formatPairInputValue(raw) {
+    const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (cleaned.length > 4) return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
+    return cleaned;
+  }
+
   function setPairActionButtonsEnabled(isEnabled) {
-    ['btn-email-pair-code', 'btn-text-pair-code', 'btn-copy-pair-code', 'btn-copy-pair-link', 'btn-share-pair-code'].forEach((id) => {
+    ['btn-email-pair-code', 'btn-text-pair-code', 'btn-copy-pair-code'].forEach((id) => {
       const btn = $(id);
       if (btn) btn.disabled = !isEnabled;
     });
@@ -129,11 +388,6 @@
     const codeEl = $('pair-code-value');
     const expEl = $('pair-code-expiry');
     if (!codeEl || !expEl) return;
-
-    const shareBtn = $('btn-share-pair-code');
-    if (shareBtn) {
-      shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
-    }
 
     if (!syncState.pairCode || !syncState.pairExpiresAt) {
       codeEl.textContent = '---- ----';
@@ -155,7 +409,6 @@
       codeEl.classList.add('is-placeholder');
       expEl.textContent = 'Code expired';
       setPairActionButtonsEnabled(false);
-      showModalMessage('Your 8-character Sync Code expired. Click "Generate 8-Char Code" for a fresh one.', 'warn');
       return;
     }
 
@@ -169,136 +422,59 @@
 
   async function generateShortPairCode() {
     const cfg = getConfig();
-    if (!cfg.enabled) {
-      showModalMessage(
-        '8-character Sync Codes use your 2-minute AWS free-tier backend. Deploy cloud-sync/template.yaml and paste apiBaseUrl into sync-config.js (or use Export/Import Mastery .json below right now).',
-        'warn'
-      );
-      return;
-    }
-    if (!hooks.getLocalSnapshot) return;
-
+    if (!cfg.enabled || !hooks.getLocalSnapshot) return;
     const btn = $('btn-generate-pair-code');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Generating…';
-    }
+    if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
     try {
-      const snap = hooks.getLocalSnapshot();
       const res = await fetch(`${cfg.apiBaseUrl}/pair`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(snap)
+        body: JSON.stringify(hooks.getLocalSnapshot())
       });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       syncState.pairCode = data.code;
       syncState.pairExpiresAt = data.expiresAt || (Date.now() + 15 * 60 * 1000);
       if (syncState.pairTimer) clearInterval(syncState.pairTimer);
       syncState.pairTimer = setInterval(updatePairCountdownUI, 1000);
       updatePairCountdownUI();
-      showModalMessage(`Sync Code ${data.code} ready! Simply remember it and type it on your other device within 15 minutes — or optionally email or text it to yourself.`, 'success');
+      showModalMessage(`Sync Code ${data.code} ready! Remember it, email it, or text it within 15 minutes.`, 'success');
     } catch (err) {
       showModalMessage(`Could not generate Sync Code: ${err.message}`, 'error');
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Generate 8-Char Code';
-      }
+      if (btn) { btn.disabled = false; btn.textContent = 'Generate 8-Char Code'; }
     }
   }
 
   async function redeemShortPairCode(rawInput) {
     const cfg = getConfig();
+    if (!cfg.enabled || !hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
     const cleaned = String(rawInput || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!VALID_PAIR_CODE_RE.test(cleaned)) {
-      showModalMessage('Enter a valid 8-character Sync Code (for example: A7CF-9B2Z). Letters O, I, L and digits 0, 1 are never used.', 'warn');
+      showModalMessage('Enter a valid 8-character Sync Code (for example: A7CF-9B2Z).', 'warn');
       return;
     }
-    if (!cfg.enabled) {
-      showModalMessage(
-        'Deploy cloud-sync/template.yaml and paste apiBaseUrl into sync-config.js to redeem 8-character Sync Codes (or use Import Mastery .json below).',
-        'warn'
-      );
-      return;
-    }
-    if (!hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
-
     const btn = $('btn-redeem-pair-code');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Syncing…';
-    }
+    if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
     try {
-      const res = await fetch(`${cfg.apiBaseUrl}/pair/${encodeURIComponent(cleaned)}`, {
-        method: 'GET',
-        cache: 'no-store'
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || `HTTP ${res.status}`);
-      }
+      const res = await fetch(`${cfg.apiBaseUrl}/pair/${encodeURIComponent(cleaned)}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const remoteSnap = await res.json();
-      const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap);
+      const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap, false);
       saveSyncMeta({ resetAt: merged.resetAt || 0 });
       hooks.applyMergedSnapshot(merged);
+      refreshQrDisplay();
       const inputEl = $('pair-code-input');
       if (inputEl) inputEl.value = '';
-      const count = Object.keys(merged.mastery || {}).length;
-      showModalMessage(`Mastery synced! ${count} tracked questions merged onto this device.`, 'success');
+      showModalMessage('Mastery synced from 8-character code!', 'success');
     } catch (err) {
       showModalMessage(`Could not sync code: ${err.message}`, 'error');
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Sync Mastery';
-      }
+      if (btn) { btn.disabled = false; btn.textContent = 'Sync Code'; }
     }
   }
 
-  function emailPairCode() {
-    if (!syncState.pairCode) return;
-    const subject = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode}`);
-    const body = encodeURIComponent(buildShareMessage(syncState.pairCode));
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-    showModalMessage(`Opened your email app with Sync Code ${syncState.pairCode} and a 1-tap sync link.`, 'success');
-  }
-
-  function textPairCode() {
-    if (!syncState.pairCode) return;
-    const body = encodeURIComponent(buildShareMessage(syncState.pairCode));
-    const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
-    const smsHref = isApple ? `sms:?&body=${body}` : `sms:?body=${body}`;
-    window.location.href = smsHref;
-    showModalMessage(`Opened your Messages / SMS app with Sync Code ${syncState.pairCode} and a 1-tap sync link.`, 'success');
-  }
-
-  async function copyOneTapLink() {
-    if (!syncState.pairCode) return;
-    const link = buildOneTapSyncUrl(syncState.pairCode);
-    try {
-      await navigator.clipboard.writeText(link);
-      showModalMessage('1-Tap Sync Link copied! Open it on your other device to merge automatically.', 'success');
-    } catch (_) {
-      showModalMessage(`Copy this link: ${link}`, 'success');
-    }
-  }
-
-  async function sharePairCodeNative() {
-    if (!syncState.pairCode || typeof navigator.share !== 'function') return;
-    try {
-      await navigator.share({
-        title: `AWS AIP-C01 Sync Code: ${syncState.pairCode}`,
-        text: `AWS AIP-C01 Mastery Sync Code: ${syncState.pairCode} (valid for 15 minutes)`,
-        url: buildOneTapSyncUrl(syncState.pairCode)
-      });
-    } catch (_) {}
-  }
-
-  // ---------- Offline File Backup (.json — Mastery Bank Only) ----------
+  // ---------- Offline File Backup (.json — Full Timestamped Archive) ----------
   function exportBackupJsonFile() {
     if (!hooks.getLocalSnapshot) return;
     const snap = hooks.getLocalSnapshot();
@@ -311,7 +487,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showModalMessage('Mastery backup (.json) downloaded. Import it on another device to merge.', 'success');
+    showModalMessage('Full Mastery backup (.json) downloaded.', 'success');
   }
 
   function importBackupJsonText(rawText) {
@@ -320,27 +496,30 @@
     if (!incoming || typeof incoming !== 'object' || !incoming.mastery) {
       throw new Error('Selected file is not a valid mastery backup (.json).');
     }
-    const merged = mergeSnapshots(hooks.getLocalSnapshot(), incoming);
+    const merged = mergeSnapshots(hooks.getLocalSnapshot(), incoming, false);
     saveSyncMeta({ resetAt: merged.resetAt || 0 });
     hooks.applyMergedSnapshot(merged);
-    const count = Object.keys(merged.mastery || {}).length;
-    showModalMessage(`Mastery backup imported (${count} tracked questions merged).`, 'success');
+    refreshQrDisplay();
+    const stats = countMasteryStats(merged.mastery);
+    showModalMessage(`Mastery backup imported (${stats.totalTracked} tracked questions merged).`, 'success');
   }
 
+  // ---------- Modal Lifecycle & URL Fragment Handler ----------
   function renderSyncUI() {
     const cfg = getConfig();
-    const setupNotice = $('auth-setup-notice');
-    if (setupNotice) {
-      setupNotice.classList.toggle('hidden', cfg.enabled);
+    const awsSection = $('sync-aws-pair-section');
+    if (awsSection) {
+      awsSection.classList.toggle('hidden', !cfg.enabled);
     }
-    updatePairCountdownUI();
+    refreshQrDisplay();
+    if (cfg.enabled) updatePairCountdownUI();
   }
 
-  function openSyncModal() {
+  function openSyncModal(keepFeedback = false) {
     const modal = $('modal-auth');
     if (!modal) return;
     const fb = $('auth-modal-feedback');
-    if (fb) fb.classList.add('hidden');
+    if (fb && !keepFeedback) fb.classList.add('hidden');
     renderSyncUI();
     modal.classList.remove('hidden');
   }
@@ -350,24 +529,39 @@
     if (modal) modal.classList.add('hidden');
   }
 
-  function handleSyncQueryParamIfPresent() {
+  function handleIncomingSyncUrl() {
+    // 1. Check #qr=1.<token> (Zero-Setup QR Code / 1-Tap Sync Link)
+    const hash = window.location.hash || '';
+    const qrMatch = hash.match(/#qr=([A-Za-z0-9._-]+)/);
+    if (qrMatch) {
+      const token = qrMatch[1];
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      openSyncModal(true);
+      try {
+        applyQrSyncFromString(token, 'QR Code');
+      } catch (err) {
+        showModalMessage(`Could not read QR Sync Link: ${err.message}`, 'error');
+      }
+      return;
+    }
+
+    // 2. Check optional ?sync=XXXX-XXXX (if AWS backend is enabled)
     const url = new URL(window.location.href);
     const syncParam = url.searchParams.get('sync');
-    if (!syncParam) return;
-
-    url.searchParams.delete('sync');
-    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
-
-    const formatted = formatPairInputValue(syncParam);
-    openSyncModal();
-    const inputEl = $('pair-code-input');
-    if (inputEl) inputEl.value = formatted;
-    redeemShortPairCode(formatted);
+    if (syncParam && getConfig().enabled) {
+      url.searchParams.delete('sync');
+      window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+      const formatted = formatPairInputValue(syncParam);
+      openSyncModal(true);
+      const inputEl = $('pair-code-input');
+      if (inputEl) inputEl.value = formatted;
+      redeemShortPairCode(formatted);
+    }
   }
 
   function bindSyncUI() {
     [$('btn-header-auth'), $('btn-mastery-sync')].forEach((btn) => {
-      if (btn) btn.addEventListener('click', openSyncModal);
+      if (btn) btn.addEventListener('click', () => openSyncModal(false));
     });
 
     const closeBtn = $('btn-close-auth');
@@ -380,54 +574,87 @@
       });
     }
 
+    // Instant QR & 1-Tap Link actions
+    const emailQrBtn = $('btn-email-qr-link');
+    if (emailQrBtn) emailQrBtn.addEventListener('click', emailQrSyncLink);
+
+    const textQrBtn = $('btn-text-qr-link');
+    if (textQrBtn) textQrBtn.addEventListener('click', textQrSyncLink);
+
+    const copyQrBtn = $('btn-copy-qr-link');
+    if (copyQrBtn) copyQrBtn.addEventListener('click', copyQrSyncLink);
+
+    const dlQrBtn = $('btn-download-qr-png');
+    if (dlQrBtn) dlQrBtn.addEventListener('click', downloadQrPng);
+
+    const shareQrBtn = $('btn-share-qr-link');
+    if (shareQrBtn) shareQrBtn.addEventListener('click', shareQrLinkNative);
+
+    // Paste a Sync Link directly to merge (handy for Mac <-> PC or local preview)
+    const pasteInput = $('qr-paste-input');
+    const applyPasteBtn = $('btn-apply-qr-paste');
+    if (applyPasteBtn) {
+      applyPasteBtn.addEventListener('click', () => {
+        try {
+          applyQrSyncFromString(pasteInput ? pasteInput.value : '', 'Sync Link');
+          if (pasteInput) pasteInput.value = '';
+        } catch (err) {
+          showModalMessage(`Could not import Sync Link: ${err.message}`, 'error');
+        }
+      });
+    }
+    if (pasteInput) {
+      pasteInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (applyPasteBtn) applyPasteBtn.click();
+        }
+      });
+    }
+
+    // Optional AWS 8-char code listeners
     const genCodeBtn = $('btn-generate-pair-code');
     if (genCodeBtn) genCodeBtn.addEventListener('click', generateShortPairCode);
 
-    const copyShortCodeBtn = $('btn-copy-pair-code');
-    if (copyShortCodeBtn) {
-      copyShortCodeBtn.addEventListener('click', async () => {
+    const emailCodeBtn = $('btn-email-pair-code');
+    if (emailCodeBtn) {
+      emailCodeBtn.addEventListener('click', () => {
         if (!syncState.pairCode) return;
-        try {
-          await navigator.clipboard.writeText(syncState.pairCode);
-          showModalMessage(`Copied ${syncState.pairCode} to clipboard.`, 'success');
-        } catch (_) {
-          showModalMessage(`Type ${syncState.pairCode} on your other device.`, 'success');
-        }
+        const subject = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode}`);
+        const body = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode}\n\n${LIVE_EXAM_URL}?sync=${encodeURIComponent(syncState.pairCode)}`);
+        window.location.href = `mailto:?subject=${subject}&body=${body}`;
       });
     }
 
-    const emailBtn = $('btn-email-pair-code');
-    if (emailBtn) emailBtn.addEventListener('click', emailPairCode);
+    const textCodeBtn = $('btn-text-pair-code');
+    if (textCodeBtn) {
+      textCodeBtn.addEventListener('click', () => {
+        if (!syncState.pairCode) return;
+        const body = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode} — ${LIVE_EXAM_URL}?sync=${encodeURIComponent(syncState.pairCode)}`);
+        const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
+        window.location.href = isApple ? `sms:?&body=${body}` : `sms:?body=${body}`;
+      });
+    }
 
-    const textBtn = $('btn-text-pair-code');
-    if (textBtn) textBtn.addEventListener('click', textPairCode);
-
-    const linkBtn = $('btn-copy-pair-link');
-    if (linkBtn) linkBtn.addEventListener('click', copyOneTapLink);
-
-    const shareBtn = $('btn-share-pair-code');
-    if (shareBtn) shareBtn.addEventListener('click', sharePairCodeNative);
+    const copyCodeBtn = $('btn-copy-pair-code');
+    if (copyCodeBtn) {
+      copyCodeBtn.addEventListener('click', async () => {
+        if (!syncState.pairCode) return;
+        try { await navigator.clipboard.writeText(syncState.pairCode); } catch (_) {}
+        showModalMessage(`Copied ${syncState.pairCode} to clipboard.`, 'success');
+      });
+    }
 
     const pairInput = $('pair-code-input');
     if (pairInput) {
-      pairInput.addEventListener('input', () => {
-        pairInput.value = formatPairInputValue(pairInput.value);
-      });
-      pairInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          redeemShortPairCode(pairInput.value);
-        }
-      });
+      pairInput.addEventListener('input', () => { pairInput.value = formatPairInputValue(pairInput.value); });
     }
-
     const redeemBtn = $('btn-redeem-pair-code');
     if (redeemBtn) {
-      redeemBtn.addEventListener('click', () => {
-        redeemShortPairCode(pairInput ? pairInput.value : '');
-      });
+      redeemBtn.addEventListener('click', () => redeemShortPairCode(pairInput ? pairInput.value : ''));
     }
 
+    // Offline JSON backup listeners
     const exportFileBtn = $('btn-export-progress-file');
     if (exportFileBtn) exportFileBtn.addEventListener('click', exportBackupJsonFile);
 
@@ -451,6 +678,8 @@
         reader.readAsText(file);
       });
     }
+
+    window.addEventListener('hashchange', handleIncomingSyncUrl);
   }
 
   function notifyLocalChange(metaOpts = {}) {
@@ -463,13 +692,15 @@
     hooks = Object.assign(hooks, userHooks || {});
     bindSyncUI();
     renderSyncUI();
-    handleSyncQueryParamIfPresent();
+    handleIncomingSyncUrl();
   }
 
   window.AipCloudSync = {
     init,
-    openModal: openSyncModal,
+    openModal: () => openSyncModal(false),
     notifyLocalChange,
+    encodeQrMasteryToken,
+    decodeQrMasteryToken,
     getResetAt: () => Number(loadSyncMeta().resetAt) || 0
   };
 })();

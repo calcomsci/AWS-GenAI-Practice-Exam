@@ -726,7 +726,58 @@ body.in-exam-session .site-footer {
 
 /* Account & Cloud Sync Modal */
 .auth-modal-card {
-  max-width: 520px;
+  max-width: 600px;
+}
+.qr-sync-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.85rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.qr-canvas-shell {
+  flex-shrink: 0;
+  padding: 0.45rem;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sync-qr-canvas {
+  display: block;
+  width: 196px;
+  height: 196px;
+  image-rendering: pixelated;
+}
+.qr-sync-details {
+  flex: 1;
+  min-width: 0;
+}
+.sync-qr-meta {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 0.65rem;
+}
+.qr-paste-input {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-weight: 500 !important;
+  font-size: 0.8rem !important;
+}
+@media (max-width: 560px) {
+  .qr-sync-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .qr-sync-details .pair-send-actions {
+    justify-content: center;
+  }
 }
 .auth-lead {
   margin: 0 0 0.85rem;
