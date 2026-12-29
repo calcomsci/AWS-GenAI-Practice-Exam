@@ -303,26 +303,21 @@
     );
   }
 
-  function getRecipientInput() {
-    const el = $('sync-recipient-input');
-    const val = el ? String(el.value || '').trim() : '';
-    if (val) saveSyncMeta({ lastRecipient: val });
-    return val;
-  }
-
-  function restoreRecipientInput() {
-    const el = $('sync-recipient-input');
-    if (!el || el.value) return;
-    const saved = loadSyncMeta().lastRecipient;
-    if (saved) el.value = saved;
+  function restoreRecipientInputs() {
+    const meta = loadSyncMeta();
+    const emailEl = $('sync-email-input');
+    const phoneEl = $('sync-phone-input');
+    if (emailEl && !emailEl.value && meta.lastEmail) emailEl.value = meta.lastEmail;
+    if (phoneEl && !phoneEl.value && meta.lastPhone) phoneEl.value = meta.lastPhone;
   }
 
   function emailQrSyncLink() {
     refreshQrDisplay();
     const url = syncState.currentSyncUrl;
     if (!url) return;
-    const recipient = getRecipientInput();
-    const to = recipient.includes('@') ? recipient : '';
+    const emailEl = $('sync-email-input');
+    const to = emailEl ? String(emailEl.value || '').trim() : '';
+    if (to) saveSyncMeta({ lastEmail: to });
     const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
     const body = encodeURIComponent(
       `Open this link on your other device to merge your 300-question AWS AIP-C01 Mastery Bank automatically (no login required):\n\n${url}`
@@ -331,29 +326,8 @@
     window.location.href = `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`;
     showModalMessage(
       to
-        ? `Opened your email app addressed to ${to} (link also copied to clipboard). Just hit Send, then click the link on your other device.`
-        : 'Opened your default email app with the 1-Tap Sync Link (also copied to clipboard). Enter your email, hit Send, or use "Open in Gmail ↗".',
-      'success'
-    );
-  }
-
-  function openGmailQrSyncLink() {
-    refreshQrDisplay();
-    const url = syncState.currentSyncUrl;
-    if (!url) return;
-    const recipient = getRecipientInput();
-    const to = recipient.includes('@') ? recipient : '';
-    const su = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
-    const body = encodeURIComponent(
-      `Open this link on your other device to merge your 300-question AWS AIP-C01 Mastery Bank automatically (no login required):\n\n${url}`
-    );
-    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${su}&body=${body}`;
-    window.open(gmailUrl, '_blank', 'noopener,noreferrer');
-    showModalMessage(
-      to
-        ? `Opened Gmail compose addressed to ${to} with your 1-Tap Sync Link.`
-        : 'Opened Gmail compose with your 1-Tap Sync Link — type your email and hit Send.',
+        ? `Opened your default email app addressed to ${to} (link also copied to clipboard). Hit Send, then open the link on your other device.`
+        : 'Opened your default email app with the 1-Tap Sync Link (also copied to clipboard). Enter your email and hit Send.',
       'success'
     );
   }
@@ -362,10 +336,10 @@
     refreshQrDisplay();
     const url = syncState.currentSyncUrl;
     if (!url) return;
-    const recipient = getRecipientInput();
-    const phone = (!recipient.includes('@') && /\d{7,}/.test(recipient.replace(/\D/g, '')))
-      ? recipient.replace(/[^\d+]/g, '')
-      : '';
+    const phoneEl = $('sync-phone-input');
+    const rawPhone = phoneEl ? String(phoneEl.value || '').trim() : '';
+    if (rawPhone) saveSyncMeta({ lastPhone: rawPhone });
+    const phone = rawPhone.replace(/[^\d+]/g, '');
     const body = encodeURIComponent(
       `Tap to sync my AWS AIP-C01 Mastery Bank:\n${url}`
     );
@@ -375,7 +349,7 @@
     window.location.href = `sms:${phone}${sep}body=${body}`;
     showModalMessage(
       phone
-        ? `Opened your Messages / SMS app addressed to ${phone} (link also copied to clipboard). Hit Send, then tap the link on your other device.`
+        ? `Opened your Messages / SMS app addressed to ${rawPhone} (link also copied to clipboard). Hit Send, then tap the link on your other device.`
         : 'Opened your Messages / SMS app with the 1-Tap Sync Link (also copied to clipboard in case this browser has no SMS app).',
       'success'
     );
@@ -566,7 +540,7 @@
       awsSection.classList.toggle('hidden', !cfg.enabled);
     }
     refreshQrDisplay();
-    restoreRecipientInput();
+    restoreRecipientInputs();
     if (cfg.enabled) updatePairCountdownUI();
   }
 
@@ -632,9 +606,6 @@
     // Instant QR & 1-Tap Link actions
     const emailQrBtn = $('btn-email-qr-link');
     if (emailQrBtn) emailQrBtn.addEventListener('click', emailQrSyncLink);
-
-    const gmailQrBtn = $('btn-gmail-qr-link');
-    if (gmailQrBtn) gmailQrBtn.addEventListener('click', openGmailQrSyncLink);
 
     const textQrBtn = $('btn-text-qr-link');
     if (textQrBtn) textQrBtn.addEventListener('click', textQrSyncLink);

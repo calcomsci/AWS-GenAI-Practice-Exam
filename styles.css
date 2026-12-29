@@ -763,17 +763,30 @@ body.in-exam-session .site-footer {
   color: var(--accent);
   margin-bottom: 0.5rem;
 }
-.sync-recipient-row {
+.sync-send-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
   margin-bottom: 0.55rem;
+}
+.sync-send-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
 }
 .sync-recipient-input {
   width: 100%;
-  padding: 0.42rem 0.6rem;
+  padding: 0.4rem 0.55rem;
   border-radius: 3px;
   border: 1px solid var(--border);
   background: var(--card-bg);
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+}
+@media (max-width: 480px) {
+  .sync-send-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .qr-paste-input {
   text-transform: none !important;

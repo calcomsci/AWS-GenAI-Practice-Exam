@@ -776,13 +776,17 @@
               Point your phone camera at this QR code and tap the link to merge your mastery instantly. To sync computer-to-computer, email, text, or copy the 1-tap link below.
             </p>
             <div id="sync-qr-meta" class="sync-qr-meta">Generating QR code…</div>
-            <div class="sync-recipient-row">
-              <input type="text" id="sync-recipient-input" class="sync-recipient-input" autocomplete="email" placeholder="Optional: your email or phone number (pre-fills Mail / Messages)" aria-label="Optional recipient email or phone number" />
+            <div class="sync-send-grid">
+              <div class="sync-send-field">
+                <input type="email" id="sync-email-input" class="sync-recipient-input" autocomplete="email" placeholder="Your email address" aria-label="Your email address" />
+                <button type="button" id="btn-email-qr-link" class="btn btn-primary btn-xs btn-block">Email Sync Link</button>
+              </div>
+              <div class="sync-send-field">
+                <input type="tel" id="sync-phone-input" class="sync-recipient-input" autocomplete="tel" placeholder="Your phone number" aria-label="Your phone number" />
+                <button type="button" id="btn-text-qr-link" class="btn btn-primary btn-xs btn-block">Text Sync Link</button>
+              </div>
             </div>
             <div class="pair-send-actions">
-              <button type="button" id="btn-email-qr-link" class="btn btn-primary btn-xs">Email Sync Link</button>
-              <button type="button" id="btn-gmail-qr-link" class="btn btn-outline btn-xs">Open in Gmail ↗</button>
-              <button type="button" id="btn-text-qr-link" class="btn btn-primary btn-xs">Text Sync Link</button>
               <button type="button" id="btn-copy-qr-link" class="btn btn-outline btn-xs">Copy 1-Tap Link</button>
               <button type="button" id="btn-download-qr-png" class="btn btn-outline btn-xs">Save QR Image</button>
               <button type="button" id="btn-share-qr-link" class="btn btn-accent btn-xs hidden">Share…</button>
