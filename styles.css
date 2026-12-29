@@ -864,11 +864,32 @@ body.in-exam-session .site-footer {
   line-height: 1.45;
   color: var(--muted);
 }
-.auth-portable-actions {
+.pair-generate-row {
+  margin-bottom: 0.55rem;
+}
+.pair-code-display-wrap {
   display: flex;
-  gap: 0.45rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
   flex-wrap: wrap;
-  margin-bottom: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 0.65rem;
+  background: var(--fact-bg);
+  border: 1px solid var(--fact-border);
+  border-radius: 4px;
+}
+.pair-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--heading);
+}
+.pair-code-expiry {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
 }
 .auth-sync-code-row {
   display: flex;
@@ -877,13 +898,36 @@ body.in-exam-session .site-footer {
 .auth-sync-code-input {
   flex: 1;
   min-width: 0;
-  padding: 0.42rem 0.62rem;
+  padding: 0.45rem 0.65rem;
   border-radius: 3px;
   border: 1px solid var(--border);
   background: var(--card-bg);
   color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.auth-sync-code-input::placeholder {
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
   font-size: 0.8rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.auth-backup-row {
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--divider);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.auth-backup-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 .mastery-explainer {
   margin: 0 0 0.6rem;

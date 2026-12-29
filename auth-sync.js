@@ -4,6 +4,7 @@
   const AUTH_STORAGE_KEY = 'aip_c01_cloud_auth_v1';
   const PKCE_STORAGE_KEY = 'aip_c01_pkce_state_v1';
   const META_STORAGE_KEY = 'aip_c01_sync_meta_v1';
+  const VALID_PAIR_CODE_RE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
 
   const PROVIDER_LABELS = {
     Google: 'Google',
@@ -17,11 +18,14 @@
   };
 
   let syncState = {
-    auth: null, // { idToken, accessToken, refreshToken, expiresAt, user: { sub, email, name, provider } }
-    status: 'local', // 'local' | 'syncing' | 'synced' | 'error'
+    auth: null,
+    status: 'local',
     statusText: 'Saved locally on this device',
     lastSyncedAt: 0,
-    pushTimer: null
+    pushTimer: null,
+    pairCode: '',
+    pairExpiresAt: 0,
+    pairTimer: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -32,13 +36,14 @@
     const apiBaseUrl = String(raw.apiBaseUrl || '').replace(/\/+$/, '');
     const clientId = String(raw.clientId || '').trim();
     const enabled = Boolean(raw.enabled && cognitoDomain && clientId && apiBaseUrl);
+    const pairEnabled = Boolean(raw.enabled && apiBaseUrl);
     const defaultRedirect = `${window.location.origin}${window.location.pathname}`;
     const redirectUri = String(raw.redirectUri || '').trim() || defaultRedirect;
     const providers = Object.assign(
       { Google: true, Facebook: true, LoginWithAmazon: true },
       raw.providers || {}
     );
-    return { enabled, cognitoDomain, clientId, apiBaseUrl, redirectUri, providers };
+    return { enabled, pairEnabled, cognitoDomain, clientId, apiBaseUrl, redirectUri, providers };
   }
 
   function loadStoredAuth() {
@@ -140,13 +145,12 @@
     });
   }
 
-  // ---------- Conflict-Free Progress Merge ----------
+  // ---------- Conflict-Free 300-Question Mastery Bank Merge ----------
   function mergeSnapshots(localSnap, remoteSnap) {
     const loc = localSnap || {};
     const rem = remoteSnap || {};
     const resetAt = Math.max(Number(loc.resetAt) || 0, Number(rem.resetAt) || 0);
 
-    // 1. Merge per-question mastery (keep newer lastSeenAt; drop records older than resetAt)
     const mergedMastery = {};
     const allIds = new Set([
       ...Object.keys(loc.mastery || {}),
@@ -171,7 +175,6 @@
       }
     });
 
-    // 2. Merge Activity Timeline (dedupe by ts+qId, filter by resetAt)
     const logMap = new Map();
     [...(loc.masteryLog || []), ...(rem.masteryLog || [])].forEach((ev) => {
       if (!ev || !ev.qId || (ev.ts || 0) <= resetAt) return;
@@ -182,27 +185,11 @@
       .sort((a, b) => (b.ts || 0) - (a.ts || 0))
       .slice(0, 40);
 
-    // 3. Merge Attempt History (dedupe by ISO date)
-    const histMap = new Map();
-    [...(loc.history || []), ...(rem.history || [])].forEach((h) => {
-      if (!h || !h.date) return;
-      if (!histMap.has(h.date)) histMap.set(h.date, h);
-    });
-    const mergedHistory = Array.from(histMap.values())
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 15);
-
-    const theme = (rem.updatedAt || 0) > (loc.updatedAt || 0)
-      ? (rem.theme || loc.theme || null)
-      : (loc.theme || rem.theme || null);
-
     return {
       updatedAt: Math.max(Date.now(), loc.updatedAt || 0, rem.updatedAt || 0),
       resetAt,
       mastery: mergedMastery,
-      masteryLog: mergedLog,
-      history: mergedHistory,
-      theme
+      masteryLog: mergedLog
     };
   }
 
@@ -211,7 +198,7 @@
     const cfg = getConfig();
     if (!cfg.enabled) {
       showModalMessage(
-        'Cloud Sign-In requires your free-tier AWS Cognito backend to be deployed first. Follow cloud-sync/SETUP.md (takes ~10 min), or use Portable Sync Code / File Backup below right now.',
+        'Cloud Sign-In requires your free-tier AWS Cognito backend to be deployed first. Follow cloud-sync/SETUP.md (takes ~10 min), or use Export/Import Mastery (.json) below right now.',
         'warn'
       );
       return;
@@ -254,10 +241,10 @@
     const code = url.searchParams.get('code');
     const returnedState = url.searchParams.get('state');
     const errParam = url.searchParams.get('error');
+    const errDesc = url.searchParams.get('error_description');
 
     if (!code && !errParam) return false;
 
-    // Always scrub OAuth query params from address bar cleanly
     url.searchParams.delete('code');
     url.searchParams.delete('state');
     url.searchParams.delete('error');
@@ -265,8 +252,7 @@
     window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
 
     if (errParam) {
-      const desc = new URLSearchParams(window.location.search).get('error_description') || errParam;
-      setSyncStatus('error', `Sign-in canceled or failed (${desc})`);
+      setSyncStatus('error', `Sign-in canceled or failed (${errDesc || errParam})`);
       return false;
     }
 
@@ -300,9 +286,7 @@
         body: body.toString()
       });
 
-      if (!res.ok) {
-        throw new Error(`Token exchange failed (HTTP ${res.status})`);
-      }
+      if (!res.ok) throw new Error(`Token exchange failed (HTTP ${res.status})`);
 
       const tokens = await res.json();
       const user = parseUserFromIdToken(tokens.id_token, pkce.provider);
@@ -327,7 +311,6 @@
     const cfg = getConfig();
     if (!cfg.enabled || !syncState.auth) return null;
 
-    // Still valid with > 2 minutes remaining
     if (syncState.auth.expiresAt && syncState.auth.expiresAt - Date.now() > 120000) {
       return syncState.auth.idToken;
     }
@@ -386,7 +369,7 @@
     }
   }
 
-  // ---------- Cloud API Sync (GET / PUT /progress) ----------
+  // ---------- Authenticated Cloud Sync (300-Question Mastery Bank Only) ----------
   async function syncNow(opts = {}) {
     const cfg = getConfig();
     if (!cfg.enabled || !syncState.auth || !hooks.getLocalSnapshot) return false;
@@ -394,7 +377,7 @@
     const token = await ensureFreshToken();
     if (!token) return false;
 
-    setSyncStatus('syncing', 'Syncing with AWS Cloud…');
+    setSyncStatus('syncing', 'Syncing mastery with AWS Cloud…');
     try {
       const localSnap = hooks.getLocalSnapshot();
       const meta = loadSyncMeta();
@@ -428,7 +411,7 @@
       const saved = await putRes.json();
       syncState.lastSyncedAt = saved.updatedAt || Date.now();
       saveSyncMeta({ lastSyncedAt: syncState.lastSyncedAt });
-      setSyncStatus('synced', `Cloud synced • ${formatShortTime(syncState.lastSyncedAt)}`);
+      setSyncStatus('synced', `Mastery synced • ${formatShortTime(syncState.lastSyncedAt)}`);
       return true;
     } catch (err) {
       setSyncStatus('error', `Offline or sync error (${err.message}) — saved locally`);
@@ -449,52 +432,138 @@
     }, 1200);
   }
 
-  // ---------- Portable Export / Import / Copy Sync Code (Works Immediately Without Backend) ----------
-  function encodeSyncCode(snapshot) {
-    const json = JSON.stringify({
-      v: 1,
-      exportedAt: Date.now(),
-      resetAt: snapshot.resetAt || 0,
-      mastery: snapshot.mastery || {},
-      masteryLog: snapshot.masteryLog || [],
-      history: snapshot.history || [],
-      theme: snapshot.theme || null
-    });
-    const bytes = new TextEncoder().encode(json);
-    return 'AIPSYNC1:' + base64UrlEncode(bytes);
+  // ---------- 8-Character Human-Friendly Device Sync Code (XXXX-XXXX, 15-Min DynamoDB TTL) ----------
+  function formatPairInputValue(raw) {
+    const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (cleaned.length > 4) return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
+    return cleaned;
   }
 
-  function decodeSyncCode(rawInput) {
-    const trimmed = String(rawInput || '').trim();
-    if (!trimmed) throw new Error('Paste a Sync Code or JSON backup first.');
-    if (trimmed.startsWith('{')) {
-      return JSON.parse(trimmed);
+  function updatePairCountdownUI() {
+    const box = $('pair-code-display-wrap');
+    const codeEl = $('pair-code-value');
+    const expEl = $('pair-code-expiry');
+    if (!box || !codeEl || !expEl) return;
+
+    if (!syncState.pairCode || !syncState.pairExpiresAt) {
+      box.classList.add('hidden');
+      return;
     }
-    const payload = trimmed.startsWith('AIPSYNC1:') ? trimmed.slice(9).trim() : trimmed;
-    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-    const bin = atob(padded);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const text = new TextDecoder().decode(bytes);
-    return JSON.parse(text);
+
+    const remainingSec = Math.max(0, Math.floor((syncState.pairExpiresAt - Date.now()) / 1000));
+    if (remainingSec <= 0) {
+      syncState.pairCode = '';
+      syncState.pairExpiresAt = 0;
+      if (syncState.pairTimer) {
+        clearInterval(syncState.pairTimer);
+        syncState.pairTimer = null;
+      }
+      box.classList.add('hidden');
+      showModalMessage('Your 8-character Sync Code expired. Click "Generate 8-Char Code" for a fresh one.', 'warn');
+      return;
+    }
+
+    const mins = Math.floor(remainingSec / 60);
+    const secs = remainingSec % 60;
+    codeEl.textContent = syncState.pairCode;
+    expEl.textContent = `Expires in ${mins}:${String(secs).padStart(2, '0')}`;
+    box.classList.remove('hidden');
   }
 
-  function importPortableSnapshot(rawText) {
+  async function generateShortPairCode() {
+    const cfg = getConfig();
+    if (!cfg.pairEnabled) {
+      showModalMessage(
+        '8-character Sync Codes use your free-tier AWS DynamoDB backend. Deploy cloud-sync/template.yaml and paste apiBaseUrl into sync-config.js (or use Export/Import .json Backup below right now).',
+        'warn'
+      );
+      return;
+    }
+    if (!hooks.getLocalSnapshot) return;
+
+    const btn = $('btn-generate-pair-code');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+    }
+    try {
+      const snap = hooks.getLocalSnapshot();
+      const res = await fetch(`${cfg.apiBaseUrl}/pair`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(snap)
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      syncState.pairCode = data.code;
+      syncState.pairExpiresAt = data.expiresAt || (Date.now() + 15 * 60 * 1000);
+      if (syncState.pairTimer) clearInterval(syncState.pairTimer);
+      syncState.pairTimer = setInterval(updatePairCountdownUI, 1000);
+      updatePairCountdownUI();
+      showModalMessage(`Sync Code ${data.code} ready! Type it on your other device within 15 minutes to sync your 300-question mastery.`, 'success');
+    } catch (err) {
+      showModalMessage(`Could not generate Sync Code: ${err.message}`, 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Generate 8-Char Code';
+      }
+    }
+  }
+
+  async function redeemShortPairCode(rawInput) {
+    const cfg = getConfig();
+    const cleaned = String(rawInput || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!VALID_PAIR_CODE_RE.test(cleaned)) {
+      showModalMessage('Enter a valid 8-character Sync Code (for example: A7CF-9B2Z). Letters O, I, L and digits 0, 1 are never used.', 'warn');
+      return;
+    }
+    if (!cfg.pairEnabled) {
+      showModalMessage(
+        'Deploy cloud-sync/template.yaml and set apiBaseUrl in sync-config.js to redeem 8-character Sync Codes (or use Import .json Backup below).',
+        'warn'
+      );
+      return;
+    }
     if (!hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
-    const incoming = decodeSyncCode(rawText);
-    if (!incoming || typeof incoming !== 'object' || (!incoming.mastery && !incoming.history)) {
-      throw new Error('Unrecognized backup format.');
+
+    const btn = $('btn-redeem-pair-code');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Syncing…';
     }
-    const localSnap = hooks.getLocalSnapshot();
-    const merged = mergeSnapshots(localSnap, incoming);
-    saveSyncMeta({ resetAt: merged.resetAt || 0 });
-    hooks.applyMergedSnapshot(merged);
-    notifyLocalChange();
-    const count = Object.keys(merged.mastery || {}).length;
-    showModalMessage(`Progress merged successfully (${count} tracked questions across your devices).`, 'success');
+    try {
+      const res = await fetch(`${cfg.apiBaseUrl}/pair/${encodeURIComponent(cleaned)}`, {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${res.status}`);
+      }
+      const remoteSnap = await res.json();
+      const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap);
+      saveSyncMeta({ resetAt: merged.resetAt || 0 });
+      hooks.applyMergedSnapshot(merged);
+      notifyLocalChange();
+      const inputEl = $('pair-code-input');
+      if (inputEl) inputEl.value = '';
+      const count = Object.keys(merged.mastery || {}).length;
+      showModalMessage(`Mastery synced! ${count} tracked questions merged onto this device.`, 'success');
+    } catch (err) {
+      showModalMessage(`Could not sync code: ${err.message}`, 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Sync Mastery';
+      }
+    }
   }
 
+  // ---------- Offline File Backup (.json — Mastery Bank Only) ----------
   function exportBackupJsonFile() {
     if (!hooks.getLocalSnapshot) return;
     const snap = hooks.getLocalSnapshot();
@@ -502,29 +571,26 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `aws-aip-c01-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `aws-aip-c01-mastery-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showModalMessage('Progress backup file downloaded (.json). Import it on any other device to merge.', 'success');
+    showModalMessage('Mastery backup (.json) downloaded. Import it on another device to merge.', 'success');
   }
 
-  async function copySyncCodeToClipboard() {
-    if (!hooks.getLocalSnapshot) return;
-    const code = encodeSyncCode(hooks.getLocalSnapshot());
-    const box = $('sync-code-input');
-    if (box) box.value = code;
-    try {
-      await navigator.clipboard.writeText(code);
-      showModalMessage('Sync Code copied to clipboard! Paste it on your phone or other computer to merge progress.', 'success');
-    } catch (_) {
-      if (box) {
-        box.focus();
-        box.select();
-      }
-      showModalMessage('Sync Code generated below — copy it and paste it on your other device.', 'success');
+  function importBackupJsonText(rawText) {
+    if (!hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
+    const incoming = JSON.parse(String(rawText || '').trim());
+    if (!incoming || typeof incoming !== 'object' || !incoming.mastery) {
+      throw new Error('Selected file is not a valid mastery backup (.json).');
     }
+    const merged = mergeSnapshots(hooks.getLocalSnapshot(), incoming);
+    saveSyncMeta({ resetAt: merged.resetAt || 0 });
+    hooks.applyMergedSnapshot(merged);
+    notifyLocalChange();
+    const count = Object.keys(merged.mastery || {}).length;
+    showModalMessage(`Mastery backup imported (${count} tracked questions merged).`, 'success');
   }
 
   // ---------- UI Rendering ----------
@@ -546,7 +612,6 @@
     const cfg = getConfig();
     const user = syncState.auth && syncState.auth.user;
 
-    // Header button
     const headerBtn = $('btn-header-auth');
     const headerLabel = $('header-auth-label');
     if (headerBtn && headerLabel) {
@@ -559,7 +624,6 @@
       }
     }
 
-    // Mastery Tracker Sync pill
     const masterySyncBtn = $('btn-mastery-sync');
     if (masterySyncBtn) {
       if (user) {
@@ -571,7 +635,6 @@
       }
     }
 
-    // Modal state
     const signedOutPanel = $('auth-signed-out-panel');
     const signedInPanel = $('auth-signed-in-panel');
     const setupNotice = $('auth-setup-notice');
@@ -585,7 +648,6 @@
       setupNotice.classList.toggle('hidden', cfg.enabled || !!user);
     }
 
-    // Toggle provider buttons according to sync-config.js
     const btnGoogle = $('btn-oauth-google');
     const btnFacebook = $('btn-oauth-facebook');
     const btnAmazon = $('btn-oauth-amazon');
@@ -603,6 +665,8 @@
       if (provEl) provEl.textContent = `Signed in with ${user.provider || 'AWS Cognito'}`;
       if (statusEl) statusEl.textContent = syncState.statusText;
     }
+
+    updatePairCountdownUI();
   }
 
   function openAuthModal() {
@@ -620,8 +684,7 @@
   }
 
   function bindAuthUI() {
-    const openBtns = [$('btn-header-auth'), $('btn-mastery-sync')];
-    openBtns.forEach((btn) => {
+    [$('btn-header-auth'), $('btn-mastery-sync')].forEach((btn) => {
       if (btn) btn.addEventListener('click', openAuthModal);
     });
 
@@ -648,22 +711,44 @@
     const signOutBtn = $('btn-cloud-sign-out');
     if (signOutBtn) signOutBtn.addEventListener('click', signOut);
 
-    const copyCodeBtn = $('btn-copy-sync-code');
-    if (copyCodeBtn) copyCodeBtn.addEventListener('click', copySyncCodeToClipboard);
+    // 8-Character Sync Code controls
+    const genCodeBtn = $('btn-generate-pair-code');
+    if (genCodeBtn) genCodeBtn.addEventListener('click', generateShortPairCode);
 
-    const importCodeBtn = $('btn-import-sync-code');
-    if (importCodeBtn) {
-      importCodeBtn.addEventListener('click', () => {
-        const box = $('sync-code-input');
+    const copyShortCodeBtn = $('btn-copy-pair-code');
+    if (copyShortCodeBtn) {
+      copyShortCodeBtn.addEventListener('click', async () => {
+        if (!syncState.pairCode) return;
         try {
-          importPortableSnapshot(box ? box.value : '');
-          if (box) box.value = '';
-        } catch (err) {
-          showModalMessage(`Could not import Sync Code: ${err.message}`, 'error');
+          await navigator.clipboard.writeText(syncState.pairCode);
+          showModalMessage(`Copied ${syncState.pairCode} to clipboard.`, 'success');
+        } catch (_) {
+          showModalMessage(`Type ${syncState.pairCode} on your other device.`, 'success');
         }
       });
     }
 
+    const pairInput = $('pair-code-input');
+    if (pairInput) {
+      pairInput.addEventListener('input', () => {
+        pairInput.value = formatPairInputValue(pairInput.value);
+      });
+      pairInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          redeemShortPairCode(pairInput.value);
+        }
+      });
+    }
+
+    const redeemBtn = $('btn-redeem-pair-code');
+    if (redeemBtn) {
+      redeemBtn.addEventListener('click', () => {
+        redeemShortPairCode(pairInput ? pairInput.value : '');
+      });
+    }
+
+    // Offline .json backup controls
     const exportFileBtn = $('btn-export-progress-file');
     if (exportFileBtn) exportFileBtn.addEventListener('click', exportBackupJsonFile);
 
@@ -677,7 +762,7 @@
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            importPortableSnapshot(String(reader.result || ''));
+            importBackupJsonText(String(reader.result || ''));
           } catch (err) {
             showModalMessage(`Could not import file: ${err.message}`, 'error');
           } finally {
@@ -697,7 +782,7 @@
     if (syncState.auth) {
       syncState.status = 'synced';
       syncState.statusText = syncState.lastSyncedAt
-        ? `Cloud synced • ${formatShortTime(syncState.lastSyncedAt)}`
+        ? `Mastery synced • ${formatShortTime(syncState.lastSyncedAt)}`
         : 'Signed in • Ready to sync';
     }
     bindAuthUI();

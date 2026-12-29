@@ -3,9 +3,9 @@
 This folder deploys a **100% free-tier eligible** AWS backend for cross-device sign-in and progress sync:
 
 - **Amazon Cognito** — OAuth 2.0 + PKCE sign-in with **Google**, **Facebook / Meta**, and **Login with Amazon** (free up to 10,000 monthly active users).
-- **Amazon API Gateway HTTP API** — Native Cognito JWT Authorizer (1M free requests/month for 12 months, then ~$1/million).
-- **AWS Lambda (Node.js 20)** — Reads/writes strictly the signed-in user's own progress row (1M free requests/month always free).
-- **Amazon DynamoDB (On-Demand)** — Stores mastery, activity timeline, attempt history, and theme preference (25 GB always free, $0 when idle).
+- **Amazon API Gateway HTTP API** — Native Cognito JWT Authorizer for permanent account sync + rate-limited `/pair` routes for **8-character temporary Sync Codes (`A7CF-9B2Z`)** with zero login required.
+- **AWS Lambda (Node.js 20)** — Reads/writes only the 300-question Mastery Bank (active exam sessions stay local to each device).
+- **Amazon DynamoDB (On-Demand + TTL)** — Stores per-user mastery permanently and auto-deletes temporary 8-character Sync Codes after 15 minutes (25 GB always free, \$0 when idle).
 
 ---
 

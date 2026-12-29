@@ -764,7 +764,7 @@
         <!-- Signed-Out View -->
         <div id="auth-signed-out-panel">
           <p class="auth-lead">
-            Sign in for free to automatically sync your <strong>300-question mastery</strong>, <strong>Activity Timeline</strong>, and <strong>Attempt History</strong> across your phone, tablet, Mac, and PC via AWS Cognito &amp; DynamoDB.
+            Sign in for free to automatically sync your <strong>300-question Mastery Bank</strong> across your phone, tablet, Mac, and PC via AWS Cognito &amp; DynamoDB. Active exam sessions stay local to each device.
           </p>
 
           <div id="auth-setup-notice" class="auth-setup-notice">
@@ -817,21 +817,33 @@
           </div>
         </div>
 
-        <!-- Instant Portable Sync Fallback (Works Immediately Without Cloud Setup) -->
+        <!-- Human-Friendly 8-Character Sync Code (15-Min DynamoDB TTL, No Login Needed) -->
         <div class="auth-portable-section">
-          <div class="auth-portable-title">Instant Device Transfer (Works Anytime — No Account Needed)</div>
+          <div class="auth-portable-title">Quick 8-Character Sync Code (No Login Needed)</div>
           <p class="auth-portable-desc">
-            Move or merge your mastery &amp; history between Mac, Windows PC, and mobile right now using a Sync Code or JSON backup file.
+            Generate a short, easy-to-type code like <code>A7CF-9B2Z</code> (valid for 15 minutes) to transfer your 300-question Mastery Bank to another device.
           </p>
-          <div class="auth-portable-actions">
-            <button type="button" id="btn-copy-sync-code" class="btn btn-outline btn-sm">Copy Sync Code</button>
-            <button type="button" id="btn-export-progress-file" class="btn btn-outline btn-sm">Export Backup (.json)</button>
-            <button type="button" id="btn-import-progress-file" class="btn btn-outline btn-sm">Import Backup (.json)</button>
-            <input type="file" id="input-import-progress-file" accept=".json,application/json" class="hidden" />
+
+          <div class="pair-generate-row">
+            <button type="button" id="btn-generate-pair-code" class="btn btn-primary btn-sm">Generate 8-Char Code</button>
           </div>
+
+          <div id="pair-code-display-wrap" class="pair-code-display-wrap hidden">
+            <span id="pair-code-value" class="pair-code-value">A7CF-9B2Z</span>
+            <span id="pair-code-expiry" class="pair-code-expiry">Expires in 15:00</span>
+            <button type="button" id="btn-copy-pair-code" class="btn btn-outline btn-xs">Copy</button>
+          </div>
+
           <div class="auth-sync-code-row">
-            <input type="text" id="sync-code-input" class="auth-sync-code-input" placeholder="Paste Sync Code from another device to merge…" aria-label="Paste Sync Code" />
-            <button type="button" id="btn-import-sync-code" class="btn btn-accent btn-sm">Merge Code</button>
+            <input type="text" id="pair-code-input" class="auth-sync-code-input pair-code-input" maxlength="9" autocomplete="off" spellcheck="false" placeholder="Enter code (e.g. A7CF-9B2Z)" aria-label="Enter 8-character Sync Code" />
+            <button type="button" id="btn-redeem-pair-code" class="btn btn-accent btn-sm">Sync Mastery</button>
+          </div>
+
+          <div class="auth-backup-row">
+            <span class="auth-backup-label">Offline backup:</span>
+            <button type="button" id="btn-export-progress-file" class="btn btn-ghost btn-xs">Export Mastery (.json)</button>
+            <button type="button" id="btn-import-progress-file" class="btn btn-ghost btn-xs">Import Mastery (.json)</button>
+            <input type="file" id="input-import-progress-file" accept=".json,application/json" class="hidden" />
           </div>
         </div>
       </div>

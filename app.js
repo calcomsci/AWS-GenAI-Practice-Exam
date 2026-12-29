@@ -197,7 +197,6 @@
       const next = order[(order.indexOf(current) + 1) % order.length];
       applyTheme(next);
       localStorage.setItem(STORAGE_KEYS.THEME, next);
-      if (window.AipCloudSync) window.AipCloudSync.notifyLocalChange();
     });
     const pvScheme = $('pv-color-scheme');
     if (pvScheme) {
@@ -205,7 +204,6 @@
         const next = e.target.value;
         applyTheme(next);
         localStorage.setItem(STORAGE_KEYS.THEME, next);
-        if (window.AipCloudSync) window.AipCloudSync.notifyLocalChange();
       });
     }
   }
@@ -286,7 +284,6 @@
     try {
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(list.slice(0, 15)));
     } catch (_) {}
-    if (window.AipCloudSync) window.AipCloudSync.notifyLocalChange();
   }
 
   function loadMastery() {
@@ -3251,9 +3248,7 @@
             updatedAt: Date.now(),
             resetAt: window.AipCloudSync.getResetAt(),
             mastery: state.mastery || {},
-            masteryLog: state.masteryLog || [],
-            history: loadHistory(),
-            theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'light'
+            masteryLog: state.masteryLog || []
           }),
           applyMergedSnapshot: (merged) => {
             if (!merged || typeof merged !== 'object') return;
@@ -3261,15 +3256,6 @@
             state.masteryLog = Array.isArray(merged.masteryLog) ? merged.masteryLog.slice(0, 40) : [];
             saveMastery();
             saveMasteryLog();
-            if (Array.isArray(merged.history)) {
-              try {
-                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(merged.history.slice(0, 15)));
-              } catch (_) {}
-            }
-            if (merged.theme === 'light' || merged.theme === 'cream' || merged.theme === 'dark') {
-              localStorage.setItem(STORAGE_KEYS.THEME, merged.theme);
-              applyTheme(merged.theme);
-            }
             renderMasterySummary();
             updateStudyMatchCount();
             if ($('view-home').classList.contains('active')) {

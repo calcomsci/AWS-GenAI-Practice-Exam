@@ -164,6 +164,7 @@ Resources:
 
   # ---------------------------------------------------------------------------
   # 2. Amazon DynamoDB Table (On-Demand Free Tier — $0 when idle)
+  #    Stores permanent user mastery rows + 15-min TTL 8-char pairing codes
   # ---------------------------------------------------------------------------
   ProgressTable:
     Type: AWS::DynamoDB::Table
@@ -176,6 +177,9 @@ Resources:
       KeySchema:
         - AttributeName: userId
           KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
       SSESpecification:
         SSEEnabled: true
 
@@ -185,6 +189,9 @@ Resources:
   SyncHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
       CorsConfiguration:
         AllowOrigins:
           - !Ref ProductionOrigin
@@ -195,6 +202,7 @@ Resources:
           - Content-Type
         AllowMethods:
           - GET
+          - POST
           - PUT
           - OPTIONS
         MaxAge: 86400
@@ -235,6 +243,22 @@ Resources:
             ApiId: !Ref SyncHttpApi
             Path: /progress
             Method: PUT
+        CreatePairCode:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SyncHttpApi
+            Path: /pair
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        RedeemPairCode:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SyncHttpApi
+            Path: /pair/{code}
+            Method: GET
+            Auth:
+              Authorizer: NONE
 
 Outputs:
   CognitoDomain:
