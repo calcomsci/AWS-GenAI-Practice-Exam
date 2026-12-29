@@ -16,6 +16,10 @@
   <header class="site-header" id="site-header">
     <div class="header-shell">
       <div class="header-top-actions">
+        <button type="button" id="btn-header-auth" class="header-auth-btn" title="Sign in with Google, Facebook/Meta, or Amazon to sync progress across devices">
+          <span class="auth-status-dot" aria-hidden="true"></span>
+          <span id="header-auth-label">Sign In / Sync</span>
+        </button>
         <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer" class="header-nav-link" title="Open the AWS AIP-C01 Master Study Guide">
           Study Guide ↗
         </a>
@@ -122,6 +126,7 @@
                 <span class="mastery-last-answered" id="mastery-last-answered">Last answered: No questions answered yet</span>
               </div>
               <div class="mastery-head-actions">
+                <button type="button" id="btn-mastery-sync" class="btn btn-ghost btn-xs mastery-sync-btn">Sign In / Sync</button>
                 <button type="button" id="btn-toggle-timeline" class="btn btn-ghost btn-xs" aria-expanded="false">Activity Timeline ▾</button>
                 <button type="button" id="btn-reset-mastery" class="btn btn-ghost btn-xs mastery-reset-btn">Reset Mastery</button>
               </div>
@@ -746,6 +751,93 @@
     </div>
   </div>
 
+  <!-- Account & Cross-Device Cloud Sync Modal -->
+  <div id="modal-auth" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-auth-title">
+    <div class="modal-card auth-modal-card pv-modal-card">
+      <div class="pv-window-bar">
+        <span class="pv-window-title" id="modal-auth-title">Account &amp; Cross-Device Progress Sync</span>
+        <button type="button" id="btn-close-auth" class="pv-mini-btn" aria-label="Close account sync dialog">✕</button>
+      </div>
+      <div class="pv-modal-body">
+        <div id="auth-modal-feedback" class="auth-feedback-banner hidden" role="status"></div>
+
+        <!-- Signed-Out View -->
+        <div id="auth-signed-out-panel">
+          <p class="auth-lead">
+            Sign in for free to automatically sync your <strong>300-question mastery</strong>, <strong>Activity Timeline</strong>, and <strong>Attempt History</strong> across your phone, tablet, Mac, and PC via AWS Cognito &amp; DynamoDB.
+          </p>
+
+          <div id="auth-setup-notice" class="auth-setup-notice">
+            <strong>One-time AWS Free-Tier Setup Required:</strong> Deploy <code>cloud-sync/template.yaml</code> with AWS SAM and paste your Cognito + API values into <code>sync-config.js</code> to activate 1-click cloud sign-in.
+            <a href="https://github.com/calcomsci/AWS-GenAI-Practice-Exam/blob/main/cloud-sync/SETUP.md" target="_blank" rel="noopener noreferrer">Open Step-by-Step Setup Guide ↗</a>
+          </div>
+
+          <div class="oauth-buttons-stack">
+            <button type="button" id="btn-oauth-google" class="oauth-btn oauth-google">
+              <svg class="oauth-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <button type="button" id="btn-oauth-facebook" class="oauth-btn oauth-facebook">
+              <svg class="oauth-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#1877F2" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07c0 6.02 4.39 11.01 10.13 11.93v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.95.93-1.95 1.88v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.08 24 18.09 24 12.07z"/>
+              </svg>
+              <span>Continue with Facebook / Meta</span>
+            </button>
+
+            <button type="button" id="btn-oauth-amazon" class="oauth-btn oauth-amazon">
+              <svg class="oauth-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#FF9900" d="M18.9 18.1c-2.6 1.9-6.3 2.9-9.5 2.9-4.5 0-8.6-1.7-11.7-4.4-.2-.2 0-.5.3-.3 3.3 1.9 7.4 3.1 11.7 3.1 2.9 0 6.1-.6 9-1.8.4-.2.8.3.2.5z"/>
+                <path fill="#FF9900" d="M20.1 16.7c-.3-.4-2.2-.2-3-.1-.3 0-.3-.2-.1-.4 1.5-1 3.9-.7 4.2-.4.3.4-.1 2.8-1.5 3.9-.2.2-.4.1-.3-.2.3-.8 1-2.4.7-2.8z"/>
+                <path fill="currentColor" d="M13.8 11.2c0 1.1 0 2-.5 2.9-.5.8-1.2 1.3-2.1 1.3-1.1 0-1.8-.9-1.8-2.1 0-2.5 2.2-2.9 4.4-2.9v.8zm3 7.2c-.2.2-.5.2-.7.1-1-.8-1.2-1.2-1.7-2-1.6 1.7-2.8 2.2-4.9 2.2-2.5 0-4.4-1.5-4.4-4.6 0-2.4 1.3-4.1 3.2-4.9 1.6-.7 3.9-.8 5.6-1v-.4c0-.7.1-1.6-.4-2.2-.4-.6-1.1-.8-1.8-.8-1.2 0-2.3.6-2.6 1.9-.1.3-.3.6-.6.6l-3.1-.3c-.3-.1-.5-.3-.4-.7.6-3.4 3.7-4.4 6.4-4.4 1.4 0 3.3.4 4.4 1.5 1.4 1.3 1.3 3.1 1.3 5v4.5c0 1.4.6 2 1.1 2.7.2.3.2.6 0 .8-.6.5-1.7 1.4-2.3 1.9h.3z"/>
+              </svg>
+              <span>Continue with Amazon</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Signed-In View -->
+        <div id="auth-signed-in-panel" class="hidden">
+          <div class="auth-signed-in-card">
+            <div class="auth-user-meta">
+              <strong id="auth-user-name" class="auth-user-name">AWS Candidate</strong>
+              <span id="auth-user-email" class="auth-user-email"></span>
+              <span id="auth-user-provider" class="auth-user-provider"></span>
+            </div>
+            <div class="auth-sync-live-status" id="auth-sync-status-text">Cloud synced</div>
+            <div class="auth-signed-in-actions">
+              <button type="button" id="btn-cloud-sync-now" class="btn btn-primary btn-sm">Sync Now</button>
+              <button type="button" id="btn-cloud-sign-out" class="btn btn-outline btn-sm">Sign Out</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Instant Portable Sync Fallback (Works Immediately Without Cloud Setup) -->
+        <div class="auth-portable-section">
+          <div class="auth-portable-title">Instant Device Transfer (Works Anytime — No Account Needed)</div>
+          <p class="auth-portable-desc">
+            Move or merge your mastery &amp; history between Mac, Windows PC, and mobile right now using a Sync Code or JSON backup file.
+          </p>
+          <div class="auth-portable-actions">
+            <button type="button" id="btn-copy-sync-code" class="btn btn-outline btn-sm">Copy Sync Code</button>
+            <button type="button" id="btn-export-progress-file" class="btn btn-outline btn-sm">Export Backup (.json)</button>
+            <button type="button" id="btn-import-progress-file" class="btn btn-outline btn-sm">Import Backup (.json)</button>
+            <input type="file" id="input-import-progress-file" accept=".json,application/json" class="hidden" />
+          </div>
+          <div class="auth-sync-code-row">
+            <input type="text" id="sync-code-input" class="auth-sync-code-input" placeholder="Paste Sync Code from another device to merge…" aria-label="Paste Sync Code" />
+            <button type="button" id="btn-import-sync-code" class="btn btn-accent btn-sm">Merge Code</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer" id="site-footer">
     <div class="footer-inner">
       <span>Companion Practice Exam to the <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer">AWS AIP-C01 Master Study Guide</a></span>
@@ -753,6 +845,8 @@
     </div>
   </footer>
 
+  <script src="sync-config.js"></script>
+  <script src="auth-sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
