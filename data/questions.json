@@ -40,8 +40,8 @@
       "minimize per-claim inference cost",
       "avoid custom frame-extraction pipelines"
     ],
-    "hint": "List every input modality and operational constraint in the stem:\n- Text, photos, and a 30-second video must be processed in a single API call under 3 seconds at low per-claim cost without custom frame-extraction code.\n- Which option handles all three modalities natively?",
-    "hint1": "List every input modality and operational constraint in the stem:\n- Text, photos, and a 30-second video must be processed in a single API call under 3 seconds at low per-claim cost without custom frame-extraction code.\n- Which option handles all three modalities natively?",
+    "hint": "List every input modality and operational constraint in the stem:\n- Text, photos, and a 30-second video must be processed in a single API call under 3 seconds at low per-claim cost without custom frame-extraction code.\n- Prioritize a single model invocation that handles text, images, and raw MP4 video natively.",
+    "hint1": "List every input modality and operational constraint in the stem:\n- Text, photos, and a 30-second video must be processed in a single API call under 3 seconds at low per-claim cost without custom frame-extraction code.\n- Prioritize a single model invocation that handles text, images, and raw MP4 video natively.",
     "hint2": "Compare native video-capable multimodal inference against multi-step workarounds:\n- Eliminate vision-only models that do not accept raw MP4 video content blocks.\n- Eliminate asynchronous S3 preprocessing or separate computer-vision pipelines that break the single-call and latency requirements.",
     "studySearchTerm": "Multimodal",
     "hintMatrix": {
@@ -120,7 +120,7 @@
     ],
     "hint": "Inspect the training data profile and adaptation goal first:\n- You have 45 GB of unlabeled domain text with zero prompt-completion pairs.\n- The goal is for the base model itself to internalize specialized terminology across many downstream workflows.",
     "hint1": "Inspect the training data profile and adaptation goal first:\n- You have 45 GB of unlabeled domain text with zero prompt-completion pairs.\n- The goal is for the base model itself to internalize specialized terminology across many downstream workflows.",
-    "hint2": "Compare the four Bedrock adaptation methods against the dataset:\n- Can a prompt glossary or query-time retrieval update the base model's weights?\n- Can supervised fine-tuning train on raw unlabeled documents without prompt-completion pairs?",
+    "hint2": "Compare the four Bedrock adaptation methods against the dataset:\n- A prompt glossary or query-time retrieval cannot update the base model's internal weights.\n- Supervised fine-tuning requires labeled prompt-completion pairs rather than raw unlabeled domain documents.",
     "studySearchTerm": "RAG vs. Fine-Tuning",
     "hintMatrix": {
       "columns": [
@@ -200,7 +200,7 @@
     ],
     "hint": "Combine the existing assets with the operational constraints:\n- You have a strong frontier model and 20,000 raw historical S3 prompts with no human gold labels.\n- You need a smaller, faster model with minimal custom ML engineering.",
     "hint1": "Combine the existing assets with the operational constraints:\n- You have a strong frontier model and 20,000 raw historical S3 prompts with no human gold labels.\n- You need a smaller, faster model with minimal custom ML engineering.",
-    "hint2": "Compare managed knowledge transfer against caching, routing, and manual fine-tuning:\n- Which managed Bedrock workflow automatically uses the frontier model to train a smaller student model from raw S3 prompts without human labels?",
+    "hint2": "Compare managed knowledge transfer against caching, routing, and manual fine-tuning:\n- Focus on the managed Bedrock workflow that uses a frontier teacher model to train a smaller student model directly from raw S3 prompts without human labels.",
     "studySearchTerm": "Caching, Inference Pricing",
     "hintMatrix": {
       "columns": [
@@ -279,7 +279,7 @@
     ],
     "hint": "Pinpoint the exact retrieval trade-off in the stem:\n- Small 300-token chunks preserve search precision but starve the model of governing definitions.\n- Large 2,000-token chunks supply context but dilute vector similarity.",
     "hint1": "Pinpoint the exact retrieval trade-off in the stem:\n- Small 300-token chunks preserve search precision but starve the model of governing definitions.\n- Large 2,000-token chunks supply context but dilute vector similarity.",
-    "hint2": "Compare built-in Knowledge Base chunking strategies against overlap tweaks and custom code:\n- Which native strategy decouples small search units from larger returned context blocks without custom DynamoDB code?",
+    "hint2": "Compare built-in Knowledge Base chunking strategies against overlap tweaks and custom code:\n- Favor the native strategy that decouples small search units from larger returned parent context blocks without custom DynamoDB glue code.",
     "studySearchTerm": "Vector Store Mechanics",
     "hintMatrix": {
       "columns": [
@@ -779,7 +779,7 @@
     ],
     "hint": "Combine every hosting and API requirement in the stem:\n- Fine-tuned Hugging Face SafeTensors weights already in S3.\n- Standard Amazon Bedrock API and Guardrails support, zero GPU management, and no idle 24/7 GPU billing during the 21-hour idle window.",
     "hint1": "Combine every hosting and API requirement in the stem:\n- Fine-tuned Hugging Face SafeTensors weights already in S3.\n- Standard Amazon Bedrock API and Guardrails support, zero GPU management, and no idle 24/7 GPU billing during the 21-hour idle window.",
-    "hint2": "Check each hosting mode against GPU support, idle billing, and Bedrock API compatibility:\n- Which options bill 24/7 for dedicated GPUs, support only CPU inference, or rely on queued async S3 jobs outside the Bedrock API?",
+    "hint2": "Check each hosting mode against GPU support, idle billing, and Bedrock API compatibility:\n- Eliminate hosting modes that bill 24/7 for dedicated GPUs, support only CPU inference, or rely on queued async S3 jobs outside the Bedrock API.",
     "studySearchTerm": "Model Training & Hosting",
     "hintMatrix": {
       "columns": [
@@ -1116,8 +1116,8 @@
       "lower-dimensional normalized embeddings",
       "cut vector index memory footprint by more than half"
     ],
-    "hint": "Look closely at the benchmark evidence and cost driver:\n- 60 million 1536-dimensional vectors exceed budget by 2.8x, and benchmarks confirm under 1% recall loss at lower dimensions.\n- How do you shrink vector dimensions cleanly without breaking query-index alignment?",
-    "hint1": "Look closely at the benchmark evidence and cost driver:\n- 60 million 1536-dimensional vectors exceed budget by 2.8x, and benchmarks confirm under 1% recall loss at lower dimensions.\n- How do you shrink vector dimensions cleanly without breaking query-index alignment?",
+    "hint": "Look closely at the benchmark evidence and cost driver:\n- 60 million 1536-dimensional vectors exceed budget by 2.8x, and benchmarks confirm under 1% recall loss at lower dimensions.\n- Shrinking vector dimensions safely requires keeping both the stored index and query-time embeddings aligned in the same lower-dimensional space.",
+    "hint1": "Look closely at the benchmark evidence and cost driver:\n- 60 million 1536-dimensional vectors exceed budget by 2.8x, and benchmarks confirm under 1% recall loss at lower dimensions.\n- Shrinking vector dimensions safely requires keeping both the stored index and query-time embeddings aligned in the same lower-dimensional space.",
     "hint2": "Watch for the classic embedding-drift trap:\n- Changing query-time dimensions without re-embedding the indexed corpus breaks vector similarity.\n- Prompt caching and smaller chunks do not reduce OpenSearch vector memory.",
     "studySearchTerm": "Embedding Consistency",
     "hintMatrix": {
@@ -2114,7 +2114,7 @@
     ],
     "hint": "Pinpoint the exact reliability gap in the stem:\n- The model sometimes skips a mandatory tool on turn 1 and answers from general knowledge.\n- Prompting or lowering temperature is probabilistic rather than API-enforced.",
     "hint1": "Pinpoint the exact reliability gap in the stem:\n- The model sometimes skips a mandatory tool on turn 1 and answers from general knowledge.\n- Prompting or lowering temperature is probabilistic rather than API-enforced.",
-    "hint2": "Trace the Bedrock Converse tool-use API contract:\n- Which `toolChoice` setting forces a specific named tool on turn 1?\n- What message role, content block, and next-turn `toolChoice` setting complete the multi-turn loop cleanly?",
+    "hint2": "Trace the Bedrock Converse tool-use API contract:\n- Use the explicit named-tool `toolChoice` mode on turn 1 to force invocation of the required function.\n- Return the tool output in a `user` message `toolResult` block with the matching `toolUseId`, then relax `toolChoice` so the model can synthesize the final answer.",
     "studySearchTerm": "Prompt Engineering & Inference Parameters",
     "hintMatrix": {
       "columns": [
@@ -3275,7 +3275,7 @@
     ],
     "hint": "Focus on the absolute security boundary in the stem:\n- AWS IAM roles, Amazon Bedrock, and AWS Lambda are strictly forbidden from having network connectivity or credentials to mutate the on-premises mainframe.",
     "hint1": "Focus on the absolute security boundary in the stem:\n- AWS IAM roles, Amazon Bedrock, and AWS Lambda are strictly forbidden from having network connectivity or credentials to mutate the on-premises mainframe.",
-    "hint2": "Ask which component IS permitted to call the mainframe:\n- Only the calling on-premises application sits inside the air-gapped boundary.\n- Which Bedrock Agents feature lets the agent extract tool arguments and hand execution back to the caller?",
+    "hint2": "Focus on which component is permitted to reach the mainframe:\n- Only the calling on-premises application sits inside the air-gapped boundary.\n- Look for the Bedrock Agents mechanism that extracts structured tool arguments and hands execution control back to the calling application.",
     "studySearchTerm": "Agentic Application Patterns",
     "hintMatrix": {
       "columns": [
@@ -4786,8 +4786,8 @@
       "inject adversarial text into an application error log",
       "silently revoke production IAM sessions"
     ],
-    "hint": "Think like a security architect defending an agent that reads untrusted logs and holds destructive write tools:\n- How do you separate read-only triage permissions from destructive IAM and rollback permissions?\n- What stops the agent from executing destructive mutations silently without human oversight?",
-    "hint1": "Think like a security architect defending an agent that reads untrusted logs and holds destructive write tools:\n- How do you separate read-only triage permissions from destructive IAM and rollback permissions?\n- What stops the agent from executing destructive mutations silently without human oversight?",
+    "hint": "Think like a security architect defending an agent that reads untrusted logs and holds destructive write tools:\n- Separate read-only triage permissions from destructive IAM and rollback permissions using least privilege.\n- Require an explicit human-in-the-loop approval boundary before any destructive mutation executes.",
+    "hint1": "Think like a security architect defending an agent that reads untrusted logs and holds destructive write tools:\n- Separate read-only triage permissions from destructive IAM and rollback permissions using least privilege.\n- Require an explicit human-in-the-loop approval boundary before any destructive mutation executes.",
     "hint2": "Combine two independent security layers:\n- Least-privilege separation between read-only and remediation Lambdas/IAM roles.\n- Mandatory human confirmation or Return of Control before any mutating action executes.",
     "studySearchTerm": "Agentic Application Patterns",
     "hintMatrix": {

@@ -7,7 +7,7 @@
     HISTORY: 'aip_c01_attempt_history_v1',
     MASTERY: 'aip_c01_mastery_v1',
     MASTERY_LOG: 'aip_c01_mastery_log_v1',
-    PACK_CACHE: 'aip_c01_pack_cache_v4'
+    PACK_CACHE: 'aip_c01_pack_cache_v5'
   };
 
   const STUDY_GUIDE_URL = 'https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/';
