@@ -347,7 +347,7 @@
     const copied = await copyTextReliable(url);
     if (copied) {
       flashButtonCue(btn, 'Copied Link to Clipboard ✓');
-      showModalMessage('Copied link to clipboard! Open or paste it on your other device to merge mastery.', 'success');
+      showModalMessage('Copied link to clipboard! Open or paste it on your other device to sync mastery.', 'success');
     } else {
       const box = $('qr-paste-input');
       if (box) {
@@ -517,7 +517,7 @@
     hooks.applyMergedSnapshot(merged);
     refreshQrDisplay();
     const stats = countMasteryStats(merged.mastery);
-    showModalMessage(`Mastery backup imported (${stats.totalTracked} tracked questions merged).`, 'success');
+    showModalMessage(`Mastery backup imported (${stats.totalTracked} tracked questions synced).`, 'success');
   }
 
   // ---------- Modal Lifecycle & URL Fragment Handler ----------
