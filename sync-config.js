@@ -11,7 +11,7 @@ window.AIP_SYNC_CONFIG = {
     Google: true,
     SignInWithApple: false,
     Facebook: false,
-    LoginWithAmazon: false,
+    LoginWithAmazon: true,
     Microsoft: false
   }
 };
