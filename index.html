@@ -910,13 +910,13 @@
             Offline sync for mastery &amp; active sessions. Keep links private.
           </p>
 
-          <!-- Primary Zero-Setup QR Code & 1-Tap Link -->
+          <!-- Option A: Send via QR Code or 1-Tap Link -->
           <div class="qr-sync-card">
             <div class="qr-canvas-shell">
               <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="240" height="240" aria-label="QR code containing your mastery and session progress"></canvas>
             </div>
             <div class="qr-sync-details">
-              <div class="auth-portable-title">1. Scan QR or Send Link</div>
+              <div class="auth-portable-title">Scan QR or Send Link</div>
               <p class="auth-portable-desc">
                 Scan with your phone camera, or send the link below.
               </p>
@@ -935,9 +935,11 @@
             </div>
           </div>
 
-          <!-- Paste a Sync Link directly (for Mac <-> PC or local preview) -->
-          <div class="auth-portable-section">
-            <div class="auth-portable-title">2. Paste a Sync Link</div>
+          <div class="auth-or-divider" aria-hidden="true"><span>OR</span></div>
+
+          <!-- Option B: Paste a Sync Link directly -->
+          <div class="auth-portable-section auth-portable-no-border">
+            <div class="auth-portable-title">Paste a Sync Link</div>
             <p class="auth-portable-desc">Import progress from another device.</p>
             <div class="sync-mode-radios" role="radiogroup" aria-label="Sync mode">
               <label class="sync-mode-option">
@@ -955,9 +957,11 @@
             </div>
           </div>
 
-          <!-- Full Timestamped File Backup -->
-          <div class="auth-backup-row">
-            <span class="auth-backup-label">Backup:</span>
+          <div class="auth-or-divider" aria-hidden="true"><span>OR</span></div>
+
+          <!-- Option C: Full Timestamped File Backup -->
+          <div class="auth-backup-row auth-backup-no-border">
+            <span class="auth-backup-label">File backup:</span>
             <button type="button" id="btn-export-progress-file" class="btn btn-ghost btn-xs">Export .json</button>
             <button type="button" id="btn-import-progress-file" class="btn btn-ghost btn-xs">Import .json</button>
             <input type="file" id="input-import-progress-file" accept=".json,application/json" class="hidden" />
