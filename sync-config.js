@@ -1,18 +1,17 @@
 // AWS-Native Universal Sign-In & Cloud Sync Configuration
-// Deploy cloud-sync/template.yaml with `sam deploy --guided` (see cloud-sync/SETUP.md),
-// paste the three public CloudFormation outputs below, and set `enabled: true`.
-// Note: These are public SPA OAuth/API identifiers (PKCE S256, GenerateSecret: false) — never put secrets here.
+// Deployed to us-east-2 via cloud-sync/template.yaml (Cognito PKCE S256, GenerateSecret: false).
+// Note: These are public SPA OAuth/API identifiers — never put OAuth client secrets here.
 window.AIP_SYNC_CONFIG = {
-  enabled: false,
-  cognitoDomain: '', // e.g. 'https://aip-c01-sync-calcomsci.auth.us-east-1.amazoncognito.com'
-  clientId: '',      // Cognito Public SPA App Client ID (no secret)
-  apiBaseUrl: '',    // API Gateway HTTP API Invoke URL, e.g. 'https://abc123.execute-api.us-east-1.amazonaws.com'
-  redirectUri: '',   // Optional override; defaults automatically to current origin + pathname
+  enabled: true,
+  cognitoDomain: 'https://aip-c01-sync-calcomsci.auth.us-east-2.amazoncognito.com',
+  clientId: '1aeftgbajnc18s45c3eeippav3',
+  apiBaseUrl: 'https://sqbfzsirfl.execute-api.us-east-2.amazonaws.com',
+  redirectUri: '', // Defaults automatically to current origin + pathname (supports both GitHub Pages & 127.0.0.1:8765)
   providers: {
     Google: true,
-    SignInWithApple: true,
-    Facebook: true,
-    LoginWithAmazon: true,
-    Microsoft: true
+    SignInWithApple: false,
+    Facebook: false,
+    LoginWithAmazon: false,
+    Microsoft: false
   }
 };
