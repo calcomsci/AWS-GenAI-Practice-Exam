@@ -937,19 +937,20 @@
 
           <!-- Paste a Sync Link directly (for Mac <-> PC or local preview) -->
           <div class="auth-portable-section">
-            <div class="auth-portable-title">2. Paste Sync Link</div>
+            <div class="auth-portable-title">2. Paste a Sync Link</div>
+            <p class="auth-portable-desc">Import progress from another device.</p>
             <div class="sync-mode-radios" role="radiogroup" aria-label="Sync mode">
               <label class="sync-mode-option">
                 <input type="radio" name="sync-apply-mode" value="replace" checked />
-                <span><strong>Exact Mirror</strong> (replace)</span>
+                <span><strong>Replace this device</strong> — match the link exactly (unsynced local progress is overwritten)</span>
               </label>
               <label class="sync-mode-option">
                 <input type="radio" name="sync-apply-mode" value="combine" />
-                <span><strong>Combine Both</strong> (merge)</span>
+                <span><strong>Merge both devices</strong> — combine mastery progress from both devices</span>
               </label>
             </div>
             <div class="auth-sync-code-row">
-              <input type="text" id="qr-paste-input" class="auth-sync-code-input qr-paste-input" autocomplete="off" spellcheck="false" placeholder="Paste sync link…" aria-label="Paste Sync Link" />
+              <input type="text" id="qr-paste-input" class="auth-sync-code-input qr-paste-input" autocomplete="off" spellcheck="false" placeholder="Paste sync link from other device…" aria-label="Paste Sync Link" />
               <button type="button" id="btn-apply-qr-paste" class="btn btn-accent btn-sm">Sync</button>
             </div>
           </div>
