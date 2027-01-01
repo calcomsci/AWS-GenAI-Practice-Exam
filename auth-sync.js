@@ -300,6 +300,23 @@
     if (shareBtn) {
       shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
     }
+
+    // Keep real mailto: / sms: hrefs live-synced so OS protocol handoff runs synchronously inside the user click
+    const emailLinkEl = $('btn-email-qr-link');
+    if (emailLinkEl) {
+      const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
+      const body = encodeURIComponent(
+        `Open this link on your other device to sync your 300-question AWS AIP-C01 Mastery Bank automatically:\n\n${url}`
+      );
+      emailLinkEl.href = `mailto:?subject=${subject}&body=${body}`;
+    }
+
+    const textLinkEl = $('btn-text-qr-link');
+    if (textLinkEl) {
+      const body = encodeURIComponent(`AWS AIP-C01 Mastery Sync Link (tap to sync):\n${url}`);
+      const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
+      textLinkEl.href = isApple ? `sms:&body=${body}` : `sms:?body=${body}`;
+    }
   }
 
   function isReplaceModeSelected() {
@@ -359,41 +376,34 @@
     }
   }
 
-  async function textQrSyncLink() {
+  function textQrSyncLink() {
     refreshQrDisplay();
     const url = syncState.currentSyncUrl;
     if (!url) return;
-    const copied = await copyTextReliable(url);
-    flashButtonCue($('btn-text-qr-link'), copied ? 'Copied & Opening SMS…' : 'Opening SMS…');
-    const body = encodeURIComponent(`AWS AIP-C01 Mastery Sync Link (tap to sync):\n${url}`);
-    const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
-    const sep = isApple ? '&' : '?';
-    showModalMessage(
-      copied
-        ? 'Sync link copied to clipboard and opening your default Messages / SMS app!'
-        : 'Opening your default Messages / SMS app with your 1-Tap Sync Link.',
-      'success'
-    );
-    window.location.href = `sms:?${sep === '&' ? '&' : ''}body=${body}`;
+    copyTextReliable(url).then((copied) => {
+      flashButtonCue($('btn-text-qr-link'), copied ? 'Copied Link ✓' : 'Opening SMS…');
+      showModalMessage(
+        copied
+          ? 'Sync link copied to clipboard! Launching Messages/SMS (if your desktop browser blocks sms: links, paste with Cmd+V / Ctrl+V).'
+          : 'Launching Messages/SMS with your 1-Tap Sync Link.',
+        'success'
+      );
+    });
   }
 
-  async function emailQrSyncLink() {
+  function emailQrSyncLink() {
     refreshQrDisplay();
     const url = syncState.currentSyncUrl;
     if (!url) return;
-    const copied = await copyTextReliable(url);
-    flashButtonCue($('btn-email-qr-link'), copied ? 'Copied & Opening Email…' : 'Opening Email…');
-    const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
-    const body = encodeURIComponent(
-      `Open this link on your other device to sync your 300-question AWS AIP-C01 Mastery Bank automatically:\n\n${url}`
-    );
-    showModalMessage(
-      copied
-        ? 'Sync link copied to clipboard and opening your default Email app!'
-        : 'Opening your default Email app with your 1-Tap Sync Link.',
-      'success'
-    );
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    copyTextReliable(url).then((copied) => {
+      flashButtonCue($('btn-email-qr-link'), copied ? 'Copied Link ✓' : 'Opening Email…');
+      showModalMessage(
+        copied
+          ? 'Sync link copied to clipboard! Launching your Email app (if your desktop browser has no default Mail app, paste with Cmd+V / Ctrl+V).'
+          : 'Launching your default Email app with your 1-Tap Sync Link.',
+        'success'
+      );
+    });
   }
 
   async function copyQrSyncLink() {
