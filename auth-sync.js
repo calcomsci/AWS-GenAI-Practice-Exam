@@ -532,10 +532,10 @@
       if (interactive) {
         const stats = countMasteryStats(merged.mastery);
         const sessNote = merged.activeSession
-          ? ` Active ${merged.activeSession.mode === 'exam' ? 'Timed Exam' : 'Study Mode'} synced at Q${(merged.activeSession.currentIndex || 0) + 1}/${merged.activeSession.questionIds.length}.`
+          ? ` • ${merged.activeSession.mode === 'exam' ? 'Exam' : 'Study'} Q${(merged.activeSession.currentIndex || 0) + 1}/${merged.activeSession.questionIds.length}`
           : '';
         showModalMessage(
-          `Cloud Sync complete! ${stats.totalTracked} tracked questions (${stats.mastered} mastered, ${stats.review} review).${sessNote}`,
+          `Synced: ${stats.totalTracked} tracked (${stats.mastered} mastered, ${stats.review} review)${sessNote}.`,
           'success'
         );
       }
@@ -1037,10 +1037,10 @@
 
     if (toggleWrap) toggleWrap.classList.remove('hidden');
     if (toggleLbl) {
-      const modeName = activeSess.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
+      const modeName = activeSess.mode === 'exam' ? 'Exam' : 'Study';
       const qNum = (activeSess.currentIndex || 0) + 1;
       const answeredCount = Object.keys(activeSess.answers || {}).filter((k) => (activeSess.answers[k] || []).length > 0).length;
-      toggleLbl.textContent = `Include active session (${modeName} — Q${qNum} of ${activeSess.questionIds.length}, ${answeredCount} answered)`;
+      toggleLbl.textContent = `Include session (${modeName} Q${qNum}/${activeSess.questionIds.length}, ${answeredCount} answered)`;
     }
     return (!toggleCb || toggleCb.checked) ? activeSess : null;
   }
@@ -1061,11 +1061,9 @@
         const qr = window.AipQrCode.drawToCanvas(canvas, url, 240);
         if (metaEl) {
           const sessTag = sessionForQr
-            ? ` + ${sessionForQr.mode === 'exam' ? 'Timed Exam' : 'Study'} Q${(sessionForQr.currentIndex || 0) + 1}/${sessionForQr.questionIds.length}`
+            ? ` + ${sessionForQr.mode === 'exam' ? 'Exam' : 'Study'} Q${(sessionForQr.currentIndex || 0) + 1}/${sessionForQr.questionIds.length}`
             : '';
-          metaEl.textContent = (stats.totalTracked > 0 || sessionForQr)
-            ? `Encodes ${stats.totalTracked} mastery items${sessTag} • QR V${qr.version}`
-            : `Ready to sync • Answer questions to populate your QR code (QR V${qr.version})`;
+          metaEl.textContent = `${stats.totalTracked} items${sessTag} • QR V${qr.version}`;
         }
       } catch (err) {
         if (metaEl) metaEl.textContent = `QR render error: ${err.message}`;
@@ -1134,9 +1132,8 @@
     scheduleAutoCloudSync(true, { forceOverwriteCloud: true });
 
     const stats = countMasteryStats(merged.mastery);
-    const modeNote = replaceLocal ? 'exact mirror applied' : 'combined with this device';
     showModalMessage(
-      `Synced via ${sourceLabel || 'QR Sync Link'} (${modeNote})! Mastery: ${stats.totalTracked} tracked (${stats.mastered} mastered, ${stats.review} review).${sessionMsg}`,
+      `Synced (${stats.totalTracked} tracked: ${stats.mastered} mastered, ${stats.review} review).${sessionMsg}`,
       'success'
     );
   }
@@ -1182,13 +1179,8 @@
     const url = syncState.currentSyncUrl;
     if (!url) return;
     copyTextReliable(url).then((copied) => {
-      flashButtonCue($('btn-text-qr-link'), copied ? 'Copied Link ✓' : 'Opening SMS…');
-      showModalMessage(
-        copied
-          ? 'Sync link copied to clipboard! Launching Messages/SMS (if your desktop browser blocks sms: links, paste with Cmd+V / Ctrl+V).'
-          : 'Launching Messages/SMS with your 1-Tap Sync Link.',
-        'success'
-      );
+      flashButtonCue($('btn-text-qr-link'), copied ? 'Copied ✓' : 'Opening…');
+      showModalMessage(copied ? 'Link copied — opening Messages.' : 'Opening Messages.', 'success');
     });
   }
 
@@ -1197,13 +1189,8 @@
     const url = syncState.currentSyncUrl;
     if (!url) return;
     copyTextReliable(url).then((copied) => {
-      flashButtonCue($('btn-email-qr-link'), copied ? 'Copied Link ✓' : 'Opening Email…');
-      showModalMessage(
-        copied
-          ? 'Sync link copied to clipboard! Launching your Email app (if your desktop browser has no default Mail app, paste with Cmd+V / Ctrl+V).'
-          : 'Launching your default Email app with your 1-Tap Sync Link.',
-        'success'
-      );
+      flashButtonCue($('btn-email-qr-link'), copied ? 'Copied ✓' : 'Opening…');
+      showModalMessage(copied ? 'Link copied — opening Email.' : 'Opening Email.', 'success');
     });
   }
 
@@ -1214,8 +1201,8 @@
     const btn = $('btn-copy-qr-link');
     const copied = await copyTextReliable(url);
     if (copied) {
-      flashButtonCue(btn, 'Copied Link to Clipboard ✓');
-      showModalMessage('Copied link to clipboard! Open or paste it on your other device to sync mastery.', 'success');
+      flashButtonCue(btn, 'Copied ✓');
+      showModalMessage('Link copied to clipboard.', 'success');
     } else {
       const box = $('qr-paste-input');
       if (box) {
@@ -1223,8 +1210,8 @@
         box.focus();
         box.select();
       }
-      flashButtonCue(btn, 'Link Ready Below');
-      showModalMessage('Sync Link placed in the box below — press Cmd+C / Ctrl+C to copy it.', 'warn');
+      flashButtonCue(btn, 'Ready Below');
+      showModalMessage('Link placed below — press Cmd+C / Ctrl+C.', 'warn');
     }
   }
 
@@ -1560,10 +1547,7 @@
 
       if (returnedFromLogout) {
         openSyncModal(true, 'cloud');
-        showModalMessage(
-          'Signed out cleanly! Pick a sign-in provider below to switch accounts, or use QR Code (No Login). Your local browser progress is still intact.',
-          'success'
-        );
+        showModalMessage('Signed out. Local progress is safe.', 'success');
         return;
       }
 

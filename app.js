@@ -772,45 +772,45 @@
     badge.className = 'pv-window-title';
 
     $('welcome-title').textContent = isExam
-      ? 'Get Ready for Your 75-Question Timed Exam'
-      : `Get Ready for Your ${count}-Question Study Session`;
+      ? '75-Question Timed Exam'
+      : `${count}-Question Study Session`;
 
     $('welcome-subtitle').textContent = isExam
-      ? 'Take a moment to get settled before the clock starts. This full simulation mirrors the real AWS Certified Generative AI Developer — Professional (AIP-C01) proctored test environment.'
-      : 'Set up your study space before starting the clock. Study & Drill Mode lets you pause anytime, check option-by-option dissections, and save questions directly to your notes.';
+      ? 'Mirrors the proctored Pearson VUE AIP-C01 exam environment.'
+      : 'Self-paced drills with pause, hints, dissections, and quick copy/screenshot.';
 
     const pills = isExam
       ? [
           `<strong>${count}</strong> Questions`,
-          '<strong>180</strong> Minutes Total (3 Hours)',
-          '<strong>Under 2 minutes per question</strong> target',
-          '<strong>750 / 1000</strong> Passing Score'
+          '<strong>180</strong> Min (3 Hours)',
+          '<strong>&lt; 2 min / question</strong> pace',
+          '<strong>750 / 1000</strong> Pass'
         ]
       : [
           `<strong>${count}</strong> Questions`,
           `<strong>${escapeHtml(config.domainLabel || 'All 5 Domains')}</strong>`,
-          '<strong>Under 2 minutes per question</strong> alert',
-          `Keyword Hints: <strong>${config.showHints ? 'ON' : 'OFF'}</strong>`
+          '<strong>2-min</strong> pace alert',
+          `Hints: <strong>${config.showHints ? 'ON' : 'OFF'}</strong>`
         ];
     $('welcome-pills').innerHTML = pills.map((p) => `<div class="stat-pill">${p}</div>`).join('');
 
     const timerSamplesHtml = `
-      <div class="timer-samples-grid" aria-label="Visual examples of the 1-minute yellow warning and 2-minute red overtime timer alerts">
+      <div class="timer-samples-grid" aria-label="1-minute yellow warning and 2-minute red overtime alerts">
         <div class="timer-sample-card">
-          <div class="timer-sample-label">At 1:00 (1-Minute Warning — Flashes Yellow)</div>
+          <div class="timer-sample-label">1:00 — Yellow Warning</div>
           <div class="timer-box q-timer-box pace-warn" aria-hidden="true">
             <span class="timer-tag">Question</span>
             <span>01:00</span>
           </div>
-          <div class="timer-sample-caption">You have used half of your 2-minute budget for this question—start eliminating distractors.</div>
+          <div class="timer-sample-caption">Halfway through your 2-min budget—eliminate distractors.</div>
         </div>
         <div class="timer-sample-card">
-          <div class="timer-sample-label">At 2:00 and Over (Overtime — Flashes Red)</div>
+          <div class="timer-sample-label">2:00+ — Red Overtime</div>
           <div class="timer-box q-timer-box pace-danger" aria-hidden="true">
             <span class="timer-tag">Question</span>
             <span>02:07</span>
           </div>
-          <div class="timer-sample-caption">You are past 2 minutes on this question—pick your best answer or flag it and move on to protect your review time.</div>
+          <div class="timer-sample-caption">Past 2 min—pick your best answer or flag and move on.</div>
         </div>
       </div>
     `;
@@ -819,37 +819,37 @@
       ? [
           {
             icon: '💧',
-            html: '<strong>Bring a clear bottle of water:</strong> Keep a clear bottle of water (label removed) within reach—just like you are allowed during the real proctored AWS exam.'
+            html: '<strong>Clear water bottle:</strong> Allowed during the real proctored exam (label removed).'
           },
           {
             icon: '🍽️',
-            html: '<strong>Be well fed and well rested:</strong> Make sure you have eaten, used the restroom, and feel rested before attempting this exam—it is a demanding <strong>180-minute (3-hour) testing marathon</strong> (75 questions at 2 minutes per question takes 150 minutes, leaving 30 minutes to review flagged answers).'
+            html: '<strong>Rested &amp; fueled:</strong> 180-minute marathon (150 min at 2 min/Q + 30 min review buffer).'
           },
           {
             icon: '⏱️',
-            html: `<strong>Practice under the 2-minute-per-question clock:</strong> Aim to answer every question in <strong>under 2 minutes</strong> so you finish all 75 questions in 150 minutes and keep 30 minutes to review flagged questions. Watch the separate <code>Question</code> timer next to the <code>Total</code> timer—it flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00 and above</strong>, then resets when you move to the next question.${timerSamplesHtml}`
+            html: `<strong>2-min pace alert:</strong> The <code>Question</code> timer flashes yellow at 1:00 and red at 2:00.${timerSamplesHtml}`
           },
           {
             icon: '⚑',
-            html: '<strong>Eliminate distractors &amp; flag tough items:</strong> Use the <strong>✕</strong> strikethrough buttons to cut wrong answers, flag tricky questions in the Question Navigator, and return to them during your final 30-minute review buffer.'
+            html: '<strong>Eliminate &amp; flag:</strong> Cross out distractors with <strong>✕</strong> and flag tough items for review.'
           }
         ]
       : [
           {
             icon: '💧',
-            html: '<strong>Keep a clear bottle of water nearby:</strong> Stay hydrated while studying with a clear water bottle—building the exact habits you are allowed to bring into the actual proctored exam.'
+            html: '<strong>Clear water bottle:</strong> Practice with the same setup allowed on exam day.'
           },
           {
             icon: '⏸️',
-            html: '<strong>Hit Pause (⏸) anytime you need a break:</strong> Need to use the restroom, stretch, or write down detailed notes? Click the <strong>Pause (⏸)</strong> button next to the <code>TOTAL</code> timer to freeze both timers cleanly.'
+            html: '<strong>Pause anytime:</strong> Click <strong>Pause</strong> next to the clock to freeze timers.'
           },
           {
             icon: '📋',
-            html: '<strong>Copy &amp; Screenshot hard questions for your records:</strong> Whenever you encounter a tough scenario or a concept you want to review later, use the built-in <strong>Copy</strong> and <strong>Screenshot</strong> buttons at the top of the question (especially after clicking <em>Check Answer</em>) to save the question, verified answer, and full dissection straight to your notes.'
+            html: '<strong>Copy &amp; Screenshot:</strong> Save hard questions and dissections straight to your notes.'
           },
           {
             icon: '🎯',
-            html: `<strong>Practice under the 2-minute-per-question clock:</strong> On the real 180-minute exam, answering each of the 75 questions in <strong>under 2 minutes</strong> takes 150 minutes and leaves 30 minutes to review your flagged answers. The separate <code>Question</code> timer next to the <code>Total</code> timer flashes <strong>yellow at 1:00</strong> and <strong>red at 2:00 and above</strong>, then resets automatically when you check your answer or move to the next question:${timerSamplesHtml}`
+            html: `<strong>2-min pace alert:</strong> Aim under 2 min/Q to protect a 30-min review buffer.${timerSamplesHtml}`
           }
         ];
 
@@ -859,8 +859,8 @@
 
     const beginBtn = $('btn-welcome-begin');
     beginBtn.textContent = isExam
-      ? "I'm Ready — Begin Exam & Start Timer →"
-      : "I'm Ready — Begin Study Session →";
+      ? 'Begin Exam & Start Timer →'
+      : 'Begin Study Session →';
     beginBtn.className = 'btn pv-bar-btn pv-bar-btn-primary';
 
     showView('view-welcome');
@@ -2190,8 +2190,8 @@
       const checkBtn = $('btn-check-answer');
       checkBtn.disabled = isChecked || !isAnswered(q, userAns);
       checkBtn.textContent = isChecked
-        ? (s.revealed && s.revealed[q.id] ? 'Answer Revealed' : 'Answer Checked ✓')
-        : 'Check Answer & Reveal Dissection';
+        ? (s.revealed && s.revealed[q.id] ? 'Answer Revealed' : 'Checked ✓')
+        : 'Check Answer';
       $('study-check-hint').textContent = !isChecked && !isAnswered(q, userAns)
         ? (q.type === 'multi' ? `Select ${q.selectCount} options to check.` : q.type === 'ordering' ? `Order all ${q.selectCount} steps to check.` : 'Select an option to check.')
         : '';
@@ -2323,10 +2323,8 @@
 
     if (level === 0) {
       btn.disabled = false;
-      btn.textContent = 'Need a Hint? (1/3: Constraint Check)';
-      prog.textContent = isChecked
-        ? 'Hints remain available after checking to reinforce the reasoning'
-        : 'Optional 3-step reasoning hints — available before or after checking';
+      btn.textContent = 'Hint (1/3)';
+      prog.textContent = '3-step hints';
       listEl.classList.add('hidden');
       listEl.innerHTML = '';
       updateEmergencyRevealVisibility();
