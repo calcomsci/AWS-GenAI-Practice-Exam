@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — AWS AIP-C01 Practice Exam Simulator</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .policy-wrap {
+      max-width: 820px;
+      margin: 2rem auto;
+      padding: 0 1rem 3rem;
+    }
+    .policy-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .policy-body {
+      padding: 1.5rem 1.75rem 2rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .policy-body h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.45rem;
+      color: var(--heading);
+    }
+    .policy-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1.4rem;
+    }
+    .policy-body h2 {
+      margin: 1.4rem 0 0.45rem;
+      font-size: 1.05rem;
+      color: var(--heading);
+      border-bottom: 1px solid var(--divider);
+      padding-bottom: 0.3rem;
+    }
+    .policy-body p, .policy-body li {
+      font-size: 0.94rem;
+    }
+    .policy-body ul {
+      padding-left: 1.35rem;
+      margin: 0.4rem 0 0.9rem;
+    }
+    .policy-back {
+      display: inline-block;
+      margin-top: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <main class="policy-wrap">
+    <div class="policy-card">
+      <div class="pv-window-bar">
+        <span class="pv-window-title">Privacy Policy — AWS Certified Generative AI Developer (AIP-C01) Practice Exam Simulator</span>
+      </div>
+      <div class="policy-body">
+        <h1>Privacy Policy</h1>
+        <p class="policy-meta">Effective Date: December 31, 2026 • App URL: <a href="https://calcomsci.github.io/AWS-GenAI-Practice-Exam/">https://calcomsci.github.io/AWS-GenAI-Practice-Exam/</a></p>
+
+        <p>
+          The <strong>AWS Certified Generative AI Developer — Professional (AIP-C01) Practice Exam Simulator</strong> is a free, open-source educational study tool. You can use the entire simulator without creating an account or signing in.
+        </p>
+
+        <h2>1. Information We Collect (Optional Cloud Sign-In Only)</h2>
+        <p>
+          If you choose to sign in via an optional identity provider (<strong>Google, Apple, Facebook / Meta, Amazon, or Microsoft</strong>) through Amazon Cognito, we request only minimal basic profile scopes (<code>openid</code>, <code>email</code>, <code>profile</code>) and store:
+        </p>
+        <ul>
+          <li><strong>Account Identifier &amp; Basic Profile:</strong> Your provider subject ID (<code>sub</code>), display name, and email address—used solely to identify your private cloud sync record and display your signed-in status.</li>
+          <li><strong>Exam Study Progress:</strong> Your 300-question mastery counts, recent practice timestamps, past attempt scores, and any active Study or Timed Exam session in progress so you can seamlessly resume across devices.</li>
+        </ul>
+
+        <h2>2. Zero-Login Mode (Local Browser Storage &amp; QR Sync)</h2>
+        <p>
+          If you do not sign in, <strong>no personal data is sent to any server</strong>. Your progress is stored exclusively in your browser's <code>localStorage</code> and may optionally be transferred between your own devices via offline QR codes or 1-tap hash links (<code>#qr=...</code>).
+        </p>
+
+        <h2>3. How Your Data Is Used &amp; Protected</h2>
+        <ul>
+          <li>Your data is used <strong>exclusively</strong> to synchronize your own exam study progress across your devices.</li>
+          <li>We <strong>never</strong> sell, rent, advertise against, or share your personal information or email address with third parties.</li>
+          <li>All cloud progress is encrypted in transit (HTTPS/TLS) and encrypted at rest in Amazon DynamoDB, protected by Cognito JWT authentication scoped strictly to your unique user ID.</li>
+        </ul>
+
+        <h2>4. Data Retention &amp; Deletion</h2>
+        <ul>
+          <li>You can clear your mastery progress at any time using the <strong>Reset Mastery</strong> button inside the app, which syncs the reset to your cloud record.</li>
+          <li>You can sign out at any time from the <strong>Sign In / Sync</strong> menu to stop cloud synchronization.</li>
+          <li>To request complete deletion of your Cognito user profile and DynamoDB progress record, open an issue on the <a href="https://github.com/calcomsci/AWS-GenAI-Practice-Exam" target="_blank" rel="noopener noreferrer">GitHub repository</a> or email the developer contact listed on the OAuth consent screen.</li>
+        </ul>
+
+        <h2>5. Disclaimer</h2>
+        <p>
+          This practice exam simulator is an independent educational study resource and is not affiliated with, endorsed by, or sponsored by Amazon Web Services (AWS) or Pearson VUE.
+        </p>
+
+        <a class="policy-back" href="./">← Return to AWS AIP-C01 Practice Exam Simulator</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

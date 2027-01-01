@@ -1,7 +1,8 @@
-const CACHE_NAME = 'aip-c01-exam-v66';
+const CACHE_NAME = 'aip-c01-exam-v67';
 const ASSETS = [
   './',
   './index.html',
+  './privacy.html',
   './styles.css',
   './sync-config.js',
   './qrcode-lite.js',
