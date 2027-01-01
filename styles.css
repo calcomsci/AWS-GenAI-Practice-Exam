@@ -956,6 +956,20 @@ body.in-exam-session .site-footer {
   font-weight: 500 !important;
   font-size: 0.8rem !important;
 }
+.sync-mode-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+.sync-mode-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
 @media (max-width: 620px) {
   .qr-sync-card {
     flex-direction: column;

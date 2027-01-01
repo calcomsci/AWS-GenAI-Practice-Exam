@@ -176,11 +176,25 @@
     return `${base}#qr=${token}`;
   }
 
-  // ---------- Conflict-Free 300-Question Mastery Bank Merge ----------
-  function mergeSnapshots(localSnap, remoteSnap, isCompactQr = false) {
+  // ---------- Conflict-Free 300-Question Mastery Bank Merge / Mirror ----------
+  function mergeSnapshots(localSnap, remoteSnap, isCompactQr = false, replaceLocal = false) {
     const loc = localSnap || {};
     const rem = remoteSnap || {};
-    const resetAt = Math.max(Number(loc.resetAt) || 0, Number(rem.resetAt) || 0);
+
+    // Explicit manual sync (QR / Sync Link / Import): never let an earlier local Reset Mastery discard incoming data
+    if (replaceLocal) {
+      const incomingMastery = {};
+      Object.keys(rem.mastery || {}).forEach((qId) => {
+        const rec = rem.mastery[qId];
+        if (rec && rec.attempts) incomingMastery[qId] = rec;
+      });
+      return {
+        updatedAt: Math.max(Date.now(), rem.updatedAt || 0),
+        resetAt: 0,
+        mastery: incomingMastery,
+        masteryLog: Array.isArray(rem.masteryLog) ? rem.masteryLog.slice(0, 40) : []
+      };
+    }
 
     const mergedMastery = {};
     const allIds = new Set([
@@ -190,15 +204,14 @@
     allIds.forEach((qId) => {
       const a = loc.mastery && loc.mastery[qId];
       const b = rem.mastery && rem.mastery[qId];
-      const aValid = a && (a.lastSeenAt || 0) > resetAt;
-      const bValid = b && (b.lastSeenAt || 0) > resetAt;
+      const aValid = Boolean(a && a.attempts);
+      const bValid = Boolean(b && b.attempts);
       if (!aValid && !bValid) return;
       if (aValid && !bValid) {
         mergedMastery[qId] = a;
       } else if (!aValid && bValid) {
         mergedMastery[qId] = b;
       } else if (isCompactQr) {
-        // For compact QR sync, preserve richer local metadata while upgrading mastery state if remote is higher
         const aRank = (a.lastCorrect && (a.streak || 0) >= 2) ? 3 : (a.lastCorrect && (a.streak || 0) === 1 ? 2 : 1);
         const bRank = (b.lastCorrect && (b.streak || 0) >= 2) ? 3 : (b.lastCorrect && (b.streak || 0) === 1 ? 2 : 1);
         if (bRank > aRank) {
@@ -223,7 +236,7 @@
 
     const logMap = new Map();
     [...(loc.masteryLog || []), ...(rem.masteryLog || [])].forEach((ev) => {
-      if (!ev || !ev.qId || (ev.ts || 0) <= resetAt) return;
+      if (!ev || !ev.qId) return;
       const key = `${ev.ts}_${ev.qId}`;
       if (!logMap.has(key)) logMap.set(key, ev);
     });
@@ -233,7 +246,7 @@
 
     return {
       updatedAt: Math.max(Date.now(), loc.updatedAt || 0, rem.updatedAt || 0),
-      resetAt,
+      resetAt: 0,
       mastery: mergedMastery,
       masteryLog: mergedLog
     };
@@ -289,16 +302,23 @@
     }
   }
 
-  function applyQrSyncFromString(rawInput, sourceLabel) {
+  function isReplaceModeSelected() {
+    const radio = document.querySelector('input[name="sync-apply-mode"]:checked');
+    return !radio || radio.value === 'replace';
+  }
+
+  function applyQrSyncFromString(rawInput, sourceLabel, forceReplace) {
     if (!hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
     const remoteSnap = decodeQrMasteryToken(rawInput);
-    const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap, true);
-    saveSyncMeta({ resetAt: merged.resetAt || 0 });
+    const replaceLocal = typeof forceReplace === 'boolean' ? forceReplace : isReplaceModeSelected();
+    const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap, true, replaceLocal);
+    saveSyncMeta({ resetAt: 0 });
     hooks.applyMergedSnapshot(merged);
     refreshQrDisplay();
     const stats = countMasteryStats(merged.mastery);
+    const modeNote = replaceLocal ? 'exact mirror applied' : 'combined with this device';
     showModalMessage(
-      `Mastery synced via ${sourceLabel || 'QR Sync Link'}! Now tracking ${stats.totalTracked} questions (${stats.mastered} mastered, ${stats.review} needs review).`,
+      `Mastery synced via ${sourceLabel || 'QR Sync Link'} (${modeNote})! Now tracking ${stats.totalTracked} questions (${stats.mastered} mastered, ${stats.review} needs review).`,
       'success'
     );
   }
@@ -512,8 +532,8 @@
     if (!incoming || typeof incoming !== 'object' || !incoming.mastery) {
       throw new Error('Selected file is not a valid mastery backup (.json).');
     }
-    const merged = mergeSnapshots(hooks.getLocalSnapshot(), incoming, false);
-    saveSyncMeta({ resetAt: merged.resetAt || 0 });
+    const merged = mergeSnapshots(hooks.getLocalSnapshot(), incoming, false, isReplaceModeSelected());
+    saveSyncMeta({ resetAt: 0 });
     hooks.applyMergedSnapshot(merged);
     refreshQrDisplay();
     const stats = countMasteryStats(merged.mastery);
