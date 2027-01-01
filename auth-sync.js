@@ -892,9 +892,8 @@
   }
 
   function bindSyncUI() {
-    [$('btn-header-auth'), $('btn-mastery-sync'), $('btn-sync-resume-session')].forEach((btn) => {
-      if (btn) btn.addEventListener('click', () => openSyncModal(false));
-    });
+    const headerSyncBtn = $('btn-header-auth');
+    if (headerSyncBtn) headerSyncBtn.addEventListener('click', () => openSyncModal(false));
 
     const incSessCb = $('sync-include-session-cb');
     if (incSessCb) {
