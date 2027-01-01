@@ -1505,6 +1505,185 @@
     });
   }
 
+  function buildMasteryProgressCanvas() {
+    const isDark = document.body.getAttribute('data-theme') === 'dark';
+    const isCream = document.body.getAttribute('data-theme') === 'cream';
+    const colors = isDark
+      ? {
+          bg: '#0d1117', card: '#161b22', subcard: '#1f2631', border: '#30363d',
+          text: '#e6edf3', heading: '#ffffff', muted: '#8b949e', accent: '#58a6ff',
+          green: '#3fb950', amber: '#ff9900', divider: '#262c36'
+        }
+      : {
+          bg: isCream ? '#f7f1db' : '#f4f6f9', card: isCream ? '#fdf9e7' : '#ffffff',
+          subcard: isCream ? '#f5eed4' : '#f7f9fc', border: isCream ? '#d6cba2' : '#d5dde6',
+          text: '#16191f', heading: '#0f1419', muted: '#545b64', accent: '#006699',
+          green: '#1d8102', amber: '#d97706', divider: isCream ? '#e6ddb8' : '#e5eaf0'
+        };
+
+    const total = state.bank.length || 300;
+    let mastered = 0;
+    let review = 0;
+    let unseen = 0;
+    let totalAttempts = 0;
+    let totalCorrect = 0;
+    let latestAnsweredAt = 0;
+
+    const perDomain = {};
+    Object.keys(DOMAIN_META).forEach((d) => {
+      perDomain[d] = { total: 0, mastered: 0, review: 0, unseen: 0, attempts: 0, correct: 0 };
+    });
+
+    state.bank.forEach((q) => {
+      const b = perDomain[q.domain];
+      const rec = state.mastery[q.id];
+      const st = getQuestionMasteryStatus(q.id);
+      if (b) b.total += 1;
+      if (st === 'mastered') { mastered += 1; if (b) b.mastered += 1; }
+      else if (st === 'review') { review += 1; if (b) b.review += 1; }
+      else { unseen += 1; if (b) b.unseen += 1; }
+      if (rec && rec.attempts) {
+        totalAttempts += rec.attempts;
+        totalCorrect += rec.correct || 0;
+        if (rec.lastSeenAt && rec.lastSeenAt > latestAnsweredAt) latestAnsweredAt = rec.lastSeenAt;
+        if (b) { b.attempts += rec.attempts; b.correct += rec.correct || 0; }
+      }
+    });
+
+    const accPct = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
+
+    const W = 1040;
+    const padX = 48;
+    const innerW = W - padX * 2;
+    const H = 640;
+    const dpr = 2;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.textBaseline = 'top';
+    const fontBase = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+    ctx.fillStyle = colors.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = colors.card;
+    ctx.fillRect(16, 16, W - 32, H - 32);
+    ctx.strokeStyle = colors.border;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(16, 16, W - 32, H - 32);
+
+    // Top Pearson VUE blue + AWS orange bar
+    ctx.fillStyle = '#006699';
+    ctx.fillRect(16, 16, W - 32, 6);
+    ctx.fillStyle = '#ff9900';
+    ctx.fillRect(16, 22, W - 32, 3);
+
+    let y = 42;
+    ctx.font = `700 15px ${fontBase}`;
+    ctx.fillStyle = colors.accent;
+    ctx.fillText('AWS Certified Generative AI Developer — Professional (AIP-C01)  •  Mastery Progress Report', padX, y);
+    y += 28;
+
+    ctx.font = `800 24px ${fontBase}`;
+    ctx.fillStyle = colors.heading;
+    ctx.fillText(`${total}-Question Bank Blueprint Mastery Snapshot`, padX, y);
+    y += 42;
+
+    // 4 Stat Cards
+    const gap = 14;
+    const cardW = (innerW - gap * 3) / 4;
+    const cards = [
+      { label: 'MASTERED (2+ STREAK)', val: `${mastered}`, sub: `of ${total} questions`, accent: colors.green },
+      { label: 'NEEDS REVIEW', val: `${review}`, sub: '1-streak or missed', accent: colors.amber },
+      { label: 'UNSEEN', val: `${unseen}`, sub: 'remaining in bank', accent: colors.heading },
+      { label: 'OVERALL ACCURACY', val: totalAttempts > 0 ? `${accPct}%` : '—', sub: totalAttempts > 0 ? `${totalCorrect} / ${totalAttempts} attempts` : 'No attempts yet', accent: colors.accent }
+    ];
+    cards.forEach((st, i) => {
+      const bx = padX + i * (cardW + gap);
+      ctx.fillStyle = colors.subcard;
+      ctx.strokeStyle = colors.border;
+      ctx.lineWidth = 1;
+      ctx.fillRect(bx, y, cardW, 96);
+      ctx.strokeRect(bx, y, cardW, 96);
+
+      ctx.font = `700 11.5px ${fontBase}`;
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(st.label, bx + 14, y + 12);
+
+      ctx.font = `800 30px ${fontBase}`;
+      ctx.fillStyle = st.accent;
+      ctx.fillText(st.val, bx + 14, y + 34);
+
+      ctx.font = `500 12px ${fontBase}`;
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(st.sub, bx + 14, y + 72);
+    });
+    y += 120;
+
+    // Per-Domain Mastery Breakdown Bars
+    ctx.font = `700 17px ${fontBase}`;
+    ctx.fillStyle = colors.heading;
+    ctx.fillText('Mastery by Official AWS AIP-C01 Domain', padX, y);
+    y += 30;
+
+    Object.keys(DOMAIN_META).forEach((d) => {
+      const meta = DOMAIN_META[d];
+      const b = perDomain[d];
+      const mW = b.total ? (innerW * b.mastered) / b.total : 0;
+      const rW = b.total ? (innerW * b.review) / b.total : 0;
+      const dAcc = b.attempts > 0 ? `  •  ${Math.round((b.correct / b.attempts) * 100)}% acc` : '';
+
+      ctx.font = `700 14.5px ${fontBase}`;
+      ctx.fillStyle = colors.text;
+      ctx.fillText(`${meta.name} (${meta.weight}%)`, padX, y);
+
+      const statStr = `${b.mastered} mastered · ${b.review} review · ${b.unseen}/${b.total} unseen${dAcc}`;
+      ctx.font = `600 13.5px ${fontBase}`;
+      ctx.fillStyle = colors.muted;
+      const sW = ctx.measureText(statStr).width;
+      ctx.fillText(statStr, padX + innerW - sW, y + 1);
+
+      const barY = y + 23;
+      ctx.fillStyle = colors.divider;
+      ctx.fillRect(padX, barY, innerW, 13);
+      if (mW > 0) {
+        ctx.fillStyle = colors.green;
+        ctx.fillRect(padX, barY, Math.max(4, mW), 13);
+      }
+      if (rW > 0) {
+        ctx.fillStyle = colors.amber;
+        ctx.fillRect(padX + mW, barY, Math.max(4, rW), 13);
+      }
+      y += 56;
+    });
+
+    // Footer (Read-only snapshot — base site URL only, NEVER includes #qr= sync token)
+    const lastTxt = latestAnsweredAt ? `Last practiced ${formatActivityTimestamp(latestAnsweredAt)}` : `Snapshot ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    ctx.font = `600 13px ${fontBase}`;
+    ctx.fillStyle = colors.muted;
+    ctx.fillText(`${lastTxt}  •  Read-only progress snapshot  •  calcomsci.github.io/AWS-GenAI-Practice-Exam`, padX, y + 16);
+
+    return { canvas, mastered, review, total, totalAttempts, accPct };
+  }
+
+  async function shareMasteryProgress() {
+    const info = buildMasteryProgressCanvas();
+    const blob = await canvasToBlobAsync(info.canvas);
+    if (!blob) return;
+
+    const accBit = info.totalAttempts > 0 ? ` (${info.accPct}% accuracy)` : '';
+    const caption = `Tracking my AWS Certified Generative AI Developer - Professional (AIP-C01) prep: ${info.mastered}/${info.total} mastered, ${info.review} in review${accBit}! #AWS #GenAI #AIPC01`;
+
+    await openShareModal({
+      title: 'Share Your Mastery Progress (Read-Only Snapshot)',
+      filename: `AIP-C01-Mastery-${info.mastered}-of-${info.total}.png`,
+      blob,
+      caption
+    });
+  }
+
   // ---------- Start Session ----------
   function startSession({ mode, questions, shuffle, shuffleOptions = true, showHints }) {
     const ordered = shuffle ? shuffleArray(questions) : questions.slice();
@@ -2738,6 +2917,11 @@
         toggleStudyFiltersBtn.setAttribute('aria-expanded', String(willShow));
         toggleStudyFiltersBtn.textContent = willShow ? 'More Filters & Options ▴' : 'More Filters & Options ▾';
       });
+    }
+
+    const shareMasteryBtn = $('btn-share-mastery');
+    if (shareMasteryBtn) {
+      shareMasteryBtn.addEventListener('click', shareMasteryProgress);
     }
 
     $('btn-reset-mastery').addEventListener('click', () => {
