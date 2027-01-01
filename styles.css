@@ -943,7 +943,25 @@ body.in-exam-session .site-footer {
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+.sync-session-toggle {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.42rem;
   margin-bottom: 0.6rem;
+  padding: 0.38rem 0.55rem;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-radius: 3px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.sync-session-toggle input {
+  margin-top: 0.14rem;
 }
 .btn-copy-confirmed {
   background: var(--green) !important;

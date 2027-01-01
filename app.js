@@ -3480,6 +3480,19 @@
             mastery: state.mastery || {},
             masteryLog: state.masteryLog || []
           }),
+          getActiveSession: () => {
+            if (state.session && Array.isArray(state.session.questionIds) && state.session.questionIds.length) {
+              return state.session;
+            }
+            try {
+              const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
+              const parsed = raw ? JSON.parse(raw) : null;
+              return (parsed && Array.isArray(parsed.questionIds) && parsed.questionIds.length) ? parsed : null;
+            } catch (_) {
+              return null;
+            }
+          },
+          getQuestionMetaById: (qId) => state.bankById[qId] || null,
           applyMergedSnapshot: (merged) => {
             if (!merged || typeof merged !== 'object') return;
             state.mastery = merged.mastery && typeof merged.mastery === 'object' ? merged.mastery : {};
@@ -3491,6 +3504,22 @@
             if ($('view-home').classList.contains('active')) {
               renderHome();
             }
+          },
+          applySyncedSession: (syncedSession) => {
+            if (!syncedSession || !Array.isArray(syncedSession.questionIds) || !syncedSession.questionIds.length) return;
+            try {
+              localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(syncedSession));
+            } catch (_) {}
+            if ($('view-home').classList.contains('active')) {
+              renderHome();
+            }
+          },
+          resumeSyncedSession: () => {
+            const saved = loadSavedSession();
+            if (!saved) return;
+            saved.paused = false;
+            state.session = saved;
+            openActiveSession();
           }
         });
       }

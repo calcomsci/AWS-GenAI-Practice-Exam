@@ -96,6 +96,7 @@
         </div>
         <div class="resume-actions">
           <button type="button" id="btn-resume" class="btn btn-primary btn-sm">Resume Session</button>
+          <button type="button" id="btn-sync-resume-session" class="btn btn-outline btn-sm">Sync to Device (QR)</button>
           <button type="button" id="btn-discard-saved" class="btn btn-ghost btn-sm">Discard</button>
         </div>
       </div>
@@ -819,22 +820,27 @@
       </div>
       <div class="pv-modal-body">
         <div id="auth-modal-feedback" class="auth-feedback-banner hidden" role="status"></div>
+        <button type="button" id="btn-resume-synced-session" class="btn btn-primary btn-sm btn-block hidden" style="margin-bottom:0.75rem;">Resume Synced Session →</button>
 
         <p class="auth-lead">
-          Sync your <strong>300-question Mastery Bank</strong> across your own devices with <strong>zero setup or login</strong>. Active exam sessions stay local to each device. <em>(Keep this link private for your own devices—use <strong>Save Mastery Snapshot</strong> in the Mastery Progress tab to export a read-only image.)</em>
+          Sync your <strong>300-question Mastery Bank</strong> (plus any <strong>Study or Timed Exam session in progress</strong>) across your own devices with <strong>zero setup or login</strong>. <em>(Keep this link private—use <strong>Save Mastery Snapshot</strong> in the Mastery Progress tab to export a read-only image.)</em>
         </p>
 
         <!-- Primary Zero-Setup QR Code & 1-Tap Link -->
         <div class="qr-sync-card">
           <div class="qr-canvas-shell">
-            <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="240" height="240" aria-label="QR code containing your 300-question mastery progress"></canvas>
+            <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="240" height="240" aria-label="QR code containing your mastery and session progress"></canvas>
           </div>
           <div class="qr-sync-details">
             <div class="auth-portable-title">1. Scan QR Code or Send 1-Tap Sync Link</div>
             <p class="auth-portable-desc">
-              Point your phone camera at this QR code and tap the banner to sync instantly—or copy, text, or email the 1-tap link to your other device (automatically copies to clipboard too).
+              Point your phone camera at this QR code and tap the banner to pick up right where you left off—or copy, text, or email the 1-tap link to your other device.
             </p>
             <div id="sync-qr-meta" class="sync-qr-meta">Generating QR code…</div>
+            <label id="sync-include-session-wrap" class="sync-session-toggle hidden">
+              <input type="checkbox" id="sync-include-session-cb" checked />
+              <span id="sync-include-session-label">Include active session in progress</span>
+            </label>
             <div class="pair-send-actions">
               <button type="button" id="btn-copy-qr-link" class="btn btn-primary btn-xs">Copy 1-Tap Link</button>
               <a id="btn-text-qr-link" class="btn btn-outline btn-xs" href="#">Text Link (SMS)</a>

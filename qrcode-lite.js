@@ -72,10 +72,18 @@
     [532, 22, 8, 37, 1, 38],   // V13 (331 byte cap)
     [581, 24, 4, 40, 5, 41],   // V14 (362 byte cap)
     [655, 24, 5, 41, 5, 42],   // V15 (412 byte cap)
-    [733, 28, 7, 45, 3, 46]    // V16 (450 byte cap)
+    [733, 28, 7, 45, 3, 46],   // V16 (450 byte cap)
+    [815, 28, 10, 46, 1, 47],  // V17 (504 byte cap)
+    [901, 26, 9, 43, 4, 44],   // V18 (560 byte cap)
+    [991, 26, 3, 44, 11, 45],  // V19 (624 byte cap)
+    [1085, 26, 3, 41, 13, 42], // V20 (666 byte cap)
+    [1156, 26, 17, 42, 0, 43], // V21 (711 byte cap)
+    [1258, 28, 17, 46, 0, 47], // V22 (779 byte cap)
+    [1364, 28, 4, 47, 14, 48], // V23 (857 byte cap)
+    [1474, 28, 6, 45, 14, 46]  // V24 (911 byte cap)
   ];
 
-  // ISO/IEC 18004 Annex E — Alignment pattern center coordinates for Versions 1..16
+  // ISO/IEC 18004 Annex E — Alignment pattern center coordinates for Versions 1..24
   const ALIGN_POS = [
     null,
     [],
@@ -93,7 +101,15 @@
     [6, 34, 62],
     [6, 26, 46, 66],
     [6, 26, 48, 70],
-    [6, 26, 50, 74]
+    [6, 26, 50, 74],
+    [6, 30, 54, 78],
+    [6, 30, 56, 82],
+    [6, 30, 58, 86],
+    [6, 34, 62, 90],
+    [6, 28, 50, 72, 94],
+    [6, 26, 50, 74, 98],
+    [6, 30, 54, 78, 102],
+    [6, 28, 54, 80, 106]
   ];
 
   function chooseVersion(byteLen) {
@@ -104,7 +120,7 @@
       const neededBits = 4 + countBits + byteLen * 8;
       if (neededBits <= dataCodewords * 8) return v;
     }
-    throw new Error(`Payload too large for QR V16-M (${byteLen} bytes)`);
+    throw new Error(`Payload too large for QR V24-M (${byteLen} bytes)`);
   }
 
   function buildCodewords(bytes, version) {

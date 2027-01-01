@@ -9,7 +9,11 @@
 
   let hooks = {
     getLocalSnapshot: null,
-    applyMergedSnapshot: null
+    applyMergedSnapshot: null,
+    getActiveSession: null,
+    applySyncedSession: null,
+    resumeSyncedSession: null,
+    getQuestionMetaById: null
   };
 
   let syncState = {
@@ -75,13 +79,37 @@
     return n < 10 ? `Q0${n}` : `Q${n}`;
   }
 
-  // ---------- 75-Byte Bit-Packed 300-Question Mastery Codec ----------
-  // 2 bits per question:
-  //   0 (00) = Unseen
-  //   1 (01) = Needs Review (0 streak / missed)
-  //   2 (10) = Needs Review (1 streak / got right once)
-  //   3 (11) = Mastered (2+ streak)
-  function encodeQrMasteryToken(snap) {
+  // ---------- 75-Byte Bit-Packed Mastery (v1) + Optional Active Session (v2) Codec ----------
+  // Mastery: 2 bits per question -> 0=Unseen, 1=Needs Review (0-streak), 2=1-Streak, 3=Mastered (2+ streak)
+  const OPT_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  function packOptionMask(arr) {
+    let mask = 0;
+    (Array.isArray(arr) ? arr : []).forEach((id) => {
+      const idx = OPT_LETTERS.indexOf(String(id || '').toUpperCase());
+      if (idx >= 0) mask |= (1 << idx);
+    });
+    return mask;
+  }
+
+  function unpackOptionMask(mask) {
+    const out = [];
+    for (let i = 0; i < OPT_LETTERS.length; i++) {
+      if ((mask >>> i) & 1) out.push(OPT_LETTERS[i]);
+    }
+    return out;
+  }
+
+  function isOrderingAnswer(qId, ansArr) {
+    if (!Array.isArray(ansArr) || !ansArr.length) return false;
+    if (hooks.getQuestionMetaById) {
+      const q = hooks.getQuestionMetaById(qId);
+      if (q && q.type === 'ordering') return true;
+    }
+    return false;
+  }
+
+  function packMasteryBytes(snap) {
     const mastery = (snap && snap.mastery) || {};
     const resetAt = Number(snap && snap.resetAt) || 0;
     let latestMs = 0;
@@ -95,27 +123,108 @@
       if ((rec.lastSeenAt || 0) <= resetAt) return;
       if (rec.lastSeenAt > latestMs) latestMs = rec.lastSeenAt;
 
-      let stateCode = 1; // missed / 0 streak
-      if (rec.lastCorrect && (rec.streak || 0) >= 2) stateCode = 3; // mastered
-      else if (rec.lastCorrect && (rec.streak || 0) === 1) stateCode = 2; // 1-streak
+      let stateCode = 1;
+      if (rec.lastCorrect && (rec.streak || 0) >= 2) stateCode = 3;
+      else if (rec.lastCorrect && (rec.streak || 0) === 1) stateCode = 2;
 
       const byteIdx = idx >>> 2;
       const bitShift = (idx & 3) * 2;
       packed[byteIdx] |= (stateCode << bitShift);
     });
 
-    // Trim trailing zero bytes so early progress yields an extra-crisp QR code
     let trimmedLen = PACKED_BYTES;
     while (trimmedLen > 0 && packed[trimmedLen - 1] === 0) trimmedLen--;
+    return { packed: packed.subarray(0, trimmedLen), latestMs, resetAt };
+  }
 
-    const buf = new Uint8Array(9 + trimmedLen);
+  function encodeQrMasteryToken(snap, activeSession = null) {
+    const { packed, latestMs, resetAt } = packMasteryBytes(snap);
+    const hasSession = Boolean(activeSession && Array.isArray(activeSession.questionIds) && activeSession.questionIds.length);
+
+    if (!hasSession) {
+      const buf = new Uint8Array(9 + packed.length);
+      const view = new DataView(buf.buffer);
+      buf[0] = 1; // v1: Mastery only
+      view.setUint32(1, Math.floor(latestMs / 60000) >>> 0, false);
+      view.setUint32(5, Math.floor(resetAt / 60000) >>> 0, false);
+      if (packed.length > 0) buf.set(packed, 9);
+      return '1.' + base64UrlEncode(buf);
+    }
+
+    // v2: Mastery + Active Study/Exam Session
+    const qIds = activeSession.questionIds.slice(0, 255);
+    const sessionBytes = [];
+    const flags =
+      (activeSession.mode === 'exam' ? 1 : 0) |
+      (activeSession.showHints ? 2 : 0) |
+      (activeSession.optionOrders && Object.keys(activeSession.optionOrders).length ? 4 : 0);
+
+    const curIdx = Math.min(255, Math.max(0, Number(activeSession.currentIndex) || 0));
+    const elapsed = Math.min(65535, Math.max(0, Math.floor(Number(activeSession.elapsedSec) || 0)));
+    const remRaw = activeSession.mode === 'exam'
+      ? Math.min(65534, Math.max(0, Math.floor(Number(activeSession.remainingSec) || 0)))
+      : 65535;
+    const qElapsed = Math.min(255, Math.max(0, Math.floor(Number(activeSession.questionElapsedSec) || 0)));
+
+    sessionBytes.push(
+      flags,
+      curIdx,
+      (elapsed >>> 8) & 0xff, elapsed & 0xff,
+      (remRaw >>> 8) & 0xff, remRaw & 0xff,
+      qElapsed,
+      qIds.length
+    );
+
+    qIds.forEach((qId) => {
+      const qIdx = Math.max(0, parseQIndex(qId));
+      const ans = (activeSession.answers && activeSession.answers[qId]) || [];
+      const struck = (activeSession.struck && activeSession.struck[qId]) || [];
+      const hLvl = Math.min(3, Math.max(0, Number(activeSession.hintLevel && activeSession.hintLevel[qId]) || 0));
+      const hasAns = Array.isArray(ans) && ans.length > 0;
+      const isOrd = hasAns && isOrderingAnswer(qId, ans);
+      const hasStruck = Array.isArray(struck) && struck.length > 0;
+
+      const word =
+        (qIdx & 0x1ff) |
+        (activeSession.checked && activeSession.checked[qId] ? (1 << 9) : 0) |
+        (activeSession.flagged && activeSession.flagged[qId] ? (1 << 10) : 0) |
+        (activeSession.revealed && activeSession.revealed[qId] ? (1 << 11) : 0) |
+        (hasAns ? (1 << 12) : 0) |
+        (hasStruck ? (1 << 13) : 0) |
+        (isOrd ? (1 << 14) : 0) |
+        (hLvl > 0 ? (1 << 15) : 0);
+
+      sessionBytes.push((word >>> 8) & 0xff, word & 0xff);
+
+      if (hasAns) {
+        if (isOrd) {
+          const steps = ans.slice(0, 6);
+          sessionBytes.push(steps.length);
+          for (let i = 0; i < steps.length; i += 2) {
+            const hi = Math.max(0, OPT_LETTERS.indexOf(String(steps[i]).toUpperCase())) & 0x0f;
+            const lo = (i + 1 < steps.length)
+              ? (Math.max(0, OPT_LETTERS.indexOf(String(steps[i + 1]).toUpperCase())) & 0x0f)
+              : 0;
+            sessionBytes.push((hi << 4) | lo);
+          }
+        } else {
+          sessionBytes.push(packOptionMask(ans));
+        }
+      }
+      if (hasStruck) sessionBytes.push(packOptionMask(struck));
+      if (hLvl > 0) sessionBytes.push(hLvl);
+    });
+
+    const buf = new Uint8Array(10 + packed.length + sessionBytes.length);
     const view = new DataView(buf.buffer);
-    buf[0] = 1; // Format version 1
+    buf[0] = 2; // v2: Mastery + Active Session
     view.setUint32(1, Math.floor(latestMs / 60000) >>> 0, false);
     view.setUint32(5, Math.floor(resetAt / 60000) >>> 0, false);
-    if (trimmedLen > 0) buf.set(packed.subarray(0, trimmedLen), 9);
+    buf[9] = packed.length;
+    if (packed.length > 0) buf.set(packed, 10);
+    buf.set(sessionBytes, 10 + packed.length);
 
-    return '1.' + base64UrlEncode(buf);
+    return '2.' + base64UrlEncode(buf);
   }
 
   function decodeQrMasteryToken(rawInput) {
@@ -129,20 +238,25 @@
       if (queryMatch) token = queryMatch[1];
     }
 
-    if (token.startsWith('1.')) token = token.slice(2);
+    if (token.startsWith('1.') || token.startsWith('2.')) token = token.slice(2);
     const buf = base64UrlDecode(token);
-    if (buf.length < 9 || buf[0] !== 1) {
+    if (buf.length < 9 || (buf[0] !== 1 && buf[0] !== 2)) {
       throw new Error('Unrecognized QR sync link format.');
     }
 
+    const fmtVer = buf[0];
     const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const latestMs = view.getUint32(1, false) * 60000 || Date.now();
     const resetMs = view.getUint32(5, false) * 60000;
     const mastery = {};
 
-    const dataLen = Math.min(PACKED_BYTES, buf.length - 9);
+    const masteryOffset = fmtVer === 1 ? 9 : 10;
+    const dataLen = fmtVer === 1
+      ? Math.min(PACKED_BYTES, buf.length - 9)
+      : Math.min(PACKED_BYTES, buf[9], Math.max(0, buf.length - 10));
+
     for (let byteIdx = 0; byteIdx < dataLen; byteIdx++) {
-      const b = buf[9 + byteIdx];
+      const b = buf[masteryOffset + byteIdx];
       if (b === 0) continue;
       for (let slot = 0; slot < 4; slot++) {
         const stateCode = (b >>> (slot * 2)) & 3;
@@ -160,17 +274,113 @@
       }
     }
 
+    let session = null;
+    if (fmtVer === 2) {
+      let pos = masteryOffset + dataLen;
+      if (pos + 8 <= buf.length) {
+        const flags = buf[pos++];
+        const currentIndex = buf[pos++];
+        const elapsedSec = (buf[pos++] << 8) | buf[pos++];
+        const remRaw = (buf[pos++] << 8) | buf[pos++];
+        const questionElapsedSec = buf[pos++];
+        const count = buf[pos++];
+
+        const mode = (flags & 1) ? 'exam' : 'study';
+        const showHints = Boolean(flags & 2);
+        const questionIds = [];
+        const answers = {};
+        const struck = {};
+        const flagged = {};
+        const checked = {};
+        const revealed = {};
+        const hintLevel = {};
+        const seen = {};
+
+        for (let i = 0; i < count && pos + 2 <= buf.length; i++) {
+          const word = (buf[pos++] << 8) | buf[pos++];
+          const qIdx = word & 0x1ff;
+          const qId = formatQId(qIdx);
+          questionIds.push(qId);
+
+          const isChecked = Boolean(word & (1 << 9));
+          const isFlagged = Boolean(word & (1 << 10));
+          const isRevealed = Boolean(word & (1 << 11));
+          const hasAns = Boolean(word & (1 << 12));
+          const hasStruck = Boolean(word & (1 << 13));
+          const isOrd = Boolean(word & (1 << 14));
+          const hasHint = Boolean(word & (1 << 15));
+
+          if (isChecked) checked[qId] = true;
+          if (isFlagged) flagged[qId] = true;
+          if (isRevealed) revealed[qId] = true;
+
+          if (hasAns && pos < buf.length) {
+            if (isOrd) {
+              const stepCount = Math.min(6, buf[pos++]);
+              const seq = [];
+              for (let s = 0; s < stepCount && pos < buf.length; s += 2) {
+                const pair = buf[pos++];
+                const hi = (pair >>> 4) & 0x0f;
+                const lo = pair & 0x0f;
+                if (OPT_LETTERS[hi]) seq.push(OPT_LETTERS[hi]);
+                if (s + 1 < stepCount && OPT_LETTERS[lo]) seq.push(OPT_LETTERS[lo]);
+              }
+              if (seq.length) answers[qId] = seq;
+            } else {
+              answers[qId] = unpackOptionMask(buf[pos++]);
+            }
+          }
+          if (hasStruck && pos < buf.length) {
+            struck[qId] = unpackOptionMask(buf[pos++]);
+          }
+          if (hasHint && pos < buf.length) {
+            hintLevel[qId] = buf[pos++];
+          }
+          if (i <= currentIndex || hasAns || isChecked || isFlagged) {
+            seen[qId] = true;
+          }
+        }
+
+        if (questionIds.length) {
+          session = {
+            mode,
+            questionIds,
+            optionOrders: {},
+            currentIndex: Math.min(currentIndex, questionIds.length - 1),
+            answers,
+            struck,
+            flagged,
+            checked,
+            revealed,
+            hintLevel,
+            seen,
+            highlights: {},
+            textStrikes: {},
+            scratchpad: '',
+            timerHidden: false,
+            showHints: mode === 'study' ? showHints : false,
+            remainingSec: mode === 'exam' ? (remRaw === 65535 ? 180 * 60 : remRaw) : 0,
+            elapsedSec,
+            questionElapsedSec,
+            questionTimerStopped: Boolean(checked[questionIds[Math.min(currentIndex, questionIds.length - 1)]]),
+            startedAt: Date.now() - elapsedSec * 1000,
+            paused: true
+          };
+        }
+      }
+    }
+
     return {
       updatedAt: latestMs,
       resetAt: resetMs,
       mastery,
-      masteryLog: []
+      masteryLog: [],
+      session
     };
   }
 
-  function buildQrSyncUrl(snap) {
-    const token = encodeQrMasteryToken(snap);
-    // Always target the live GitHub Pages URL when running on 127.0.0.1 so scanning from laptop -> phone works immediately
+  function buildQrSyncUrl(snap, activeSession = null) {
+    const token = encodeQrMasteryToken(snap, activeSession);
     const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
     const base = isLocal ? LIVE_EXAM_URL : `${window.location.origin}${window.location.pathname}`;
     return `${base}#qr=${token}`;
@@ -273,10 +483,32 @@
   }
 
   // ---------- Render Instant QR Code (Zero Setup, Offline Capable) ----------
+  function getIncludedSessionForQr() {
+    const activeSess = hooks.getActiveSession ? hooks.getActiveSession() : null;
+    const toggleWrap = $('sync-include-session-wrap');
+    const toggleCb = $('sync-include-session-cb');
+    const toggleLbl = $('sync-include-session-label');
+
+    if (!activeSess || !Array.isArray(activeSess.questionIds) || !activeSess.questionIds.length) {
+      if (toggleWrap) toggleWrap.classList.add('hidden');
+      return null;
+    }
+
+    if (toggleWrap) toggleWrap.classList.remove('hidden');
+    if (toggleLbl) {
+      const modeName = activeSess.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
+      const qNum = (activeSess.currentIndex || 0) + 1;
+      const answeredCount = Object.keys(activeSess.answers || {}).filter((k) => (activeSess.answers[k] || []).length > 0).length;
+      toggleLbl.textContent = `Include active session (${modeName} — Q${qNum} of ${activeSess.questionIds.length}, ${answeredCount} answered)`;
+    }
+    return (!toggleCb || toggleCb.checked) ? activeSess : null;
+  }
+
   function refreshQrDisplay() {
     if (!hooks.getLocalSnapshot) return;
     const snap = hooks.getLocalSnapshot();
-    const url = buildQrSyncUrl(snap);
+    const sessionForQr = getIncludedSessionForQr();
+    const url = buildQrSyncUrl(snap, sessionForQr);
     syncState.currentSyncUrl = url;
 
     const canvas = $('sync-qr-canvas');
@@ -287,8 +519,11 @@
       try {
         const qr = window.AipQrCode.drawToCanvas(canvas, url, 240);
         if (metaEl) {
-          metaEl.textContent = stats.totalTracked > 0
-            ? `Encodes ${stats.totalTracked} tracked questions (${stats.mastered} mastered, ${stats.review} review) • QR V${qr.version}`
+          const sessTag = sessionForQr
+            ? ` + ${sessionForQr.mode === 'exam' ? 'Timed Exam' : 'Study'} Q${(sessionForQr.currentIndex || 0) + 1}/${sessionForQr.questionIds.length}`
+            : '';
+          metaEl.textContent = (stats.totalTracked > 0 || sessionForQr)
+            ? `Encodes ${stats.totalTracked} mastery items${sessTag} • QR V${qr.version}`
             : `Ready to sync • Answer questions to populate your QR code (QR V${qr.version})`;
         }
       } catch (err) {
@@ -301,19 +536,18 @@
       shareBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
     }
 
-    // Keep real mailto: / sms: hrefs live-synced so OS protocol handoff runs synchronously inside the user click
     const emailLinkEl = $('btn-email-qr-link');
     if (emailLinkEl) {
-      const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
+      const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Progress Sync Link');
       const body = encodeURIComponent(
-        `Open this link on your other device to sync your 300-question AWS AIP-C01 Mastery Bank automatically:\n\n${url}`
+        `Open this link on your other device to sync your AWS AIP-C01 progress automatically:\n\n${url}`
       );
       emailLinkEl.href = `mailto:?subject=${subject}&body=${body}`;
     }
 
     const textLinkEl = $('btn-text-qr-link');
     if (textLinkEl) {
-      const body = encodeURIComponent(`AWS AIP-C01 Mastery Sync Link (tap to sync):\n${url}`);
+      const body = encodeURIComponent(`AWS AIP-C01 Progress Sync Link (tap to sync):\n${url}`);
       const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
       textLinkEl.href = isApple ? `sms:&body=${body}` : `sms:?body=${body}`;
     }
@@ -331,11 +565,24 @@
     const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap, true, replaceLocal);
     saveSyncMeta({ resetAt: 0 });
     hooks.applyMergedSnapshot(merged);
+
+    let sessionMsg = '';
+    const resumeBtn = $('btn-resume-synced-session');
+    if (remoteSnap.session && hooks.applySyncedSession) {
+      hooks.applySyncedSession(remoteSnap.session);
+      const s = remoteSnap.session;
+      const modeName = s.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
+      sessionMsg = ` Active ${modeName} restored at Question ${(s.currentIndex || 0) + 1} of ${s.questionIds.length} (paused).`;
+      if (resumeBtn) resumeBtn.classList.remove('hidden');
+    } else if (resumeBtn) {
+      resumeBtn.classList.add('hidden');
+    }
+
     refreshQrDisplay();
     const stats = countMasteryStats(merged.mastery);
     const modeNote = replaceLocal ? 'exact mirror applied' : 'combined with this device';
     showModalMessage(
-      `Mastery synced via ${sourceLabel || 'QR Sync Link'} (${modeNote})! Now tracking ${stats.totalTracked} questions (${stats.mastered} mastered, ${stats.review} needs review).`,
+      `Synced via ${sourceLabel || 'QR Sync Link'} (${modeNote})! Mastery: ${stats.totalTracked} tracked (${stats.mastered} mastered, ${stats.review} review).${sessionMsg}`,
       'success'
     );
   }
@@ -603,6 +850,8 @@
     if (!modal) return;
     const fb = $('auth-modal-feedback');
     if (fb && !keepFeedback) fb.classList.add('hidden');
+    const resumeBtn = $('btn-resume-synced-session');
+    if (resumeBtn && !keepFeedback) resumeBtn.classList.add('hidden');
     renderSyncUI();
     modal.classList.remove('hidden');
   }
@@ -643,9 +892,22 @@
   }
 
   function bindSyncUI() {
-    [$('btn-header-auth'), $('btn-mastery-sync')].forEach((btn) => {
+    [$('btn-header-auth'), $('btn-mastery-sync'), $('btn-sync-resume-session')].forEach((btn) => {
       if (btn) btn.addEventListener('click', () => openSyncModal(false));
     });
+
+    const incSessCb = $('sync-include-session-cb');
+    if (incSessCb) {
+      incSessCb.addEventListener('change', () => refreshQrDisplay());
+    }
+
+    const resumeSyncedBtn = $('btn-resume-synced-session');
+    if (resumeSyncedBtn) {
+      resumeSyncedBtn.addEventListener('click', () => {
+        closeSyncModal();
+        if (hooks.resumeSyncedSession) hooks.resumeSyncedSession();
+      });
+    }
 
     const closeBtn = $('btn-close-auth');
     if (closeBtn) closeBtn.addEventListener('click', closeSyncModal);
