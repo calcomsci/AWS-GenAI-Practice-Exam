@@ -100,212 +100,272 @@
         </div>
       </div>
 
-      <!-- Pearson VUE Exam Delivery Launch Header Window -->
-      <div class="pv-window">
-        <div class="pv-window-bar">
-          <span class="pv-window-title">Exam Delivery Launch — AWS Certified Generative AI Developer - Professional (AIP-C01)</span>
-          <span class="pv-window-meta" id="pack-status-badge">Loading Exam Sets…</span>
-        </div>
-        <div class="pv-window-body">
-          <h1 class="pv-launch-heading">Prepare for AWS AIP-C01 Inside a Pearson VUE Exam Shell</h1>
-          <p class="hero-desc">
-            Practice across up to <strong>300 blueprint-weighted scenarios (4 distinct 75-question exam sets)</strong> inside a realistic Pearson VUE AWS testing shell—complete with randomized answer-choice order, Unseen/Missed-first mastery scheduling, top countdown clock, upper-right <strong>Flag for Review</strong>, OnVUE <strong>Scratchpad</strong>, and <strong>Item Review</strong> table.
-          </p>
-          <div class="hero-stats" id="hero-stats">
-            <div class="stat-pill"><strong id="stat-total">75</strong> Questions Loaded</div>
-            <div class="stat-pill"><strong>180</strong> Minutes (03:00:00 Exam Clock)</div>
-            <div class="stat-pill"><strong>750 / 1000</strong> Passing Score</div>
-            <div class="stat-pill"><strong>5</strong> Blueprint Domains</div>
-          </div>
+      <!-- Pearson VUE Portal Navigation Tabs (Directly Below Session Resume Bar) -->
+      <nav class="pv-home-tabs" role="tablist" aria-label="Exam Simulator Sections">
+        <button type="button" class="pv-home-tab active" id="tab-btn-launch" role="tab" aria-selected="true" aria-controls="home-tab-launch" data-home-tab="launch">
+          Launch Exam &amp; Study
+        </button>
+        <button type="button" class="pv-home-tab" id="tab-btn-mastery" role="tab" aria-selected="false" aria-controls="home-tab-mastery" data-home-tab="mastery">
+          Mastery Progress <span class="pv-tab-pill" id="tab-pill-mastery">0 / 300</span>
+        </button>
+        <button type="button" class="pv-home-tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="home-tab-history" data-home-tab="history">
+          Past Attempts <span class="pv-tab-pill" id="tab-pill-history">0</span>
+        </button>
+      </nav>
 
-          <!-- Mastery Progress & Domain Tracker -->
-          <div id="mastery-bar-wrap" class="mastery-bar-wrap">
-            <div class="mastery-title-row">
-              <div class="mastery-title-group">
-                <strong class="mastery-heading">Question Bank Mastery Tracker</strong>
-                <span class="mastery-last-answered" id="mastery-last-answered">Last answered: No questions answered yet</span>
-              </div>
-              <div class="mastery-head-actions">
-                <button type="button" id="btn-mastery-sync" class="btn btn-ghost btn-xs mastery-sync-btn">Sync Devices</button>
-                <button type="button" id="btn-toggle-timeline" class="btn btn-ghost btn-xs" aria-expanded="false">Activity Timeline ▾</button>
-                <button type="button" id="btn-reset-mastery" class="btn btn-ghost btn-xs mastery-reset-btn">Reset Mastery</button>
-              </div>
-            </div>
-            <p class="mastery-explainer">
-              Saved indefinitely in this browser until you click <strong>Reset Mastery</strong>. A question moves to <strong>Mastered</strong> after you answer it correctly <strong>2 times in a row</strong>; questions attempted once or missed stay in <strong>Needs Review</strong> so Study Mode prioritizes unseen and missed items first.
+      <!-- TAB 1: LAUNCH EXAM & STUDY (Calm, Uncluttered First-Visit Landing View) -->
+      <div id="home-tab-launch" class="pv-home-panel active" role="tabpanel" aria-labelledby="tab-btn-launch">
+        <!-- Compact Pearson VUE Exam Delivery Launch Header Window -->
+        <div class="pv-window pv-launch-compact">
+          <div class="pv-window-bar">
+            <span class="pv-window-title">Exam Delivery Launch — AWS Certified Generative AI Developer - Professional (AIP-C01)</span>
+            <span class="pv-window-meta" id="pack-status-badge">Loading Exam Sets…</span>
+          </div>
+          <div class="pv-window-body">
+            <h1 class="pv-launch-heading">Prepare for AWS AIP-C01 Inside a Pearson VUE Exam Shell</h1>
+            <p class="hero-desc">
+              Practice across <strong>300 official-style blueprint scenarios</strong> inside a realistic Pearson VUE testing interface. Choose a full timed simulation or a guided study drill below.
             </p>
-            <div class="mastery-bar-head">
+            <div class="hero-stats" id="hero-stats">
+              <div class="stat-pill"><strong id="stat-total">75</strong> Questions Loaded</div>
+              <div class="stat-pill"><strong>180</strong> Minutes (03:00:00 Exam Clock)</div>
+              <div class="stat-pill"><strong>750 / 1000</strong> Passing Score</div>
+              <div class="stat-pill"><strong>5</strong> Blueprint Domains</div>
+            </div>
+
+            <!-- Thin 1-Line Mastery Teaser Bar (Links to Tab 2) -->
+            <div class="mastery-teaser-bar">
+              <div class="mastery-teaser-left">
+                <strong class="mastery-teaser-label">Mastery:</strong>
+                <span class="mastery-teaser-text" id="mastery-teaser-text">0 mastered · 0 in review · 300 unseen</span>
+                <div class="mastery-track mastery-teaser-track" aria-hidden="true">
+                  <div id="mastery-teaser-fill-mastered" class="mastery-fill-mastered"></div>
+                  <div id="mastery-teaser-fill-review" class="mastery-fill-review"></div>
+                </div>
+              </div>
+              <button type="button" id="btn-open-mastery-tab" class="btn btn-outline btn-xs">View Mastery Table →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Selection Grid (Above the Fold) -->
+        <div class="mode-grid">
+          <!-- Timed Exam Mode Card -->
+          <article class="mode-card mode-exam">
+            <div class="pv-subbar">
+              <span>Full Exam Simulation</span>
+              <span class="pv-subbar-tag">No Hints • No Topic Labels</span>
+            </div>
+            <div class="mode-card-body">
+              <h2>Timed Exam Mode</h2>
+              <p class="mode-desc">
+                Replicates the proctored Pearson VUE AIP-C01 exam: 75 blueprint-weighted questions, <code>03:00:00</code> countdown clock, Highlight/Strikethrough/Scratchpad tools, Item Review table, and scaled 100–1000 scoring.
+              </p>
+              <div class="mode-controls">
+                <div class="form-group" style="margin-bottom: 0.55rem;">
+                  <label for="exam-pack">Exam Set (75 Questions Each)</label>
+                  <select id="exam-pack">
+                    <option value="set1">Exam Set 1 (Q01–Q75 • Core)</option>
+                    <option value="set2">Exam Set 2 (Q76–Q150)</option>
+                    <option value="set3">Exam Set 3 (Q151–Q225)</option>
+                    <option value="set4">Exam Set 4 (Q226–Q300)</option>
+                    <option value="mixed">Random 75 from All Loaded Sets (Blueprint-Weighted)</option>
+                  </select>
+                </div>
+
+                <button type="button" id="btn-toggle-exam-opts" class="filter-drawer-toggle" aria-expanded="false" aria-controls="exam-more-opts">
+                  More Options ▾
+                </button>
+                <div id="exam-more-opts" class="filter-drawer-body hidden">
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="exam-shuffle" checked />
+                    <span>Shuffle question order</span>
+                  </label>
+                  <label class="checkbox-row" style="margin-top: 0.38rem;">
+                    <input type="checkbox" id="exam-shuffle-options" checked />
+                    <span>Shuffle answer choices (A/B/C/D)</span>
+                  </label>
+                </div>
+              </div>
+              <button type="button" id="btn-start-exam" class="btn btn-primary btn-block btn-lg">
+                Launch 75-Question Timed Exam →
+              </button>
+            </div>
+          </article>
+
+          <!-- Study Mode Card -->
+          <article class="mode-card mode-study">
+            <div class="pv-subbar pv-subbar-study">
+              <span>Study &amp; Drill Inside Pearson VUE Shell</span>
+              <span class="pv-subbar-tag">Hints • Instant Dissection</span>
+            </div>
+            <div class="mode-card-body">
+              <h2>Study &amp; Drill Mode</h2>
+              <p class="mode-desc">
+                Practice at your own pace inside the Pearson VUE layout with 3-step hints, instant option-by-option dissections, and Study Guide deep-links. Unseen and missed questions are prioritized automatically.
+              </p>
+
+              <div class="study-filters">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="study-domain">Filter by Domain</label>
+                    <select id="study-domain">
+                      <option value="all">All 5 Domains</option>
+                      <option value="1">Domain 1: FM Integration, Data &amp; Compliance</option>
+                      <option value="2">Domain 2: Implementation &amp; Integration</option>
+                      <option value="3">Domain 3: AI Safety, Security &amp; Governance</option>
+                      <option value="4">Domain 4: Operational Efficiency &amp; Optimization</option>
+                      <option value="5">Domain 5: Testing, Validation &amp; Troubleshooting</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="study-count">Question Count</label>
+                    <select id="study-count">
+                      <option value="10">10 Questions</option>
+                      <option value="20" selected>20 Questions</option>
+                      <option value="35">35 Questions</option>
+                      <option value="all">All Matching</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button type="button" id="btn-toggle-study-filters" class="filter-drawer-toggle" aria-expanded="false" aria-controls="study-more-filters">
+                  More Filters &amp; Options ▾
+                </button>
+
+                <div id="study-more-filters" class="filter-drawer-body hidden">
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="study-pack">Question Bank Set</label>
+                      <select id="study-pack">
+                        <option value="all">All Loaded Sets (300)</option>
+                        <option value="set1">Exam Set 1 (Q01–Q75)</option>
+                        <option value="set2">Exam Set 2 (Q76–Q150)</option>
+                        <option value="set3">Exam Set 3 (Q151–Q225)</option>
+                        <option value="set4">Exam Set 4 (Q226–Q300)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="study-priority">Mastery Priority</label>
+                      <select id="study-priority">
+                        <option value="smart" selected>Smart: Unseen &amp; Missed First</option>
+                        <option value="unseen">Unseen Questions Only</option>
+                        <option value="review">Missed / Needs Review Only</option>
+                        <option value="all">All Matching (Ignore Mastery)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="study-type">Question Format</label>
+                    <select id="study-type">
+                      <option value="all">All Formats</option>
+                      <option value="single">Single Select</option>
+                      <option value="multi">Multi-Select (Pick 2/3)</option>
+                      <option value="ordering">Sequential Ordering</option>
+                    </select>
+                  </div>
+
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="study-shuffle" checked />
+                    <span>Shuffle questions</span>
+                  </label>
+
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="study-shuffle-options" checked />
+                    <span>Shuffle answer choices (A/B/C/D)</span>
+                  </label>
+
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="study-hints" checked />
+                    <span>Underline key constraint &amp; trigger hints in questions</span>
+                  </label>
+                </div>
+              </div>
+
+              <button type="button" id="btn-start-study" class="btn btn-accent btn-block btn-lg">
+                <span>Launch Study Session (<span id="study-match-count">20</span> Questions) →</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- TAB 2: MASTERY PROGRESS (Dedicated Pearson VUE Tabular View) -->
+      <div id="home-tab-mastery" class="pv-home-panel hidden" role="tabpanel" aria-labelledby="tab-btn-mastery">
+        <div class="pv-window">
+          <div class="pv-window-bar">
+            <span class="pv-window-title">Question Bank Mastery Progress — AWS AIP-C01 Blueprint Table</span>
+            <span class="pv-window-meta" id="mastery-last-answered">Last answered: No questions answered yet</span>
+          </div>
+          <div class="pv-window-body">
+            <div class="mastery-title-row">
               <div class="mastery-counts">
                 <span class="mastery-tag mastery-done"><strong id="mastery-mastered-count">0</strong> Mastered (2+ streak)</span>
                 <span class="mastery-tag mastery-review"><strong id="mastery-review-count">0</strong> Needs Review</span>
                 <span class="mastery-tag mastery-unseen"><strong id="mastery-unseen-count">75</strong> Unseen</span>
                 <span class="mastery-tag mastery-accuracy hidden" id="mastery-accuracy-tag">Accuracy: <strong id="mastery-accuracy-val">0%</strong></span>
               </div>
+              <div class="mastery-head-actions">
+                <button type="button" id="btn-mastery-sync" class="btn btn-ghost btn-xs mastery-sync-btn">Sync Devices</button>
+                <button type="button" id="btn-reset-mastery" class="btn btn-ghost btn-xs mastery-reset-btn">Reset Mastery</button>
+              </div>
             </div>
+
+            <p class="mastery-explainer">
+              Saved indefinitely in this browser until you click <strong>Reset Mastery</strong>. A question moves to <strong>Mastered</strong> after <strong>2 correct answers in a row</strong>; questions attempted once or missed stay in <strong>Needs Review</strong>.
+            </p>
+
             <div class="mastery-track" aria-label="Overall question bank mastery progress">
               <div id="mastery-fill-mastered" class="mastery-fill-mastered"></div>
               <div id="mastery-fill-review" class="mastery-fill-review"></div>
             </div>
 
-            <!-- Per-Domain Mastery Breakdown -->
-            <div class="mastery-domains-grid" id="mastery-domains-grid" aria-label="Mastery breakdown by AWS AIP-C01 exam domain"></div>
-
-            <!-- Collapsible Activity Timeline -->
-            <div class="mastery-timeline-panel hidden" id="mastery-timeline-panel">
-              <div class="mastery-timeline-head">
-                <strong>Recent Activity Timeline</strong>
-                <span class="mastery-timeline-sub" id="mastery-timeline-sub">Most recent answered questions</span>
-              </div>
-              <ul class="mastery-timeline-list" id="mastery-timeline-list"></ul>
+            <!-- Pearson VUE Tabular Domain Breakdown -->
+            <div class="table-wrap pv-mastery-table-wrap">
+              <table class="pv-mastery-table" aria-label="Mastery breakdown by AWS AIP-C01 exam domain">
+                <thead>
+                  <tr>
+                    <th>Exam Domain</th>
+                    <th class="num">Weight</th>
+                    <th class="num">Mastered</th>
+                    <th class="num">Review</th>
+                    <th class="num">Unseen</th>
+                    <th class="num">Accuracy</th>
+                    <th>Last Practiced</th>
+                    <th class="col-prog">Progress</th>
+                  </tr>
+                </thead>
+                <tbody id="mastery-domains-tbody"></tbody>
+              </table>
             </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity Timeline Window -->
+        <div class="pv-window" style="margin-top: 1rem;">
+          <div class="pv-window-bar">
+            <span class="pv-window-title">Recent Activity Timeline</span>
+            <span class="pv-window-meta" id="mastery-timeline-sub">Most recent answered questions</span>
+          </div>
+          <div class="pv-window-body">
+            <ul class="mastery-timeline-list" id="mastery-timeline-list"></ul>
           </div>
         </div>
       </div>
 
-      <!-- Mode Selection Grid -->
-      <div class="mode-grid">
-        <!-- Timed Exam Mode Card -->
-        <article class="mode-card mode-exam">
-          <div class="pv-subbar">
-            <span>Full Exam Simulation</span>
-            <span class="pv-subbar-tag">No Hints • No Topic Labels</span>
+      <!-- TAB 3: PAST ATTEMPTS -->
+      <div id="home-tab-history" class="pv-home-panel hidden" role="tabpanel" aria-labelledby="tab-btn-history">
+        <section id="history-panel" class="pv-window history-panel">
+          <div class="pv-window-bar">
+            <span class="pv-window-title">Past Practice Attempts (Saved Locally on This Device)</span>
+            <button type="button" id="btn-clear-history" class="pv-mini-btn">Clear History</button>
           </div>
-          <div class="mode-card-body">
-            <h2>Timed Exam Mode</h2>
-            <p class="mode-desc">
-              Closest replica of the proctored Pearson VUE AIP-C01 exam: full 75-question blueprint, <code>03:00:00</code> countdown timer, hidden topic/domain tags, candidate Highlight/Strikethrough/Scratchpad tools, Item Review screen, and scaled 100–1000 scoring revealed only after ending review.
-            </p>
-            <ul class="mode-features">
-              <li>75 questions weighted across all 5 official AIP-C01 domains</li>
-              <li><code>03:00:00</code> Pearson VUE countdown clock (clickable to hide/show) plus per-question 2-minute pace clock</li>
-              <li>Text Highlighter, right-click Strikethrough, OnVUE Scratchpad, and upper-right Flag for Review</li>
-              <li>Official-style Item Review table (Complete, Incomplete, Unseen, Flagged) before final submission</li>
-            </ul>
-            <div class="mode-controls">
-              <div class="form-group" style="margin-bottom: 0.65rem;">
-                <label for="exam-pack">Exam Set (75 Questions Each)</label>
-                <select id="exam-pack">
-                  <option value="set1">Exam Set 1 (Q01–Q75 • Core)</option>
-                  <option value="set2">Exam Set 2 (Q76–Q150)</option>
-                  <option value="set3">Exam Set 3 (Q151–Q225)</option>
-                  <option value="set4">Exam Set 4 (Q226–Q300)</option>
-                  <option value="mixed">Random 75 from All Loaded Sets (Blueprint-Weighted)</option>
-                </select>
-              </div>
-              <label class="checkbox-row">
-                <input type="checkbox" id="exam-shuffle" checked />
-                <span>Shuffle question order</span>
-              </label>
-              <label class="checkbox-row" style="margin-top: 0.38rem;">
-                <input type="checkbox" id="exam-shuffle-options" checked />
-                <span>Shuffle answer choices (A/B/C/D)</span>
-              </label>
-            </div>
-            <button type="button" id="btn-start-exam" class="btn btn-primary btn-block btn-lg">
-              Launch 75-Question Timed Exam →
-            </button>
+          <div class="pv-window-body">
+            <div id="history-list" class="history-list"></div>
           </div>
-        </article>
-
-        <!-- Study Mode Card -->
-        <article class="mode-card mode-study">
-          <div class="pv-subbar pv-subbar-study">
-            <span>Study &amp; Drill Inside Pearson VUE Shell</span>
-            <span class="pv-subbar-tag">Hints • Instant Dissection</span>
-          </div>
-          <div class="mode-card-body">
-            <h2>Study &amp; Drill Mode</h2>
-            <p class="mode-desc">
-              Build Pearson VUE navigation muscle memory while drilling by domain or question type—with embedded 3-step Socratic hints, Emergency Reveal, instant option-by-option dissections, Copy/Screenshot/Share tools, and Study Guide deep-links.
-            </p>
-
-            <div class="study-filters">
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="study-pack">Question Bank Set</label>
-                  <select id="study-pack">
-                    <option value="all">All Loaded Sets (300)</option>
-                    <option value="set1">Exam Set 1 (Q01–Q75)</option>
-                    <option value="set2">Exam Set 2 (Q76–Q150)</option>
-                    <option value="set3">Exam Set 3 (Q151–Q225)</option>
-                    <option value="set4">Exam Set 4 (Q226–Q300)</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="study-priority">Mastery Priority</label>
-                  <select id="study-priority">
-                    <option value="smart" selected>Smart: Unseen &amp; Missed First</option>
-                    <option value="unseen">Unseen Questions Only</option>
-                    <option value="review">Missed / Needs Review Only</option>
-                    <option value="all">All Matching (Ignore Mastery)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="study-domain">Filter by Domain</label>
-                <select id="study-domain">
-                  <option value="all">All 5 Domains</option>
-                  <option value="1">Domain 1: FM Integration, Data &amp; Compliance</option>
-                  <option value="2">Domain 2: Implementation &amp; Integration</option>
-                  <option value="3">Domain 3: AI Safety, Security &amp; Governance</option>
-                  <option value="4">Domain 4: Operational Efficiency &amp; Optimization</option>
-                  <option value="5">Domain 5: Testing, Validation &amp; Troubleshooting</option>
-                </select>
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="study-type">Question Format</label>
-                  <select id="study-type">
-                    <option value="all">All Formats</option>
-                    <option value="single">Single Select</option>
-                    <option value="multi">Multi-Select (Pick 2/3)</option>
-                    <option value="ordering">Sequential Ordering</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="study-count">Question Count</label>
-                  <select id="study-count">
-                    <option value="10">10 Questions</option>
-                    <option value="20" selected>20 Questions</option>
-                    <option value="35">35 Questions</option>
-                    <option value="all">All Matching</option>
-                  </select>
-                </div>
-              </div>
-
-              <label class="checkbox-row">
-                <input type="checkbox" id="study-shuffle" checked />
-                <span>Shuffle questions</span>
-              </label>
-
-              <label class="checkbox-row">
-                <input type="checkbox" id="study-shuffle-options" checked />
-                <span>Shuffle answer choices (A/B/C/D)</span>
-              </label>
-
-              <label class="checkbox-row">
-                <input type="checkbox" id="study-hints" checked />
-                <span>Underline key constraint &amp; trigger hints in questions</span>
-              </label>
-            </div>
-
-            <button type="button" id="btn-start-study" class="btn btn-accent btn-block btn-lg">
-              <span>Launch Study Session (<span id="study-match-count">20</span> Questions) →</span>
-            </button>
-          </div>
-        </article>
+        </section>
       </div>
-
-      <!-- Attempt History -->
-      <section id="history-panel" class="panel history-panel hidden">
-        <div class="pv-subbar pv-subbar-neutral">
-          <span>Recent Attempts (Saved Locally on This Device)</span>
-          <button type="button" id="btn-clear-history" class="btn btn-ghost btn-xs">Clear History</button>
-        </div>
-        <div id="history-list" class="history-list"></div>
-      </section>
     </section>
 
     <!-- PRE-SESSION PEARSON VUE CANDIDATE INSTRUCTIONS & INTERFACE TUTORIAL -->

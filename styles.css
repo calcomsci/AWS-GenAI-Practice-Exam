@@ -634,6 +634,183 @@ body.in-exam-session .site-footer {
 .stat-pill:nth-child(4) { border-left-color: var(--purple); background: var(--purple-bg); }
 .stat-pill strong { color: var(--heading); }
 
+/* Pearson VUE Home Portal Navigation Tabs (Directly Below Resume Bar) */
+.pv-home-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  border-bottom: 2px solid var(--pv-blue-border, var(--accent));
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.pv-home-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 1.05rem;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.pv-home-tab:hover {
+  color: var(--heading);
+  background: var(--card-bg);
+}
+.pv-home-tab.active {
+  background: var(--card-bg);
+  color: var(--accent);
+  border-color: var(--pv-blue-border, var(--accent));
+  box-shadow: inset 0 3px 0 var(--accent-bright);
+  position: relative;
+  top: 2px;
+  padding-bottom: calc(0.58rem + 2px);
+}
+.pv-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--fact-bg);
+  color: var(--accent);
+  border: 1px solid var(--fact-border);
+}
+.pv-home-tab.active .pv-tab-pill {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border-color: var(--amber-border);
+}
+.pv-home-panel.hidden {
+  display: none !important;
+}
+
+/* Compact 1-Line Mastery Teaser Inside Tab 1 */
+.mastery-teaser-bar {
+  margin-top: 0.85rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.mastery-teaser-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  min-width: 220px;
+  flex-wrap: wrap;
+}
+.mastery-teaser-label {
+  font-size: 0.82rem;
+  color: var(--heading);
+}
+.mastery-teaser-text {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.mastery-teaser-track {
+  flex: 1;
+  min-width: 90px;
+  max-width: 200px;
+  height: 7px;
+}
+
+/* Collapsible Filter / Option Drawers on Launch Cards */
+.filter-drawer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  margin: 0.2rem 0 0.45rem;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-drawer-toggle:hover {
+  text-decoration: underline;
+}
+.filter-drawer-body {
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.7rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* Pearson VUE Tabular Mastery Breakdown (Tab 2) */
+.pv-mastery-table-wrap {
+  margin-top: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow-x: auto;
+}
+.pv-mastery-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.pv-mastery-table thead th {
+  text-align: left;
+  padding: 0.58rem 0.7rem;
+  background: var(--panel);
+  color: var(--heading);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+.pv-mastery-table thead th.num,
+.pv-mastery-table tbody td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.pv-mastery-table tbody td {
+  padding: 0.6rem 0.7rem;
+  border-bottom: 1px solid var(--divider);
+  color: var(--text);
+  vertical-align: middle;
+}
+.pv-mastery-table tbody tr:hover {
+  background: var(--panel);
+}
+.pv-mastery-table .md-done { color: var(--green); font-weight: 700; }
+.pv-mastery-table .md-review { color: var(--amber); font-weight: 700; }
+.pv-mastery-table .md-acc { color: var(--accent); font-weight: 700; }
+.pv-mastery-table .pv-mastery-last-col {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.pv-mastery-table .col-prog {
+  min-width: 110px;
+}
+.pv-mastery-total-row td {
+  background: var(--panel);
+  border-top: 2px solid var(--border);
+  border-bottom: none !important;
+}
+
 /* Mastery Progress & Domain Tracker (Home Launch Window) */
 .mastery-bar-wrap {
   margin-top: 1rem;

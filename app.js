@@ -446,61 +446,71 @@
 
     const mFill = $('mastery-fill-mastered');
     const rFill = $('mastery-fill-review');
-    if (mFill) mFill.style.width = total ? `${(mastered / total) * 100}%` : '0%';
-    if (rFill) rFill.style.width = total ? `${(review / total) * 100}%` : '0%';
+    const mPctTotal = total ? `${(mastered / total) * 100}%` : '0%';
+    const rPctTotal = total ? `${(review / total) * 100}%` : '0%';
+    if (mFill) mFill.style.width = mPctTotal;
+    if (rFill) rFill.style.width = rPctTotal;
 
-    // Render per-domain breakdown rows
-    const domGrid = $('mastery-domains-grid');
-    if (domGrid) {
-      domGrid.innerHTML = Object.keys(DOMAIN_META).map((d) => {
+    // Update Tab 1 compact Mastery Teaser Bar & Tab 2 pill counter
+    const teaserTxt = $('mastery-teaser-text');
+    if (teaserTxt) {
+      teaserTxt.textContent = `${mastered} mastered · ${review} needs review · ${unseen} unseen`;
+    }
+    const tmFill = $('mastery-teaser-fill-mastered');
+    const trFill = $('mastery-teaser-fill-review');
+    if (tmFill) tmFill.style.width = mPctTotal;
+    if (trFill) trFill.style.width = rPctTotal;
+
+    const tabPillMastery = $('tab-pill-mastery');
+    if (tabPillMastery) tabPillMastery.textContent = `${mastered} / ${total}`;
+
+    // Render Pearson VUE Tabular Domain Breakdown (Tab 2)
+    const domTbody = $('mastery-domains-tbody');
+    if (domTbody) {
+      domTbody.innerHTML = Object.keys(DOMAIN_META).map((d) => {
         const meta = DOMAIN_META[d];
         const b = perDomain[d];
         const mPct = b.total ? (b.mastered / b.total) * 100 : 0;
         const rPct = b.total ? (b.review / b.total) * 100 : 0;
-        const accHtml = b.attempts > 0
-          ? `<span class="md-acc">${Math.round((b.correct / b.attempts) * 100)}% accuracy</span>`
-          : '';
-        const lastHtml = b.lastSeenAt
-          ? `<span class="md-last">Last: ${escapeHtml(formatRelativeTime(b.lastSeenAt))}</span>`
-          : '<span class="md-last">Not started</span>';
+        const accCell = b.attempts > 0
+          ? `<span class="md-acc">${Math.round((b.correct / b.attempts) * 100)}%</span>`
+          : '<span class="muted-note">—</span>';
+        const lastCell = b.lastSeenAt
+          ? escapeHtml(formatRelativeTime(b.lastSeenAt))
+          : '<span class="muted-note">Not started</span>';
         return `
-          <div class="mastery-domain-row">
-            <div class="mastery-domain-top">
-              <div>
-                <span class="mastery-domain-name">${escapeHtml(meta.name)}</span>
-                <span class="mastery-domain-weight">(${meta.weight}% weight)</span>
+          <tr>
+            <td><strong>${escapeHtml(meta.name)}</strong></td>
+            <td class="num">${meta.weight}%</td>
+            <td class="num md-done">${b.mastered}</td>
+            <td class="num md-review">${b.review}</td>
+            <td class="num">${b.unseen} <span class="muted-note">/ ${b.total}</span></td>
+            <td class="num">${accCell}</td>
+            <td class="pv-mastery-last-col">${lastCell}</td>
+            <td class="col-prog">
+              <div class="mastery-domain-track" aria-label="${escapeHtml(meta.name)} mastery progress">
+                <div class="mastery-fill-mastered" style="width:${mPct}%"></div>
+                <div class="mastery-fill-review" style="width:${rPct}%"></div>
               </div>
-              <div class="mastery-domain-stats">
-                <span class="md-done">${b.mastered} mastered</span>
-                <span>·</span>
-                <span class="md-review">${b.review} review</span>
-                <span>·</span>
-                <span>${b.unseen} unseen (of ${b.total})</span>
-                ${accHtml ? `<span>·</span>${accHtml}` : ''}
-                <span>·</span>
-                ${lastHtml}
-              </div>
-            </div>
-            <div class="mastery-domain-track" aria-label="${escapeHtml(meta.name)} mastery progress">
-              <div class="mastery-fill-mastered" style="width:${mPct}%"></div>
-              <div class="mastery-fill-review" style="width:${rPct}%"></div>
-            </div>
-          </div>
+            </td>
+          </tr>
         `;
       }).join('') + `
-        <div class="mastery-domain-total">
-          <div>
-            <strong class="mastery-domain-name">Total Bank</strong>
-            <span class="mastery-domain-weight">(100% official blueprint weight • Passing score: 750 / 1000, ~75% scored items)</span>
-          </div>
-          <div class="mastery-domain-stats">
-            <span class="md-done">${mastered} mastered</span>
-            <span>·</span>
-            <span class="md-review">${review} review</span>
-            <span>·</span>
-            <span>${unseen} unseen (of <strong>${total}</strong>)</span>
-          </div>
-        </div>
+        <tr class="pv-mastery-total-row">
+          <td><strong>Total Bank</strong> <span class="muted-note">(Passing: 750 / 1000 • ~75% scored)</span></td>
+          <td class="num"><strong>100%</strong></td>
+          <td class="num md-done"><strong>${mastered}</strong></td>
+          <td class="num md-review"><strong>${review}</strong></td>
+          <td class="num"><strong>${unseen}</strong> <span class="muted-note">/ ${total}</span></td>
+          <td class="num">${totalAttempts > 0 ? `<strong class="md-acc">${Math.round((totalCorrect / totalAttempts) * 100)}%</strong>` : '<span class="muted-note">—</span>'}</td>
+          <td class="pv-mastery-last-col">${latestAnsweredAt ? escapeHtml(formatRelativeTime(latestAnsweredAt)) : '<span class="muted-note">—</span>'}</td>
+          <td class="col-prog">
+            <div class="mastery-domain-track" aria-label="Total bank mastery progress">
+              <div class="mastery-fill-mastered" style="width:${mPctTotal}"></div>
+              <div class="mastery-fill-review" style="width:${rPctTotal}"></div>
+            </div>
+          </td>
+        </tr>
       `;
     }
 
@@ -691,15 +701,33 @@
     $('btn-start-study').disabled = finalCount === 0;
   }
 
+  function setActiveHomeTab(tabName) {
+    const valid = ['launch', 'mastery', 'history'].includes(tabName) ? tabName : 'launch';
+    document.querySelectorAll('.pv-home-tab').forEach((btn) => {
+      const isMatch = btn.dataset.homeTab === valid;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', String(isMatch));
+    });
+    ['launch', 'mastery', 'history'].forEach((name) => {
+      const panel = $(`home-tab-${name}`);
+      if (panel) {
+        panel.classList.toggle('active', name === valid);
+        panel.classList.toggle('hidden', name !== valid);
+      }
+    });
+  }
+
   function renderHistory() {
     const history = loadHistory();
-    const panel = $('history-panel');
+    const pill = $('tab-pill-history');
+    if (pill) pill.textContent = String(history.length);
+    const listEl = $('history-list');
+    if (!listEl) return;
     if (!history.length) {
-      panel.classList.add('hidden');
+      listEl.innerHTML = '<p class="muted-note" style="margin:0;">No completed runs yet. Finish a Study Session or Timed Exam to log your score history here.</p>';
       return;
     }
-    panel.classList.remove('hidden');
-    $('history-list').innerHTML = history.map((h) => {
+    listEl.innerHTML = history.map((h) => {
       const dateStr = new Date(h.finishedAt).toLocaleString(undefined, {
         month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       });
@@ -2678,15 +2706,37 @@
     $('study-type').addEventListener('change', updateStudyMatchCount);
     $('study-count').addEventListener('change', updateStudyMatchCount);
 
-    const toggleTimelineBtn = $('btn-toggle-timeline');
-    if (toggleTimelineBtn) {
-      toggleTimelineBtn.addEventListener('click', () => {
-        const panel = $('mastery-timeline-panel');
-        if (!panel) return;
-        const willShow = panel.classList.contains('hidden');
-        panel.classList.toggle('hidden', !willShow);
-        toggleTimelineBtn.setAttribute('aria-expanded', String(willShow));
-        toggleTimelineBtn.textContent = willShow ? 'Activity Timeline ▴' : 'Activity Timeline ▾';
+    // Home Pearson VUE portal tabs & collapsible filter drawers
+    document.querySelectorAll('.pv-home-tab').forEach((btn) => {
+      btn.addEventListener('click', () => setActiveHomeTab(btn.dataset.homeTab));
+    });
+
+    const openMasteryTabBtn = $('btn-open-mastery-tab');
+    if (openMasteryTabBtn) {
+      openMasteryTabBtn.addEventListener('click', () => setActiveHomeTab('mastery'));
+    }
+
+    const toggleExamOptsBtn = $('btn-toggle-exam-opts');
+    if (toggleExamOptsBtn) {
+      toggleExamOptsBtn.addEventListener('click', () => {
+        const body = $('exam-more-opts');
+        if (!body) return;
+        const willShow = body.classList.contains('hidden');
+        body.classList.toggle('hidden', !willShow);
+        toggleExamOptsBtn.setAttribute('aria-expanded', String(willShow));
+        toggleExamOptsBtn.textContent = willShow ? 'More Options ▴' : 'More Options ▾';
+      });
+    }
+
+    const toggleStudyFiltersBtn = $('btn-toggle-study-filters');
+    if (toggleStudyFiltersBtn) {
+      toggleStudyFiltersBtn.addEventListener('click', () => {
+        const body = $('study-more-filters');
+        if (!body) return;
+        const willShow = body.classList.contains('hidden');
+        body.classList.toggle('hidden', !willShow);
+        toggleStudyFiltersBtn.setAttribute('aria-expanded', String(willShow));
+        toggleStudyFiltersBtn.textContent = willShow ? 'More Filters & Options ▴' : 'More Filters & Options ▾';
       });
     }
 
