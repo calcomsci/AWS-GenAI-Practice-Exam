@@ -431,7 +431,7 @@
   }
 
   async function syncWithCloud(opts = {}) {
-    const { interactive = false } = opts;
+    const { interactive = false, forceOverwriteCloud = false } = opts;
     const cfg = getConfig();
     if (!cfg.enabled || syncState.isSyncing) return false;
 
@@ -449,48 +449,56 @@
     if (syncBtn) { syncBtn.disabled = true; syncBtn.textContent = 'Syncing…'; }
 
     try {
-      // 1. Pull remote state from DynamoDB
-      const getRes = await fetch(`${cfg.apiBaseUrl}/progress`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${tokens.idToken}` },
-        cache: 'no-store'
-      });
-      if (getRes.status === 401) {
-        saveAuthTokens(null);
-        renderSyncUI();
-        if (interactive) showModalMessage('Session expired — please sign in again.', 'warn');
-        return false;
-      }
-      if (!getRes.ok) throw new Error(`Cloud pull failed (HTTP ${getRes.status})`);
-      const remoteSnap = await getRes.json();
-
-      // 2. Conflict-free merge
       const localSnap = buildLocalCloudPayload();
-      const merged = mergeCloudSnapshots(localSnap, remoteSnap);
+      let merged;
 
-      // 3. Apply merged state locally
-      saveSyncMeta({
-        resetAt: merged.resetAt,
-        sessionClearedAt: merged.sessionClearedAt,
-        lastSyncedAt: Date.now()
-      });
-      if (hooks.applyMergedSnapshot) {
-        hooks.applyMergedSnapshot({
-          updatedAt: merged.updatedAt,
-          resetAt: merged.resetAt,
-          mastery: merged.mastery,
-          masteryLog: merged.masteryLog
+      if (forceOverwriteCloud) {
+        // Explicit manual QR / Sync Link / .json import: push local restored state directly
+        // so an earlier cloud resetAt / sessionClearedAt never wipes freshly imported progress.
+        merged = Object.assign({}, localSnap, { sessionCameFromRemote: false });
+      } else {
+        // 1. Pull remote state from DynamoDB
+        const getRes = await fetch(`${cfg.apiBaseUrl}/progress`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${tokens.idToken}` },
+          cache: 'no-store'
         });
-      }
-      if (hooks.applyMergedHistory && Array.isArray(merged.history)) {
-        hooks.applyMergedHistory(merged.history);
-      }
-      if (merged.activeSession) {
-        if (merged.sessionCameFromRemote && hooks.applySyncedSession) {
-          hooks.applySyncedSession(merged.activeSession);
+        if (getRes.status === 401) {
+          saveAuthTokens(null);
+          renderSyncUI();
+          if (interactive) showModalMessage('Session expired — please sign in again.', 'warn');
+          return false;
         }
-      } else if (hooks.clearLocalSession && localSnap.activeSession) {
-        hooks.clearLocalSession();
+        if (!getRes.ok) throw new Error(`Cloud pull failed (HTTP ${getRes.status})`);
+        const remoteSnap = await getRes.json();
+
+        // 2. Conflict-free merge
+        merged = mergeCloudSnapshots(localSnap, remoteSnap);
+
+        // 3. Apply merged state locally
+        saveSyncMeta({
+          resetAt: merged.resetAt,
+          sessionClearedAt: merged.sessionClearedAt,
+          lastSyncedAt: Date.now()
+        });
+        if (hooks.applyMergedSnapshot) {
+          hooks.applyMergedSnapshot({
+            updatedAt: merged.updatedAt,
+            resetAt: merged.resetAt,
+            mastery: merged.mastery,
+            masteryLog: merged.masteryLog
+          });
+        }
+        if (hooks.applyMergedHistory && Array.isArray(merged.history)) {
+          hooks.applyMergedHistory(merged.history);
+        }
+        if (merged.activeSession) {
+          if (merged.sessionCameFromRemote && hooks.applySyncedSession) {
+            hooks.applySyncedSession(merged.activeSession);
+          }
+        } else if (hooks.clearLocalSession && localSnap.activeSession) {
+          hooks.clearLocalSession();
+        }
       }
 
       // 4. Push merged canonical state back to DynamoDB
@@ -539,7 +547,7 @@
     }
   }
 
-  function scheduleAutoCloudSync(immediate = false) {
+  function scheduleAutoCloudSync(immediate = false, extraOpts = {}) {
     const cfg = getConfig();
     if (!cfg.enabled || !loadAuthTokens()) return;
     if (syncState.autoSyncTimer) {
@@ -547,12 +555,12 @@
       syncState.autoSyncTimer = null;
     }
     if (immediate) {
-      syncWithCloud({ interactive: false });
+      syncWithCloud(Object.assign({ interactive: false }, extraOpts));
       return;
     }
     syncState.autoSyncTimer = setTimeout(() => {
       syncState.autoSyncTimer = null;
-      syncWithCloud({ interactive: false });
+      syncWithCloud(Object.assign({ interactive: false }, extraOpts));
     }, 1200);
   }
 
@@ -1089,9 +1097,20 @@
   function applyQrSyncFromString(rawInput, sourceLabel, forceReplace) {
     if (!hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
     const remoteSnap = decodeQrMasteryToken(rawInput);
+    const now = Date.now();
+    // Stamp imported records with current timestamp so no device's older local resetAt can discard them
+    Object.keys(remoteSnap.mastery || {}).forEach((qId) => {
+      const rec = remoteSnap.mastery[qId];
+      if (rec) rec.lastSeenAt = Math.max(rec.lastSeenAt || 0, now);
+    });
     const replaceLocal = typeof forceReplace === 'boolean' ? forceReplace : isReplaceModeSelected();
     const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap, true, replaceLocal);
-    saveSyncMeta({ resetAt: 0 });
+    const metaPatch = { resetAt: 0 };
+    if (remoteSnap.session) {
+      remoteSnap.session.updatedAt = now;
+      metaPatch.sessionClearedAt = 0;
+    }
+    saveSyncMeta(metaPatch);
     hooks.applyMergedSnapshot(merged);
 
     let sessionMsg = '';
@@ -1107,7 +1126,7 @@
     }
 
     refreshQrDisplay();
-    scheduleAutoCloudSync(true);
+    scheduleAutoCloudSync(true, { forceOverwriteCloud: true });
 
     const stats = countMasteryStats(merged.mastery);
     const modeNote = replaceLocal ? 'exact mirror applied' : 'combined with this device';
@@ -1252,11 +1271,16 @@
     if (!incoming || typeof incoming !== 'object' || !incoming.mastery) {
       throw new Error('Selected file is not a valid mastery backup (.json).');
     }
+    const now = Date.now();
+    Object.keys(incoming.mastery || {}).forEach((qId) => {
+      const rec = incoming.mastery[qId];
+      if (rec) rec.lastSeenAt = Math.max(rec.lastSeenAt || 0, now);
+    });
     const merged = mergeSnapshots(hooks.getLocalSnapshot(), incoming, false, isReplaceModeSelected());
     saveSyncMeta({ resetAt: 0 });
     hooks.applyMergedSnapshot(merged);
     refreshQrDisplay();
-    scheduleAutoCloudSync(true);
+    scheduleAutoCloudSync(true, { forceOverwriteCloud: true });
     const stats = countMasteryStats(merged.mastery);
     showModalMessage(`Mastery backup imported (${stats.totalTracked} tracked questions synced).`, 'success');
   }
