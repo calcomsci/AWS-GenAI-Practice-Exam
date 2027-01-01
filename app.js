@@ -1421,24 +1421,7 @@
     $('modal-share').classList.add('hidden');
   }
 
-  function buildSocialPlatforms(caption) {
-    const encText = encodeURIComponent(caption);
-    const encUrl = encodeURIComponent(EXAM_SITE_URL);
-    return [
-      { name: 'X (Twitter)', icon: '𝕏', color: '#0f1419', hint: 'Open & paste', url: `https://x.com/intent/tweet?text=${encText}&url=${encUrl}` },
-      { name: 'Facebook', icon: 'f', color: '#1877f2', hint: 'Open & paste', url: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${encText}` },
-      { name: 'TikTok', icon: '♪', color: '#111111', hint: 'Upload / paste', url: 'https://www.tiktok.com/upload' },
-      { name: 'YouTube (Post)', icon: '▶', color: '#ff0000', hint: '+ Create post', url: 'https://www.youtube.com/' },
-      { name: 'LinkedIn', icon: 'in', color: '#0a66c2', hint: 'Open & paste', url: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(`${caption}\n${EXAM_SITE_URL}`)}` },
-      { name: 'Reddit', icon: 'r/', color: '#ff4500', hint: 'r/AWSCertifications', url: `https://www.reddit.com/submit?url=${encUrl}&title=${encText}` },
-      { name: 'Instagram', icon: 'IG', color: '#e1306c', hint: 'Upload PNG', url: 'https://www.instagram.com/' },
-      { name: 'Threads', icon: '@', color: '#101010', hint: 'Open & paste', url: `https://www.threads.net/intent/post?text=${encodeURIComponent(`${caption} ${EXAM_SITE_URL}`)}` },
-      { name: 'Bluesky', icon: '🦋', color: '#1185fe', hint: 'Open & paste', url: `https://bsky.app/intent/compose?text=${encodeURIComponent(`${caption} ${EXAM_SITE_URL}`)}` },
-      { name: 'Discord', icon: '💬', color: '#5865f2', hint: 'Paste in chat', url: 'https://discord.com/app' }
-    ];
-  }
-
-  async function openShareModal({ title, filename, blob, caption, shareKind = 'question', rebuildCanvas = null }) {
+  async function openShareModal({ title, filename, blob, caption, shareKind = 'mastery', rebuildCanvas = null }) {
     if (!blob) return;
     if (state.shareState && state.shareState.previewUrl) {
       URL.revokeObjectURL(state.shareState.previewUrl);
@@ -1459,10 +1442,10 @@
     const copied = await copyImageBlobToClipboard(blob);
     if (copied) {
       statusEl.className = 'share-status-banner';
-      statusEl.textContent = '✓ Screenshot copied to your clipboard — pick a social site below and press Paste (Cmd+V / Ctrl+V)!';
+      statusEl.textContent = '✓ Snapshot copied to your clipboard — paste it into your notes, messages, or click Download PNG.';
     } else {
       statusEl.className = 'share-status-banner fallback';
-      statusEl.textContent = 'Screenshot ready below! Your browser blocked automatic image clipboard copy—click "Download PNG" or "Copy Image" to share.';
+      statusEl.textContent = 'Snapshot ready below! Click "Copy Image" or "Download PNG" to save it for your records.';
     }
 
     // Native share button (iOS / Android / supported browsers)
@@ -1472,56 +1455,9 @@
       const testFile = new File([blob], filename, { type: 'image/png' });
       canNativeFileShare = !!(navigator.share && (!navigator.canShare || navigator.canShare({ files: [testFile] })));
     } catch (_) {}
-    nativeBtn.classList.toggle('hidden', !canNativeFileShare);
-
-    // Render popular Western social platform buttons
-    const platforms = buildSocialPlatforms(caption);
-    const grid = $('share-platforms-grid');
-    grid.innerHTML = '';
-    platforms.forEach((p) => {
-      const a = document.createElement('a');
-      a.className = 'social-share-btn';
-      a.href = p.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.innerHTML = `
-        <span class="social-share-left">
-          <span class="social-share-icon" style="background:${p.color}">${escapeHtml(p.icon)}</span>
-          <span>${escapeHtml(p.name)}</span>
-        </span>
-        <span class="social-share-hint">${escapeHtml(p.hint)} ↗</span>
-      `;
-      a.addEventListener('click', () => {
-        // Best-effort refresh of image on clipboard right before opening the social tab
-        copyImageBlobToClipboard(blob);
-      });
-      grid.appendChild(a);
-    });
+    if (nativeBtn) nativeBtn.classList.toggle('hidden', !canNativeFileShare);
 
     $('modal-share').classList.remove('hidden');
-  }
-
-  async function shareCurrentQuestion() {
-    if (!state.session) return;
-    const s = state.session;
-    const q = state.bankById[s.questionIds[s.currentIndex]];
-    const userAns = s.answers[q.id] || [];
-    const isChecked = s.mode === 'study' && !!s.checked[q.id];
-    const canvas = buildQuestionCanvas(q, userAns, isChecked, s.optionOrders);
-    const blob = await canvasToBlobAsync(canvas);
-    if (!blob) return;
-
-    const gotItRight = isChecked && !(s.revealed && s.revealed[q.id]) && isCorrectAnswer(q, userAns);
-    const caption = gotItRight
-      ? 'I just got this AWS Generative AI question right! Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) #AWS #GenAI #AIPC01'
-      : 'Studying for AWS Certified Generative AI Developer - Professional (AIP-C01) #AWS #GenAI #AIPC01';
-
-    await openShareModal({
-      title: `Share Question ${q.id}`,
-      filename: `AIP-C01-${q.id}${isChecked ? '-with-answer' : ''}.png`,
-      blob,
-      caption
-    });
   }
 
   async function shareFinalResults() {
@@ -1534,10 +1470,10 @@
 
     const modeName = r.mode === 'exam' ? '75-Question Timed Exam' : `${r.total}-Question Study Drill`;
     const verdict = r.passed ? 'PASSED' : 'Completed';
-    const caption = `${verdict} an AWS AIP-C01 ${modeName} with a scaled score of ${r.scaledScore}/1000 (${r.correctCount}/${r.total} • ${r.percent}%)! #AWS #GenAI #AIPC01`;
+    const caption = `${verdict} an AWS AIP-C01 ${modeName} with a scaled score of ${r.scaledScore}/1000 (${r.correctCount}/${r.total} • ${r.percent}%).`;
 
     await openShareModal({
-      title: 'Share Your Exam Results',
+      title: 'Exam Score Report (Read-Only Snapshot)',
       filename: `AIP-C01-Results-${r.scaledScore}.png`,
       blob,
       caption,
@@ -1720,7 +1656,7 @@
     const caption = `Tracking my AWS Certified Generative AI Developer - Professional (AIP-C01) prep: ${info.mastered}/${info.total} mastered, ${info.review} in review${accBit}! #AWS #GenAI #AIPC01`;
 
     await openShareModal({
-      title: 'Share Your Mastery Progress (Read-Only Snapshot)',
+      title: 'Mastery Progress Report (Read-Only Snapshot)',
       filename: `AIP-C01-Mastery-${info.mastered}-of-${info.total}.png`,
       blob,
       caption,
@@ -2183,7 +2119,6 @@
     const hintBtn = $('btn-toggle-hints');
     const copyBtn = $('btn-copy-question');
     const shotBtn = $('btn-screenshot-question');
-    const shareBtn = $('btn-share-question');
     const showHintsNow = s.mode === 'study' && !!s.showHints;
     if (s.mode === 'study') {
       hintBtn.classList.remove('hidden');
@@ -2192,12 +2127,10 @@
       $('hint-toggle-label').textContent = showHintsNow ? 'Keyword Hints: ON' : 'Keyword Hints: OFF';
       copyBtn.classList.remove('hidden');
       shotBtn.classList.remove('hidden');
-      shareBtn.classList.remove('hidden');
     } else {
       hintBtn.classList.add('hidden');
       copyBtn.classList.add('hidden');
       shotBtn.classList.add('hidden');
-      shareBtn.classList.add('hidden');
     }
 
     if (showHintsNow && Array.isArray(q.keywords) && q.keywords.length) {
@@ -3048,7 +2981,6 @@
 
     $('btn-copy-question').addEventListener('click', copyCurrentQuestion);
     $('btn-screenshot-question').addEventListener('click', captureCurrentQuestionScreenshot);
-    $('btn-share-question').addEventListener('click', shareCurrentQuestion);
     $('btn-next-hint').addEventListener('click', revealNextHint);
     $('btn-emergency-reveal').addEventListener('click', triggerEmergencyReveal);
 
@@ -3089,24 +3021,15 @@
       if (!state.shareState) return;
       const ok = await copyImageBlobToClipboard(state.shareState.blob);
       const btn = $('btn-share-recopy-img');
-      btn.textContent = ok ? '✓ Image Copied' : 'Use Download PNG';
-      setTimeout(() => { btn.textContent = '📋 Copy Image'; }, 2000);
-    });
-    $('btn-share-copy-caption').addEventListener('click', async () => {
-      if (!state.shareState) return;
-      try {
-        await navigator.clipboard.writeText(`${state.shareState.caption}\n${EXAM_SITE_URL}`);
-      } catch (_) {}
-      const btn = $('btn-share-copy-caption');
-      btn.textContent = '✓ Caption Copied';
-      setTimeout(() => { btn.textContent = '📝 Copy Caption'; }, 2000);
+      btn.textContent = ok ? 'Image Copied ✓' : 'Use Download PNG';
+      setTimeout(() => { btn.textContent = 'Copy Image'; }, 2000);
     });
     $('btn-share-download').addEventListener('click', () => {
       if (!state.shareState) return;
       downloadBlobFile(state.shareState.blob, state.shareState.filename);
       const btn = $('btn-share-download');
-      btn.textContent = '✓ Downloaded';
-      setTimeout(() => { btn.textContent = '⬇ Download PNG'; }, 2000);
+      btn.textContent = 'Downloaded ✓';
+      setTimeout(() => { btn.textContent = 'Download PNG'; }, 2000);
     });
     $('btn-share-native').addEventListener('click', async () => {
       if (!state.shareState || !navigator.share) return;

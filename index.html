@@ -307,7 +307,7 @@
                 <span class="mastery-tag mastery-accuracy hidden" id="mastery-accuracy-tag">Accuracy: <strong id="mastery-accuracy-val">0%</strong></span>
               </div>
               <div class="mastery-head-actions">
-                <button type="button" id="btn-share-mastery" class="btn btn-primary btn-xs">Share Mastery</button>
+                <button type="button" id="btn-share-mastery" class="btn btn-primary btn-xs">Save Mastery Snapshot</button>
                 <button type="button" id="btn-mastery-sync" class="btn btn-ghost btn-xs mastery-sync-btn">Sync Devices</button>
                 <button type="button" id="btn-reset-mastery" class="btn btn-ghost btn-xs mastery-reset-btn">Reset Mastery</button>
               </div>
@@ -525,9 +525,6 @@
                 <button type="button" id="btn-screenshot-question" class="study-tool-btn hidden" title="Download a high-resolution PNG screenshot of this question and answer for your study records">
                   <span aria-hidden="true">📸</span> <span id="screenshot-btn-label">Screenshot</span>
                 </button>
-                <button type="button" id="btn-share-question" class="study-tool-btn hidden" title="Copy this question screenshot to your clipboard and share on social media">
-                  <span aria-hidden="true">🔗</span> <span id="share-btn-label">Share</span>
-                </button>
                 <button type="button" id="btn-toggle-hints" class="hint-toggle-btn hidden" aria-pressed="true" title="Toggle underlined constraint and trigger keywords in Study Mode">
                   <span id="hint-toggle-label">Keyword Hints: ON</span>
                 </button>
@@ -695,7 +692,7 @@
           </p>
 
           <div class="results-actions">
-            <button type="button" id="btn-share-results" class="btn btn-primary">🔗 Share Results on Social Media</button>
+            <button type="button" id="btn-share-results" class="btn btn-primary">Save Score Report (PNG)</button>
             <button type="button" id="btn-retry-missed" class="btn btn-outline">Retry Missed Questions</button>
             <button type="button" id="btn-retry-flagged" class="btn btn-outline">Retry Flagged Questions</button>
             <button type="button" id="btn-back-home" class="btn btn-accent">Back to Home</button>
@@ -783,12 +780,12 @@
     </div>
   </div>
 
-  <!-- Social Share Modal (Question & Final Results) -->
+  <!-- Read-Only Report Snapshot Modal (Mastery Progress & Exam Results) -->
   <div id="modal-share" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-share-title">
     <div class="modal-card share-modal-card pv-modal-card">
       <div class="pv-window-bar">
-        <span class="pv-window-title" id="modal-share-title">Share Screenshot</span>
-        <button type="button" id="btn-close-share" class="pv-mini-btn" aria-label="Close share dialog">✕</button>
+        <span class="pv-window-title" id="modal-share-title">Save Progress Snapshot</span>
+        <button type="button" id="btn-close-share" class="pv-mini-btn" aria-label="Close snapshot dialog">✕</button>
       </div>
       <div class="pv-modal-body">
         <div id="share-candidate-name-row" class="share-name-row hidden">
@@ -797,22 +794,18 @@
         </div>
 
         <div id="share-clipboard-status" class="share-status-banner">
-          Preparing screenshot for your clipboard…
+          Preparing snapshot for your clipboard…
         </div>
 
         <div class="share-preview-wrap">
-          <img id="share-preview-img" class="share-preview-img" alt="Preview of generated share screenshot" />
+          <img id="share-preview-img" class="share-preview-img" alt="Preview of generated progress snapshot" />
         </div>
 
         <div class="share-quick-actions">
-          <button type="button" id="btn-share-recopy-img" class="btn btn-outline btn-sm">📋 Copy Image</button>
-          <button type="button" id="btn-share-copy-caption" class="btn btn-outline btn-sm">📝 Copy Caption</button>
-          <button type="button" id="btn-share-download" class="btn btn-outline btn-sm">⬇ Download PNG</button>
-          <button type="button" id="btn-share-native" class="btn btn-accent btn-sm hidden">📤 Device Share</button>
+          <button type="button" id="btn-share-recopy-img" class="btn btn-primary btn-sm">Copy Image</button>
+          <button type="button" id="btn-share-download" class="btn btn-outline btn-sm">Download PNG</button>
+          <button type="button" id="btn-share-native" class="btn btn-accent btn-sm hidden">Share via Device…</button>
         </div>
-
-        <div class="share-platforms-heading">Open a Social Platform &amp; Paste Your Screenshot (<kbd>Cmd+V</kbd> / <kbd>Ctrl+V</kbd>):</div>
-        <div id="share-platforms-grid" class="share-platforms-grid"></div>
       </div>
     </div>
   </div>
@@ -828,7 +821,7 @@
         <div id="auth-modal-feedback" class="auth-feedback-banner hidden" role="status"></div>
 
         <p class="auth-lead">
-          Sync your <strong>300-question Mastery Bank</strong> across your own devices with <strong>zero setup or login</strong>. Active exam sessions stay local to each device. <em>(Keep this link private for your own devices—use <strong>Share Mastery</strong> in the Mastery Progress tab to share a read-only snapshot publicly.)</em>
+          Sync your <strong>300-question Mastery Bank</strong> across your own devices with <strong>zero setup or login</strong>. Active exam sessions stay local to each device. <em>(Keep this link private for your own devices—use <strong>Save Mastery Snapshot</strong> in the Mastery Progress tab to export a read-only image.)</em>
         </p>
 
         <!-- Primary Zero-Setup QR Code & 1-Tap Link -->
@@ -837,13 +830,15 @@
             <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="240" height="240" aria-label="QR code containing your 300-question mastery progress"></canvas>
           </div>
           <div class="qr-sync-details">
-            <div class="auth-portable-title">1. Scan with Your Phone Camera (or Copy 1-Tap Link)</div>
+            <div class="auth-portable-title">1. Scan QR Code or Send 1-Tap Sync Link</div>
             <p class="auth-portable-desc">
-              Point your phone camera at this QR code and tap the banner to sync your mastery instantly. To sync between computers, click <strong>Copy 1-Tap Link</strong> and open or paste it on your other device.
+              Point your phone camera at this QR code and tap the banner to sync instantly—or copy, text, or email the 1-tap link to your other device (automatically copies to clipboard too).
             </p>
             <div id="sync-qr-meta" class="sync-qr-meta">Generating QR code…</div>
             <div class="pair-send-actions">
               <button type="button" id="btn-copy-qr-link" class="btn btn-primary btn-xs">Copy 1-Tap Link</button>
+              <button type="button" id="btn-text-qr-link" class="btn btn-outline btn-xs">Text Link (SMS)</button>
+              <button type="button" id="btn-email-qr-link" class="btn btn-outline btn-xs">Email Link</button>
               <button type="button" id="btn-download-qr-png" class="btn btn-outline btn-xs">Save QR Image</button>
               <button type="button" id="btn-share-qr-link" class="btn btn-accent btn-xs hidden">Share…</button>
             </div>

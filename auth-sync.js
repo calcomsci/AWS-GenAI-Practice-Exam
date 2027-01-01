@@ -359,6 +359,43 @@
     }
   }
 
+  async function textQrSyncLink() {
+    refreshQrDisplay();
+    const url = syncState.currentSyncUrl;
+    if (!url) return;
+    const copied = await copyTextReliable(url);
+    flashButtonCue($('btn-text-qr-link'), copied ? 'Copied & Opening SMS…' : 'Opening SMS…');
+    const body = encodeURIComponent(`AWS AIP-C01 Mastery Sync Link (tap to sync):\n${url}`);
+    const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
+    const sep = isApple ? '&' : '?';
+    showModalMessage(
+      copied
+        ? 'Sync link copied to clipboard and opening your default Messages / SMS app!'
+        : 'Opening your default Messages / SMS app with your 1-Tap Sync Link.',
+      'success'
+    );
+    window.location.href = `sms:?${sep === '&' ? '&' : ''}body=${body}`;
+  }
+
+  async function emailQrSyncLink() {
+    refreshQrDisplay();
+    const url = syncState.currentSyncUrl;
+    if (!url) return;
+    const copied = await copyTextReliable(url);
+    flashButtonCue($('btn-email-qr-link'), copied ? 'Copied & Opening Email…' : 'Opening Email…');
+    const subject = encodeURIComponent('AWS AIP-C01 Practice Exam — 1-Tap Mastery Sync Link');
+    const body = encodeURIComponent(
+      `Open this link on your other device to sync your 300-question AWS AIP-C01 Mastery Bank automatically:\n\n${url}`
+    );
+    showModalMessage(
+      copied
+        ? 'Sync link copied to clipboard and opening your default Email app!'
+        : 'Opening your default Email app with your 1-Tap Sync Link.',
+      'success'
+    );
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  }
+
   async function copyQrSyncLink() {
     refreshQrDisplay();
     const url = syncState.currentSyncUrl;
@@ -613,6 +650,12 @@
     // Instant QR & 1-Tap Link actions
     const copyQrBtn = $('btn-copy-qr-link');
     if (copyQrBtn) copyQrBtn.addEventListener('click', copyQrSyncLink);
+
+    const textQrBtn = $('btn-text-qr-link');
+    if (textQrBtn) textQrBtn.addEventListener('click', textQrSyncLink);
+
+    const emailQrBtn = $('btn-email-qr-link');
+    if (emailQrBtn) emailQrBtn.addEventListener('click', emailQrSyncLink);
 
     const dlQrBtn = $('btn-download-qr-png');
     if (dlQrBtn) dlQrBtn.addEventListener('click', downloadQrPng);
