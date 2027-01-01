@@ -902,15 +902,24 @@ body.in-exam-session .site-footer {
 }
 
 /* Account & Cloud Sync Modal */
-.auth-modal-card {
+.modal-card.auth-modal-card {
   max-width: 580px;
   width: min(580px, calc(100vw - 1.5rem));
   max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-card.auth-modal-card > .pv-window-bar {
+  flex-shrink: 0;
+}
+.modal-card.auth-modal-card > .pv-modal-body {
+  padding: 0.9rem 1.1rem 1.05rem;
   overflow-y: auto;
   overflow-x: hidden;
-}
-.auth-modal-card .pv-modal-body {
-  padding: 0.9rem 1.1rem 0.95rem;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .auth-modal-tabs {
   display: grid;
