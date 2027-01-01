@@ -4,6 +4,7 @@
   const META_STORAGE_KEY = 'aip_c01_sync_meta_v1';
   const AUTH_TOKENS_KEY = 'aip_c01_auth_tokens_v1';
   const PKCE_SESSION_KEY = 'aip_c01_pkce_v1';
+  const POST_LOGOUT_KEY = 'aip_c01_post_logout_v1';
   const LIVE_EXAM_URL = 'https://calcomsci.github.io/AWS-GenAI-Practice-Exam/';
   const TOTAL_QUESTIONS = 300;
   const PACKED_BYTES = Math.ceil((TOTAL_QUESTIONS * 2) / 8); // 75 bytes for 300 questions
@@ -303,11 +304,15 @@
     showModalMessage('Signed out of Cloud Sync. Your local progress in this browser remains intact.', 'success');
 
     if (cfg.enabled) {
+      try {
+        sessionStorage.setItem(POST_LOGOUT_KEY, '1');
+      } catch (_) {}
       const params = new URLSearchParams({
         client_id: cfg.clientId,
         logout_uri: cfg.redirectUri
       });
-      // Redirect through Cognito /logout so the provider session cookie is cleanly cleared
+      // Redirect through Cognito /logout so the provider session cookie is cleanly cleared,
+      // then reopen the Sign In / Sync modal automatically when Cognito redirects back.
       window.location.assign(`${cfg.cognitoDomain}/logout?${params.toString()}`);
     }
   }
@@ -1545,6 +1550,23 @@
 
     const handledOAuth = await handleOAuthCallbackIfPresent();
     if (!handledOAuth) {
+      let returnedFromLogout = false;
+      try {
+        if (sessionStorage.getItem(POST_LOGOUT_KEY) === '1') {
+          sessionStorage.removeItem(POST_LOGOUT_KEY);
+          returnedFromLogout = true;
+        }
+      } catch (_) {}
+
+      if (returnedFromLogout) {
+        openSyncModal(true, 'cloud');
+        showModalMessage(
+          'Signed out cleanly! Pick a sign-in provider below to switch accounts, or use QR Code (No Login). Your local browser progress is still intact.',
+          'success'
+        );
+        return;
+      }
+
       const handledQr = handleIncomingSyncUrl();
       if (!handledQr && getConfig().enabled && loadAuthTokens()) {
         // Silent background cloud sync on page open when already signed in
