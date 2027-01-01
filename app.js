@@ -7,6 +7,7 @@
     HISTORY: 'aip_c01_attempt_history_v1',
     MASTERY: 'aip_c01_mastery_v1',
     MASTERY_LOG: 'aip_c01_mastery_log_v1',
+    CANDIDATE_NAME: 'aip_c01_candidate_name_v1',
     PACK_CACHE: 'aip_c01_pack_cache_v5'
   };
 
@@ -1214,7 +1215,37 @@
     return canvas;
   }
 
-  function buildResultsCanvas(r) {
+  function drawCandidateNameBadge(ctx, candidateName, rightEdgeX, topY, colors, fontBase) {
+    const clean = String(candidateName || '').trim().slice(0, 42);
+    if (!clean) return;
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.font = `700 11px ${fontBase}`;
+    ctx.fillStyle = colors.muted;
+    ctx.fillText('CANDIDATE', rightEdgeX, topY);
+    ctx.font = `800 19px ${fontBase}`;
+    ctx.fillStyle = colors.heading;
+    ctx.fillText(clean, rightEdgeX, topY + 15);
+    ctx.restore();
+  }
+
+  function loadCandidateName() {
+    try {
+      return String(localStorage.getItem(STORAGE_KEYS.CANDIDATE_NAME) || '').trim().slice(0, 42);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function saveCandidateName(name) {
+    try {
+      const clean = String(name || '').trim().slice(0, 42);
+      if (clean) localStorage.setItem(STORAGE_KEYS.CANDIDATE_NAME, clean);
+      else localStorage.removeItem(STORAGE_KEYS.CANDIDATE_NAME);
+    } catch (_) {}
+  }
+
+  function buildResultsCanvas(r, candidateName) {
     const colors = getThemeCanvasColors();
     const width = 1040;
     const padX = 44;
@@ -1256,6 +1287,7 @@
 
     // Verdict badge + headline
     const verdictLabel = r.passed ? 'PASS  (≥ 750)' : 'NEEDS MORE STUDY  (< 750)';
+    drawCandidateNameBadge(ctx, candidateName, padX + innerW, y - 4, colors, fontBase);
     ctx.font = `800 16px ${fontBase}`;
     const vW = ctx.measureText(verdictLabel).width + 32;
     ctx.fillStyle = r.passed ? colors.greenBg : colors.redBg;
@@ -1406,13 +1438,19 @@
     ];
   }
 
-  async function openShareModal({ title, filename, blob, caption }) {
+  async function openShareModal({ title, filename, blob, caption, shareKind = 'question', rebuildCanvas = null }) {
     if (!blob) return;
     if (state.shareState && state.shareState.previewUrl) {
       URL.revokeObjectURL(state.shareState.previewUrl);
     }
     const previewUrl = URL.createObjectURL(blob);
-    state.shareState = { blob, previewUrl, filename, caption };
+    state.shareState = { blob, previewUrl, filename, caption, shareKind, rebuildCanvas };
+
+    const nameRow = $('share-candidate-name-row');
+    const nameInput = $('share-candidate-name');
+    const supportsName = shareKind === 'mastery' || shareKind === 'results';
+    if (nameRow) nameRow.classList.toggle('hidden', !supportsName);
+    if (nameInput && supportsName) nameInput.value = loadCandidateName();
 
     $('modal-share-title').textContent = title;
     $('share-preview-img').src = previewUrl;
@@ -1489,7 +1527,8 @@
   async function shareFinalResults() {
     if (!state.lastResults) return;
     const r = state.lastResults;
-    const canvas = buildResultsCanvas(r);
+    const name = loadCandidateName();
+    const canvas = buildResultsCanvas(r, name);
     const blob = await canvasToBlobAsync(canvas);
     if (!blob) return;
 
@@ -1501,11 +1540,13 @@
       title: 'Share Your Exam Results',
       filename: `AIP-C01-Results-${r.scaledScore}.png`,
       blob,
-      caption
+      caption,
+      shareKind: 'results',
+      rebuildCanvas: (nextName) => buildResultsCanvas(r, nextName)
     });
   }
 
-  function buildMasteryProgressCanvas() {
+  function buildMasteryProgressCanvas(candidateName) {
     const isDark = document.body.getAttribute('data-theme') === 'dark';
     const isCream = document.body.getAttribute('data-theme') === 'cream';
     const colors = isDark
@@ -1584,6 +1625,7 @@
     ctx.font = `700 15px ${fontBase}`;
     ctx.fillStyle = colors.accent;
     ctx.fillText('AWS Certified Generative AI Developer — Professional (AIP-C01)  •  Mastery Progress Report', padX, y);
+    drawCandidateNameBadge(ctx, candidateName, padX + innerW, y + 18, colors, fontBase);
     y += 28;
 
     ctx.font = `800 24px ${fontBase}`;
@@ -1669,7 +1711,8 @@
   }
 
   async function shareMasteryProgress() {
-    const info = buildMasteryProgressCanvas();
+    const name = loadCandidateName();
+    const info = buildMasteryProgressCanvas(name);
     const blob = await canvasToBlobAsync(info.canvas);
     if (!blob) return;
 
@@ -1680,7 +1723,9 @@
       title: 'Share Your Mastery Progress (Read-Only Snapshot)',
       filename: `AIP-C01-Mastery-${info.mastered}-of-${info.total}.png`,
       blob,
-      caption
+      caption,
+      shareKind: 'mastery',
+      rebuildCanvas: (nextName) => buildMasteryProgressCanvas(nextName).canvas
     });
   }
 
@@ -3008,6 +3053,34 @@
     $('btn-emergency-reveal').addEventListener('click', triggerEmergencyReveal);
 
     // Share modal controls
+    let shareNameTimer = null;
+    const shareNameInput = $('share-candidate-name');
+    if (shareNameInput) {
+      shareNameInput.addEventListener('input', () => {
+        const nextName = shareNameInput.value.trim().slice(0, 42);
+        saveCandidateName(nextName);
+        if (shareNameTimer) clearTimeout(shareNameTimer);
+        shareNameTimer = setTimeout(async () => {
+          if (!state.shareState || typeof state.shareState.rebuildCanvas !== 'function') return;
+          const canvas = state.shareState.rebuildCanvas(nextName);
+          const blob = await canvasToBlobAsync(canvas);
+          if (!blob) return;
+          if (state.shareState.previewUrl) URL.revokeObjectURL(state.shareState.previewUrl);
+          const previewUrl = URL.createObjectURL(blob);
+          state.shareState.blob = blob;
+          state.shareState.previewUrl = previewUrl;
+          $('share-preview-img').src = previewUrl;
+          const statusEl = $('share-clipboard-status');
+          if (statusEl) {
+            statusEl.className = 'share-status-banner';
+            statusEl.textContent = nextName
+              ? `✓ Preview updated with "${nextName}" — click "Copy Image" or "Download PNG" to share.`
+              : '✓ Name removed from preview — click "Copy Image" or "Download PNG" to share.';
+          }
+        }, 160);
+      });
+    }
+
     $('btn-close-share').addEventListener('click', closeShareModal);
     $('modal-share').addEventListener('click', (e) => {
       if (e.target.id === 'modal-share') closeShareModal();

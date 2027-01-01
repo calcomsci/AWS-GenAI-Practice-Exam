@@ -791,6 +791,11 @@
         <button type="button" id="btn-close-share" class="pv-mini-btn" aria-label="Close share dialog">✕</button>
       </div>
       <div class="pv-modal-body">
+        <div id="share-candidate-name-row" class="share-name-row hidden">
+          <label for="share-candidate-name" class="share-name-label">Your Name (optional):</label>
+          <input type="text" id="share-candidate-name" class="share-name-input" maxlength="42" autocomplete="name" placeholder="Add your name to the top right of the screenshot…" />
+        </div>
+
         <div id="share-clipboard-status" class="share-status-banner">
           Preparing screenshot for your clipboard…
         </div>

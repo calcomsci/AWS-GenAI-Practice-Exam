@@ -950,6 +950,35 @@ body.in-exam-session .site-footer {
   border-color: var(--green) !important;
   color: #ffffff !important;
 }
+
+/* Optional Candidate Name Row on Share Modal */
+.share-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  flex-wrap: wrap;
+}
+.share-name-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--heading);
+  white-space: nowrap;
+}
+.share-name-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 0.36rem 0.58rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 0.84rem;
+}
 .qr-paste-input {
   text-transform: none !important;
   letter-spacing: normal !important;
