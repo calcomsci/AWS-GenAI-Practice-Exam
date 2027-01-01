@@ -1222,7 +1222,7 @@
     ctx.textAlign = 'right';
     ctx.font = `700 11px ${fontBase}`;
     ctx.fillStyle = colors.muted;
-    ctx.fillText('CANDIDATE', rightEdgeX, topY);
+    ctx.fillText('NAME', rightEdgeX, topY);
     ctx.font = `800 19px ${fontBase}`;
     ctx.fillStyle = colors.heading;
     ctx.fillText(clean, rightEdgeX, topY + 15);
