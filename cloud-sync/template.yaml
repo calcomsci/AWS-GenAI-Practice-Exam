@@ -1,35 +1,259 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  Ultra-simple free-tier AWS backend for 8-character Cross-Device Sync Codes (XXXX-XXXX)
-  for the AWS AIP-C01 Practice Exam Simulator. Zero OAuth setup, zero secrets, $0 when idle.
+  AWS-native Universal Sign-In & Cross-Device Cloud Sync for AWS AIP-C01 Practice Exam Simulator.
+  Amazon Cognito (Google, Apple, Facebook/Meta, Login with Amazon, Microsoft OIDC via PKCE)
+  + API Gateway HTTP API (Cognito JWT Authorizer) + Lambda (Node 20) + DynamoDB (On-Demand).
 
 Parameters:
+  CognitoDomainPrefix:
+    Type: String
+    Default: aip-c01-exam-sync
+    Description: Globally unique lowercase prefix for the Cognito Hosted UI domain (letters, numbers, hyphens).
   ProductionOrigin:
     Type: String
     Default: https://calcomsci.github.io
     Description: Production GitHub Pages origin allowed by CORS.
+  ProductionCallbackUrl:
+    Type: String
+    Default: https://calcomsci.github.io/AWS-GenAI-Practice-Exam/
+    Description: Exact OAuth redirect URL for production GitHub Pages.
+  LocalCallbackUrl:
+    Type: String
+    Default: http://127.0.0.1:8765/
+    Description: Exact OAuth redirect URL for local preview testing.
+
+  # 1. Google
+  GoogleClientId:
+    Type: String
+    Default: ''
+    Description: Optional Google OAuth 2.0 Client ID (leave blank to skip Google).
+  GoogleClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Google OAuth 2.0 Client Secret.
+
+  # 2. Apple (Sign in with Apple)
+  AppleServicesId:
+    Type: String
+    Default: ''
+    Description: Optional Apple Services ID (e.g. io.github.calcomsci.aipc01.signin; leave blank to skip Apple).
+  AppleTeamId:
+    Type: String
+    Default: ''
+    Description: Optional Apple 10-character Team ID.
+  AppleKeyId:
+    Type: String
+    Default: ''
+    Description: Optional Apple Sign in with Apple Key ID.
+  ApplePrivateKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Apple .p8 private key contents (leave blank to skip Apple).
+
+  # 3. Facebook / Meta
+  FacebookAppId:
+    Type: String
+    Default: ''
+    Description: Optional Meta/Facebook App ID (leave blank to skip Facebook).
+  FacebookAppSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Meta/Facebook App Secret.
+
+  # 4. Login with Amazon
+  AmazonClientId:
+    Type: String
+    Default: ''
+    Description: Optional Login with Amazon Client ID (leave blank to skip Amazon).
+  AmazonClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Login with Amazon Client Secret.
+
+  # 5. Microsoft (Entra ID / Personal & Work Microsoft Accounts via OIDC)
+  MicrosoftClientId:
+    Type: String
+    Default: ''
+    Description: Optional Microsoft App Registration Client ID (leave blank to skip Microsoft).
+  MicrosoftClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Microsoft App Registration Client Secret.
+
+Conditions:
+  HasGoogle: !Not [!Equals [!Ref GoogleClientId, '']]
+  HasApple: !Not [!Equals [!Ref AppleServicesId, '']]
+  HasFacebook: !Not [!Equals [!Ref FacebookAppId, '']]
+  HasAmazon: !Not [!Equals [!Ref AmazonClientId, '']]
+  HasMicrosoft: !Not [!Equals [!Ref MicrosoftClientId, '']]
 
 Resources:
-  # 1. Amazon DynamoDB Table (On-Demand Free Tier + automatic 15-minute TTL cleanup)
-  SyncCodesTable:
+  # ---------------------------------------------------------------------------
+  # 1. Amazon Cognito User Pool + Hosted UI Domain + 5 Social Identity Providers
+  # ---------------------------------------------------------------------------
+  ExamUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-users'
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: name
+          Required: false
+          Mutable: true
+
+  ExamUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Ref CognitoDomainPrefix
+      UserPoolId: !Ref ExamUserPool
+
+  GoogleIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasGoogle
+    Properties:
+      UserPoolId: !Ref ExamUserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Ref GoogleClientSecret
+        authorize_scopes: 'openid email profile'
+      AttributeMapping:
+        email: email
+        name: name
+
+  AppleIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasApple
+    Properties:
+      UserPoolId: !Ref ExamUserPool
+      ProviderName: SignInWithApple
+      ProviderType: SignInWithApple
+      ProviderDetails:
+        client_id: !Ref AppleServicesId
+        team_id: !Ref AppleTeamId
+        key_id: !Ref AppleKeyId
+        private_key: !Ref ApplePrivateKey
+        authorize_scopes: 'email name'
+      AttributeMapping:
+        email: email
+        name: name
+
+  FacebookIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasFacebook
+    Properties:
+      UserPoolId: !Ref ExamUserPool
+      ProviderName: Facebook
+      ProviderType: Facebook
+      ProviderDetails:
+        client_id: !Ref FacebookAppId
+        client_secret: !Ref FacebookAppSecret
+        authorize_scopes: 'public_profile,email'
+      AttributeMapping:
+        email: email
+        name: name
+
+  AmazonIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasAmazon
+    Properties:
+      UserPoolId: !Ref ExamUserPool
+      ProviderName: LoginWithAmazon
+      ProviderType: LoginWithAmazon
+      ProviderDetails:
+        client_id: !Ref AmazonClientId
+        client_secret: !Ref AmazonClientSecret
+        authorize_scopes: 'profile'
+      AttributeMapping:
+        email: email
+        name: name
+
+  MicrosoftIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasMicrosoft
+    Properties:
+      UserPoolId: !Ref ExamUserPool
+      ProviderName: Microsoft
+      ProviderType: OIDC
+      ProviderDetails:
+        client_id: !Ref MicrosoftClientId
+        client_secret: !Ref MicrosoftClientSecret
+        authorize_scopes: 'openid email profile'
+        attributes_request_method: GET
+        oidc_issuer: 'https://login.microsoftonline.com/common/v2.0'
+      AttributeMapping:
+        email: email
+        name: name
+
+  # Public SPA App Client (Authorization Code + PKCE S256 — zero client secret in browser)
+  ExamSpaClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: aip-c01-spa-client
+      UserPoolId: !Ref ExamUserPool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+      SupportedIdentityProviders:
+        - COGNITO
+        - !If [HasGoogle, !Ref GoogleIdentityProvider, !Ref 'AWS::NoValue']
+        - !If [HasApple, !Ref AppleIdentityProvider, !Ref 'AWS::NoValue']
+        - !If [HasFacebook, !Ref FacebookIdentityProvider, !Ref 'AWS::NoValue']
+        - !If [HasAmazon, !Ref AmazonIdentityProvider, !Ref 'AWS::NoValue']
+        - !If [HasMicrosoft, !Ref MicrosoftIdentityProvider, !Ref 'AWS::NoValue']
+      CallbackURLs:
+        - !Ref ProductionCallbackUrl
+        - !Ref LocalCallbackUrl
+      LogoutURLs:
+        - !Ref ProductionCallbackUrl
+        - !Ref LocalCallbackUrl
+      PreventUserExistenceErrors: ENABLED
+      RefreshTokenValidity: 30
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      TokenValidityUnits:
+        RefreshToken: days
+        AccessToken: minutes
+        IdToken: minutes
+
+  # ---------------------------------------------------------------------------
+  # 2. Amazon DynamoDB Table (On-Demand Free Tier — $0 when idle)
+  # ---------------------------------------------------------------------------
+  ProgressTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub '${AWS::StackName}-codes'
+      TableName: !Sub '${AWS::StackName}-progress'
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
-        - AttributeName: codeId
+        - AttributeName: userId
           AttributeType: S
       KeySchema:
-        - AttributeName: codeId
+        - AttributeName: userId
           KeyType: HASH
-      TimeToLiveSpecification:
-        AttributeName: ttl
-        Enabled: true
       SSESpecification:
         SSEEnabled: true
 
-  # 2. Rate-Limited API Gateway HTTP API (No OAuth, No Secrets)
+  # ---------------------------------------------------------------------------
+  # 3. API Gateway HTTP API with Native Cognito JWT Authorizer + Node 20 Lambda
+  # ---------------------------------------------------------------------------
   SyncHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -42,15 +266,24 @@ Resources:
           - 'http://127.0.0.1:8765'
           - 'http://localhost:8765'
         AllowHeaders:
+          - Authorization
           - Content-Type
         AllowMethods:
           - GET
-          - POST
+          - PUT
           - OPTIONS
         MaxAge: 86400
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuth
+        Authorizers:
+          CognitoJwtAuth:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${ExamUserPool}'
+              audience:
+                - !Ref ExamSpaClient
 
-  # 3. Single Lightweight Lambda (Node.js 20 — 1M requests/month Always Free)
-  PairCodeFunction:
+  ProgressSyncFunction:
     Type: AWS::Serverless::Function
     Properties:
       Runtime: nodejs20.x
@@ -60,28 +293,37 @@ Resources:
       Timeout: 10
       Environment:
         Variables:
-          TABLE_NAME: !Ref SyncCodesTable
+          TABLE_NAME: !Ref ProgressTable
       Policies:
         - DynamoDBCrudPolicy:
-            TableName: !Ref SyncCodesTable
+            TableName: !Ref ProgressTable
       Events:
-        CreatePairCode:
+        GetProgress:
           Type: HttpApi
           Properties:
             ApiId: !Ref SyncHttpApi
-            Path: /pair
-            Method: POST
-        RedeemPairCode:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SyncHttpApi
-            Path: /pair/{code}
+            Path: /progress
             Method: GET
+        PutProgress:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SyncHttpApi
+            Path: /progress
+            Method: PUT
 
 Outputs:
+  CognitoDomain:
+    Description: Paste into sync-config.js -> cognitoDomain
+    Value: !Sub 'https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com'
+  CognitoOAuthRedirectUriForProviders:
+    Description: Paste this exact Redirect URI into Google, Apple, Meta, Amazon, and Microsoft consoles
+    Value: !Sub 'https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com/oauth2/idpresponse'
+  CognitoClientId:
+    Description: Paste into sync-config.js -> clientId
+    Value: !Ref ExamSpaClient
   ApiBaseUrl:
-    Description: Paste this single URL into sync-config.js -> apiBaseUrl
+    Description: Paste into sync-config.js -> apiBaseUrl
     Value: !Sub 'https://${SyncHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
-  SyncCodesTableName:
-    Description: DynamoDB table storing 15-minute temporary 8-character sync codes
-    Value: !Ref SyncCodesTable
+  ProgressTableName:
+    Description: DynamoDB table storing per-user synced mastery and active sessions
+    Value: !Ref ProgressTable

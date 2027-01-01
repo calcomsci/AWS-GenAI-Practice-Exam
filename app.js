@@ -245,11 +245,15 @@
   }
 
   // ---------- Storage ----------
-  function saveSession() {
+  function saveSession(opts) {
     if (!state.session) return;
+    state.session.updatedAt = Date.now();
     try {
       localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(state.session));
     } catch (_) {}
+    if ((!opts || !opts.skipCloud) && window.AipCloudSync) {
+      window.AipCloudSync.notifyLocalChange();
+    }
   }
 
   function clearSavedSession() {
@@ -285,6 +289,9 @@
     try {
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(list.slice(0, 15)));
     } catch (_) {}
+    if (window.AipCloudSync) {
+      window.AipCloudSync.notifyLocalChange({ immediate: true });
+    }
   }
 
   function loadMastery() {
@@ -1776,7 +1783,7 @@
         }
       }
       updateTimerDisplay();
-      if (state.session.elapsedSec % 10 === 0) saveSession();
+      if (state.session.elapsedSec % 10 === 0) saveSession({ skipCloud: true });
     }, 1000);
   }
 
@@ -2752,6 +2759,9 @@
 
     clearSavedSession();
     state.session = null;
+    if (window.AipCloudSync) {
+      window.AipCloudSync.notifyLocalChange({ sessionCleared: true, immediate: true });
+    }
     renderResults();
   }
 
@@ -2971,6 +2981,9 @@
 
     $('btn-discard-saved').addEventListener('click', () => {
       clearSavedSession();
+      if (window.AipCloudSync) {
+        window.AipCloudSync.notifyLocalChange({ sessionCleared: true, immediate: true });
+      }
       renderHome();
     });
 
@@ -3493,6 +3506,20 @@
             }
           },
           getQuestionMetaById: (qId) => state.bankById[qId] || null,
+          getHistory: () => loadHistory(),
+          applyMergedHistory: (list) => {
+            if (!Array.isArray(list)) return;
+            try {
+              localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(list.slice(0, 15)));
+            } catch (_) {}
+            renderHistory();
+          },
+          clearLocalSession: () => {
+            clearSavedSession();
+            if ($('view-home').classList.contains('active')) {
+              renderHome();
+            }
+          },
           applyMergedSnapshot: (merged) => {
             if (!merged || typeof merged !== 'object') return;
             state.mastery = merged.mastery && typeof merged.mastery === 'object' ? merged.mastery : {};

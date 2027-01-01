@@ -2,34 +2,58 @@
   'use strict';
 
   const META_STORAGE_KEY = 'aip_c01_sync_meta_v1';
-  const VALID_PAIR_CODE_RE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
+  const AUTH_TOKENS_KEY = 'aip_c01_auth_tokens_v1';
+  const PKCE_SESSION_KEY = 'aip_c01_pkce_v1';
   const LIVE_EXAM_URL = 'https://calcomsci.github.io/AWS-GenAI-Practice-Exam/';
   const TOTAL_QUESTIONS = 300;
   const PACKED_BYTES = Math.ceil((TOTAL_QUESTIONS * 2) / 8); // 75 bytes for 300 questions
+
+  const PROVIDER_LABELS = {
+    Google: 'Google',
+    SignInWithApple: 'Apple',
+    Facebook: 'Facebook / Meta',
+    LoginWithAmazon: 'Amazon',
+    Microsoft: 'Microsoft'
+  };
 
   let hooks = {
     getLocalSnapshot: null,
     applyMergedSnapshot: null,
     getActiveSession: null,
     applySyncedSession: null,
+    clearLocalSession: null,
     resumeSyncedSession: null,
+    getHistory: null,
+    applyMergedHistory: null,
     getQuestionMetaById: null
   };
 
   let syncState = {
     currentSyncUrl: '',
-    pairCode: '',
-    pairExpiresAt: 0,
-    pairTimer: null
+    activeTab: 'cloud',
+    isSyncing: false,
+    autoSyncTimer: null
   };
 
   const $ = (id) => document.getElementById(id);
 
+  // ---------- Config & Storage Helpers ----------
   function getConfig() {
     const raw = window.AIP_SYNC_CONFIG || {};
+    const cognitoDomain = String(raw.cognitoDomain || '').replace(/\/+$/, '');
+    const clientId = String(raw.clientId || '').trim();
     const apiBaseUrl = String(raw.apiBaseUrl || '').replace(/\/+$/, '');
-    const enabled = Boolean(raw.enabled && apiBaseUrl);
-    return { enabled, apiBaseUrl };
+    const defaultRedirect = `${window.location.origin}${window.location.pathname}`;
+    const redirectUri = String(raw.redirectUri || '').trim() || defaultRedirect;
+    const providers = Object.assign({
+      Google: true,
+      SignInWithApple: true,
+      Facebook: true,
+      LoginWithAmazon: true,
+      Microsoft: true
+    }, raw.providers || {});
+    const enabled = Boolean(raw.enabled && cognitoDomain && clientId && apiBaseUrl);
+    return { enabled, cognitoDomain, clientId, apiBaseUrl, redirectUri, providers };
   }
 
   function loadSyncMeta() {
@@ -52,6 +76,23 @@
     }
   }
 
+  function loadAuthTokens() {
+    try {
+      const raw = localStorage.getItem(AUTH_TOKENS_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return (parsed && parsed.idToken) ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveAuthTokens(tokens) {
+    try {
+      if (!tokens) localStorage.removeItem(AUTH_TOKENS_KEY);
+      else localStorage.setItem(AUTH_TOKENS_KEY, JSON.stringify(tokens));
+    } catch (_) {}
+  }
+
   function base64UrlEncode(bytes) {
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -67,6 +108,38 @@
     return out;
   }
 
+  function decodeJwtPayload(jwt) {
+    try {
+      const parts = String(jwt || '').split('.');
+      if (parts.length < 2) return null;
+      const bytes = base64UrlDecode(parts[1]);
+      const json = new TextDecoder().decode(bytes);
+      return JSON.parse(json);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getUserProfileFromTokens(tokens) {
+    if (!tokens || !tokens.idToken) return null;
+    const claims = decodeJwtPayload(tokens.idToken) || {};
+    let providerName = tokens.provider || '';
+    if (!providerName && Array.isArray(claims.identities) && claims.identities[0] && claims.identities[0].providerName) {
+      providerName = claims.identities[0].providerName;
+    }
+    const email = claims.email || '';
+    const fullName = claims.name || claims.given_name || (email ? email.split('@')[0] : '') || claims['cognito:username'] || 'Signed-In User';
+    const shortName = String(fullName).trim().split(/\s+/)[0].slice(0, 18) || 'Synced';
+    return {
+      sub: claims.sub || '',
+      name: fullName,
+      shortName,
+      email,
+      provider: providerName,
+      providerLabel: PROVIDER_LABELS[providerName] || providerName || 'Cloud Account'
+    };
+  }
+
   function parseQIndex(qId) {
     const m = /^Q0*(\d+)$/i.exec(String(qId || '').trim());
     if (!m) return -1;
@@ -77,6 +150,456 @@
   function formatQId(indexZeroBased) {
     const n = indexZeroBased + 1;
     return n < 10 ? `Q0${n}` : `Q${n}`;
+  }
+
+  // ---------- OAuth 2.0 Authorization Code + PKCE (S256) ----------
+  function randomUrlSafeString(byteLen) {
+    const arr = new Uint8Array(byteLen);
+    crypto.getRandomValues(arr);
+    return base64UrlEncode(arr);
+  }
+
+  async function sha256Base64Url(input) {
+    const data = new TextEncoder().encode(input);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return base64UrlEncode(new Uint8Array(digest));
+  }
+
+  async function startOAuthLogin(identityProvider) {
+    const cfg = getConfig();
+    const label = PROVIDER_LABELS[identityProvider] || identityProvider;
+
+    if (!cfg.enabled) {
+      showModalMessage(
+        `Cloud Sign-In (${label}) is ready to activate! Deploy cloud-sync/template.yaml to your AWS account (see cloud-sync/SETUP.md) and paste the 3 public outputs into sync-config.js. Until then, use the "QR Code (No Login)" tab for instant zero-setup sync.`,
+        'warn'
+      );
+      return;
+    }
+
+    if (cfg.providers[identityProvider] === false) {
+      showModalMessage(`${label} Sign-In is disabled in sync-config.js.`, 'warn');
+      return;
+    }
+
+    if (!window.crypto || !window.crypto.subtle) {
+      showModalMessage('PKCE Sign-In requires a secure context (HTTPS or localhost / 127.0.0.1).', 'error');
+      return;
+    }
+
+    try {
+      const verifier = randomUrlSafeString(48);
+      const state = randomUrlSafeString(24);
+      const challenge = await sha256Base64Url(verifier);
+
+      sessionStorage.setItem(PKCE_SESSION_KEY, JSON.stringify({
+        verifier,
+        state,
+        provider: identityProvider,
+        createdAt: Date.now()
+      }));
+
+      const params = new URLSearchParams({
+        client_id: cfg.clientId,
+        response_type: 'code',
+        scope: 'openid email profile',
+        redirect_uri: cfg.redirectUri,
+        identity_provider: identityProvider,
+        code_challenge_method: 'S256',
+        code_challenge: challenge,
+        state
+      });
+
+      window.location.assign(`${cfg.cognitoDomain}/oauth2/authorize?${params.toString()}`);
+    } catch (err) {
+      showModalMessage(`Could not start ${label} Sign-In: ${err.message}`, 'error');
+    }
+  }
+
+  async function exchangeCodeForTokens(code, verifier, provider) {
+    const cfg = getConfig();
+    const body = new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: cfg.clientId,
+      code,
+      redirect_uri: cfg.redirectUri,
+      code_verifier: verifier
+    });
+
+    const res = await fetch(`${cfg.cognitoDomain}/oauth2/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString()
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Token exchange failed (HTTP ${res.status})${errText ? ': ' + errText.slice(0, 120) : ''}`);
+    }
+    const data = await res.json();
+    const expiresInSec = Number(data.expires_in) || 3600;
+    const tokens = {
+      idToken: data.id_token,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token || '',
+      expiresAt: Date.now() + expiresInSec * 1000,
+      provider: provider || ''
+    };
+    saveAuthTokens(tokens);
+    return tokens;
+  }
+
+  async function ensureFreshTokens() {
+    const cfg = getConfig();
+    const tokens = loadAuthTokens();
+    if (!cfg.enabled || !tokens) return null;
+
+    // Refresh if within 90 seconds of expiration
+    if (tokens.expiresAt && (tokens.expiresAt - Date.now()) > 90000) {
+      return tokens;
+    }
+    if (!tokens.refreshToken) {
+      saveAuthTokens(null);
+      renderSyncUI();
+      return null;
+    }
+
+    try {
+      const body = new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: cfg.clientId,
+        refresh_token: tokens.refreshToken
+      });
+      const res = await fetch(`${cfg.cognitoDomain}/oauth2/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const next = {
+        idToken: data.id_token || tokens.idToken,
+        accessToken: data.access_token || tokens.accessToken,
+        refreshToken: data.refresh_token || tokens.refreshToken,
+        expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+        provider: tokens.provider || ''
+      };
+      saveAuthTokens(next);
+      return next;
+    } catch (_) {
+      saveAuthTokens(null);
+      renderSyncUI();
+      return null;
+    }
+  }
+
+  function signOutCloud() {
+    const cfg = getConfig();
+    saveAuthTokens(null);
+    if (syncState.autoSyncTimer) {
+      clearTimeout(syncState.autoSyncTimer);
+      syncState.autoSyncTimer = null;
+    }
+    renderSyncUI();
+    showModalMessage('Signed out of Cloud Sync. Your local progress in this browser remains intact.', 'success');
+
+    if (cfg.enabled) {
+      const params = new URLSearchParams({
+        client_id: cfg.clientId,
+        logout_uri: cfg.redirectUri
+      });
+      // Redirect through Cognito /logout so the provider session cookie is cleanly cleared
+      window.location.assign(`${cfg.cognitoDomain}/logout?${params.toString()}`);
+    }
+  }
+
+  // ---------- Cloud Sync Merge & API Calls (Respects resetAt & sessionClearedAt) ----------
+  function getSessionTimestamp(sess) {
+    if (!sess || typeof sess !== 'object') return 0;
+    if (typeof sess.updatedAt === 'number' && sess.updatedAt > 0) return sess.updatedAt;
+    if (typeof sess.savedAt === 'number' && sess.savedAt > 0) return sess.savedAt;
+    return (Number(sess.startedAt) || 0) + (Number(sess.elapsedSec) || 0) * 1000;
+  }
+
+  function mergeCloudSnapshots(localSnap, remoteSnap) {
+    const loc = localSnap || {};
+    const rem = remoteSnap || {};
+    const effectiveResetAt = Math.max(Number(loc.resetAt) || 0, Number(rem.resetAt) || 0);
+    const effectiveSessionClearedAt = Math.max(Number(loc.sessionClearedAt) || 0, Number(rem.sessionClearedAt) || 0);
+
+    // 1. Merge 300-question mastery (respecting explicit Reset Mastery timestamp)
+    const mergedMastery = {};
+    const allIds = new Set([
+      ...Object.keys(loc.mastery || {}),
+      ...Object.keys(rem.mastery || {})
+    ]);
+    allIds.forEach((qId) => {
+      const a = loc.mastery && loc.mastery[qId];
+      const b = rem.mastery && rem.mastery[qId];
+      const aValid = Boolean(a && a.attempts && (a.lastSeenAt || 0) > effectiveResetAt);
+      const bValid = Boolean(b && b.attempts && (b.lastSeenAt || 0) > effectiveResetAt);
+      if (!aValid && !bValid) return;
+      if (aValid && !bValid) {
+        mergedMastery[qId] = a;
+      } else if (!aValid && bValid) {
+        mergedMastery[qId] = b;
+      } else {
+        const aTs = a.lastSeenAt || 0;
+        const bTs = b.lastSeenAt || 0;
+        if (aTs > bTs) mergedMastery[qId] = a;
+        else if (bTs > aTs) mergedMastery[qId] = b;
+        else mergedMastery[qId] = (a.attempts || 0) >= (b.attempts || 0) ? a : b;
+      }
+    });
+
+    // 2. Merge activity timeline (respecting Reset Mastery)
+    const logMap = new Map();
+    [...(loc.masteryLog || []), ...(rem.masteryLog || [])].forEach((ev) => {
+      if (!ev || !ev.qId || (ev.ts || 0) <= effectiveResetAt) return;
+      const key = `${ev.ts}_${ev.qId}`;
+      if (!logMap.has(key)) logMap.set(key, ev);
+    });
+    const mergedLog = Array.from(logMap.values())
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      .slice(0, 40);
+
+    // 3. Merge completed attempt history across devices
+    const histMap = new Map();
+    [...(loc.history || []), ...(rem.history || [])].forEach((h) => {
+      if (!h || !h.finishedAt) return;
+      const key = `${h.finishedAt}_${h.mode || ''}_${h.total || 0}`;
+      if (!histMap.has(key)) histMap.set(key, h);
+    });
+    const mergedHistory = Array.from(histMap.values())
+      .sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))
+      .slice(0, 15);
+
+    // 4. Merge active session in progress (respecting Discard / Finish Session timestamp)
+    const locSess = (loc.activeSession && Array.isArray(loc.activeSession.questionIds) && loc.activeSession.questionIds.length)
+      ? loc.activeSession
+      : null;
+    const remSess = (rem.activeSession && Array.isArray(rem.activeSession.questionIds) && rem.activeSession.questionIds.length)
+      ? rem.activeSession
+      : null;
+
+    const locSessTs = locSess ? getSessionTimestamp(locSess) : 0;
+    const remSessTs = remSess ? getSessionTimestamp(remSess) : 0;
+    const locSessValid = Boolean(locSess && locSessTs > effectiveSessionClearedAt);
+    const remSessValid = Boolean(remSess && remSessTs > effectiveSessionClearedAt);
+
+    let mergedSession = null;
+    let sessionCameFromRemote = false;
+    if (locSessValid && remSessValid) {
+      if (remSessTs > locSessTs) {
+        mergedSession = Object.assign({}, remSess, { paused: true });
+        sessionCameFromRemote = true;
+      } else {
+        mergedSession = locSess;
+      }
+    } else if (locSessValid) {
+      mergedSession = locSess;
+    } else if (remSessValid) {
+      mergedSession = Object.assign({}, remSess, { paused: true });
+      sessionCameFromRemote = true;
+    }
+
+    return {
+      updatedAt: Math.max(Date.now(), loc.updatedAt || 0, rem.updatedAt || 0),
+      resetAt: effectiveResetAt,
+      sessionClearedAt: effectiveSessionClearedAt,
+      mastery: mergedMastery,
+      masteryLog: mergedLog,
+      history: mergedHistory,
+      activeSession: mergedSession,
+      sessionCameFromRemote
+    };
+  }
+
+  function buildLocalCloudPayload() {
+    const meta = loadSyncMeta();
+    const base = hooks.getLocalSnapshot ? hooks.getLocalSnapshot() : { mastery: {}, masteryLog: [] };
+    const activeSession = hooks.getActiveSession ? hooks.getActiveSession() : null;
+    const history = hooks.getHistory ? hooks.getHistory() : [];
+    return {
+      updatedAt: Date.now(),
+      resetAt: Number(meta.resetAt) || 0,
+      sessionClearedAt: Number(meta.sessionClearedAt) || 0,
+      mastery: base.mastery || {},
+      masteryLog: Array.isArray(base.masteryLog) ? base.masteryLog : [],
+      history: Array.isArray(history) ? history : [],
+      activeSession
+    };
+  }
+
+  async function syncWithCloud(opts = {}) {
+    const { interactive = false } = opts;
+    const cfg = getConfig();
+    if (!cfg.enabled || syncState.isSyncing) return false;
+
+    const tokens = await ensureFreshTokens();
+    if (!tokens) {
+      if (interactive) {
+        showModalMessage('Your sign-in session expired. Please sign in again to sync.', 'warn');
+      }
+      return false;
+    }
+
+    syncState.isSyncing = true;
+    setCloudLiveStatus('Syncing with AWS Cloud…');
+    const syncBtn = $('btn-cloud-sync-now');
+    if (syncBtn) { syncBtn.disabled = true; syncBtn.textContent = 'Syncing…'; }
+
+    try {
+      // 1. Pull remote state from DynamoDB
+      const getRes = await fetch(`${cfg.apiBaseUrl}/progress`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${tokens.idToken}` },
+        cache: 'no-store'
+      });
+      if (getRes.status === 401) {
+        saveAuthTokens(null);
+        renderSyncUI();
+        if (interactive) showModalMessage('Session expired — please sign in again.', 'warn');
+        return false;
+      }
+      if (!getRes.ok) throw new Error(`Cloud pull failed (HTTP ${getRes.status})`);
+      const remoteSnap = await getRes.json();
+
+      // 2. Conflict-free merge
+      const localSnap = buildLocalCloudPayload();
+      const merged = mergeCloudSnapshots(localSnap, remoteSnap);
+
+      // 3. Apply merged state locally
+      saveSyncMeta({
+        resetAt: merged.resetAt,
+        sessionClearedAt: merged.sessionClearedAt,
+        lastSyncedAt: Date.now()
+      });
+      if (hooks.applyMergedSnapshot) {
+        hooks.applyMergedSnapshot({
+          updatedAt: merged.updatedAt,
+          resetAt: merged.resetAt,
+          mastery: merged.mastery,
+          masteryLog: merged.masteryLog
+        });
+      }
+      if (hooks.applyMergedHistory && Array.isArray(merged.history)) {
+        hooks.applyMergedHistory(merged.history);
+      }
+      if (merged.activeSession) {
+        if (merged.sessionCameFromRemote && hooks.applySyncedSession) {
+          hooks.applySyncedSession(merged.activeSession);
+        }
+      } else if (hooks.clearLocalSession && localSnap.activeSession) {
+        hooks.clearLocalSession();
+      }
+
+      // 4. Push merged canonical state back to DynamoDB
+      const putPayload = {
+        updatedAt: merged.updatedAt,
+        resetAt: merged.resetAt,
+        sessionClearedAt: merged.sessionClearedAt,
+        mastery: merged.mastery,
+        masteryLog: merged.masteryLog,
+        history: merged.history,
+        activeSession: merged.activeSession
+      };
+      const putRes = await fetch(`${cfg.apiBaseUrl}/progress`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${tokens.idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(putPayload)
+      });
+      if (!putRes.ok) throw new Error(`Cloud save failed (HTTP ${putRes.status})`);
+
+      saveSyncMeta({ lastSyncedAt: Date.now() });
+      renderSyncUI();
+
+      if (interactive) {
+        const stats = countMasteryStats(merged.mastery);
+        const sessNote = merged.activeSession
+          ? ` Active ${merged.activeSession.mode === 'exam' ? 'Timed Exam' : 'Study Mode'} synced at Q${(merged.activeSession.currentIndex || 0) + 1}/${merged.activeSession.questionIds.length}.`
+          : '';
+        showModalMessage(
+          `Cloud Sync complete! ${stats.totalTracked} tracked questions (${stats.mastered} mastered, ${stats.review} review).${sessNote}`,
+          'success'
+        );
+      }
+      return true;
+    } catch (err) {
+      setCloudLiveStatus(`Sync error: ${err.message}`);
+      if (interactive) {
+        showModalMessage(`Cloud Sync failed: ${err.message}`, 'error');
+      }
+      return false;
+    } finally {
+      syncState.isSyncing = false;
+      if (syncBtn) { syncBtn.disabled = false; syncBtn.textContent = 'Sync Now'; }
+    }
+  }
+
+  function scheduleAutoCloudSync(immediate = false) {
+    const cfg = getConfig();
+    if (!cfg.enabled || !loadAuthTokens()) return;
+    if (syncState.autoSyncTimer) {
+      clearTimeout(syncState.autoSyncTimer);
+      syncState.autoSyncTimer = null;
+    }
+    if (immediate) {
+      syncWithCloud({ interactive: false });
+      return;
+    }
+    syncState.autoSyncTimer = setTimeout(() => {
+      syncState.autoSyncTimer = null;
+      syncWithCloud({ interactive: false });
+    }, 1200);
+  }
+
+  async function handleOAuthCallbackIfPresent() {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    const state = url.searchParams.get('state');
+    const oauthErr = url.searchParams.get('error');
+    const oauthErrDesc = url.searchParams.get('error_description');
+
+    if (!code && !oauthErr) return false;
+
+    // Clean URL immediately so refreshing never replays an already-used code
+    url.searchParams.delete('code');
+    url.searchParams.delete('state');
+    url.searchParams.delete('error');
+    url.searchParams.delete('error_description');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+
+    if (oauthErr) {
+      openSyncModal(true, 'cloud');
+      showModalMessage(`Sign-in cancelled or failed (${oauthErr}): ${oauthErrDesc || 'Please try again.'}`, 'error');
+      return true;
+    }
+
+    let pkce = null;
+    try {
+      pkce = JSON.parse(sessionStorage.getItem(PKCE_SESSION_KEY) || 'null');
+      sessionStorage.removeItem(PKCE_SESSION_KEY);
+    } catch (_) {}
+
+    if (!pkce || !pkce.verifier || pkce.state !== state) {
+      openSyncModal(true, 'cloud');
+      showModalMessage('Sign-in state check failed (expired or mismatched tab). Please click your provider again.', 'error');
+      return true;
+    }
+
+    openSyncModal(true, 'cloud');
+    showModalMessage(`Completing ${PROVIDER_LABELS[pkce.provider] || 'Cloud'} sign-in and syncing progress…`, 'info');
+    try {
+      await exchangeCodeForTokens(code, pkce.verifier, pkce.provider);
+      renderSyncUI();
+      await syncWithCloud({ interactive: true });
+    } catch (err) {
+      showModalMessage(`Could not finish sign-in: ${err.message}`, 'error');
+    }
+    return true;
   }
 
   // ---------- 75-Byte Bit-Packed Mastery (v1) + Optional Active Session (v2) Codec ----------
@@ -364,6 +887,7 @@
             questionElapsedSec,
             questionTimerStopped: Boolean(checked[questionIds[Math.min(currentIndex, questionIds.length - 1)]]),
             startedAt: Date.now() - elapsedSec * 1000,
+            updatedAt: Date.now(),
             paused: true
           };
         }
@@ -386,12 +910,11 @@
     return `${base}#qr=${token}`;
   }
 
-  // ---------- Conflict-Free 300-Question Mastery Bank Merge / Mirror ----------
+  // ---------- Manual QR / Link / JSON Mastery Merge (Immune to local resetAt) ----------
   function mergeSnapshots(localSnap, remoteSnap, isCompactQr = false, replaceLocal = false) {
     const loc = localSnap || {};
     const rem = remoteSnap || {};
 
-    // Explicit manual sync (QR / Sync Link / Import): never let an earlier local Reset Mastery discard incoming data
     if (replaceLocal) {
       const incomingMastery = {};
       Object.keys(rem.mastery || {}).forEach((qId) => {
@@ -480,6 +1003,11 @@
     el.textContent = text;
     el.className = `auth-feedback-banner ${tone || 'info'}`;
     el.classList.remove('hidden');
+  }
+
+  function setCloudLiveStatus(text) {
+    const el = $('auth-sync-live-status');
+    if (el) el.textContent = text;
   }
 
   // ---------- Render Instant QR Code (Zero Setup, Offline Capable) ----------
@@ -579,6 +1107,8 @@
     }
 
     refreshQrDisplay();
+    scheduleAutoCloudSync(true);
+
     const stats = countMasteryStats(merged.mastery);
     const modeNote = replaceLocal ? 'exact mirror applied' : 'combined with this device';
     showModalMessage(
@@ -700,110 +1230,6 @@
     } catch (_) {}
   }
 
-  // ---------- Optional AWS 8-Character Sync Code (Hidden Until sync-config.js enabled: true) ----------
-  function formatPairInputValue(raw) {
-    const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-    if (cleaned.length > 4) return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
-    return cleaned;
-  }
-
-  function setPairActionButtonsEnabled(isEnabled) {
-    ['btn-email-pair-code', 'btn-text-pair-code', 'btn-copy-pair-code'].forEach((id) => {
-      const btn = $(id);
-      if (btn) btn.disabled = !isEnabled;
-    });
-  }
-
-  function updatePairCountdownUI() {
-    const codeEl = $('pair-code-value');
-    const expEl = $('pair-code-expiry');
-    if (!codeEl || !expEl) return;
-
-    if (!syncState.pairCode || !syncState.pairExpiresAt) {
-      codeEl.textContent = '---- ----';
-      codeEl.classList.add('is-placeholder');
-      expEl.textContent = 'Generate a code above';
-      setPairActionButtonsEnabled(false);
-      return;
-    }
-
-    const remainingSec = Math.max(0, Math.floor((syncState.pairExpiresAt - Date.now()) / 1000));
-    if (remainingSec <= 0) {
-      syncState.pairCode = '';
-      syncState.pairExpiresAt = 0;
-      if (syncState.pairTimer) {
-        clearInterval(syncState.pairTimer);
-        syncState.pairTimer = null;
-      }
-      codeEl.textContent = '---- ----';
-      codeEl.classList.add('is-placeholder');
-      expEl.textContent = 'Code expired';
-      setPairActionButtonsEnabled(false);
-      return;
-    }
-
-    const mins = Math.floor(remainingSec / 60);
-    const secs = remainingSec % 60;
-    codeEl.textContent = syncState.pairCode;
-    codeEl.classList.remove('is-placeholder');
-    expEl.textContent = `Expires in ${mins}:${String(secs).padStart(2, '0')}`;
-    setPairActionButtonsEnabled(true);
-  }
-
-  async function generateShortPairCode() {
-    const cfg = getConfig();
-    if (!cfg.enabled || !hooks.getLocalSnapshot) return;
-    const btn = $('btn-generate-pair-code');
-    if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
-    try {
-      const res = await fetch(`${cfg.apiBaseUrl}/pair`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(hooks.getLocalSnapshot())
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      syncState.pairCode = data.code;
-      syncState.pairExpiresAt = data.expiresAt || (Date.now() + 15 * 60 * 1000);
-      if (syncState.pairTimer) clearInterval(syncState.pairTimer);
-      syncState.pairTimer = setInterval(updatePairCountdownUI, 1000);
-      updatePairCountdownUI();
-      showModalMessage(`Sync Code ${data.code} ready! Remember it, email it, or text it within 15 minutes.`, 'success');
-    } catch (err) {
-      showModalMessage(`Could not generate Sync Code: ${err.message}`, 'error');
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Generate 8-Char Code'; }
-    }
-  }
-
-  async function redeemShortPairCode(rawInput) {
-    const cfg = getConfig();
-    if (!cfg.enabled || !hooks.getLocalSnapshot || !hooks.applyMergedSnapshot) return;
-    const cleaned = String(rawInput || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!VALID_PAIR_CODE_RE.test(cleaned)) {
-      showModalMessage('Enter a valid 8-character Sync Code (for example: A7CF-9B2Z).', 'warn');
-      return;
-    }
-    const btn = $('btn-redeem-pair-code');
-    if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
-    try {
-      const res = await fetch(`${cfg.apiBaseUrl}/pair/${encodeURIComponent(cleaned)}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const remoteSnap = await res.json();
-      const merged = mergeSnapshots(hooks.getLocalSnapshot(), remoteSnap, false);
-      saveSyncMeta({ resetAt: merged.resetAt || 0 });
-      hooks.applyMergedSnapshot(merged);
-      refreshQrDisplay();
-      const inputEl = $('pair-code-input');
-      if (inputEl) inputEl.value = '';
-      showModalMessage('Mastery synced from 8-character code!', 'success');
-    } catch (err) {
-      showModalMessage(`Could not sync code: ${err.message}`, 'error');
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Sync Code'; }
-    }
-  }
-
   // ---------- Offline File Backup (.json — Full Timestamped Archive) ----------
   function exportBackupJsonFile() {
     if (!hooks.getLocalSnapshot) return;
@@ -830,22 +1256,102 @@
     saveSyncMeta({ resetAt: 0 });
     hooks.applyMergedSnapshot(merged);
     refreshQrDisplay();
+    scheduleAutoCloudSync(true);
     const stats = countMasteryStats(merged.mastery);
     showModalMessage(`Mastery backup imported (${stats.totalTracked} tracked questions synced).`, 'success');
   }
 
-  // ---------- Modal Lifecycle & URL Fragment Handler ----------
-  function renderSyncUI() {
-    const cfg = getConfig();
-    const awsSection = $('sync-aws-pair-section');
-    if (awsSection) {
-      awsSection.classList.toggle('hidden', !cfg.enabled);
+  // ---------- Modal Tabs & Cloud / Header UI Rendering ----------
+  function switchAuthTab(tabName) {
+    const target = tabName === 'qr' ? 'qr' : 'cloud';
+    syncState.activeTab = target;
+
+    const cloudTab = $('auth-tab-cloud');
+    const qrTab = $('auth-tab-qr');
+    const cloudPanel = $('auth-panel-cloud');
+    const qrPanel = $('auth-panel-qr');
+
+    if (cloudTab) {
+      cloudTab.classList.toggle('active', target === 'cloud');
+      cloudTab.setAttribute('aria-selected', target === 'cloud' ? 'true' : 'false');
     }
-    refreshQrDisplay();
-    if (cfg.enabled) updatePairCountdownUI();
+    if (qrTab) {
+      qrTab.classList.toggle('active', target === 'qr');
+      qrTab.setAttribute('aria-selected', target === 'qr' ? 'true' : 'false');
+    }
+    if (cloudPanel) cloudPanel.classList.toggle('hidden', target !== 'cloud');
+    if (qrPanel) qrPanel.classList.toggle('hidden', target !== 'qr');
+
+    if (target === 'qr') refreshQrDisplay();
   }
 
-  function openSyncModal(keepFeedback = false) {
+  function formatLastSynced(ts) {
+    if (!ts) return 'Connected — ready to sync';
+    const d = new Date(ts);
+    const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `Auto-synced • Last synced at ${timeStr}`;
+  }
+
+  function renderSyncUI() {
+    const cfg = getConfig();
+    const tokens = loadAuthTokens();
+    const profile = tokens ? getUserProfileFromTokens(tokens) : null;
+    const isSignedIn = Boolean(cfg.enabled && profile);
+
+    // 1. Top-right single header button
+    const headerBtn = $('btn-header-auth');
+    const headerLbl = $('header-auth-label');
+    if (headerBtn && headerLbl) {
+      headerBtn.classList.toggle('is-signed-in', isSignedIn);
+      if (isSignedIn) {
+        headerLbl.textContent = `${profile.shortName} • Synced`;
+        headerBtn.title = `Signed in via ${profile.providerLabel} (${profile.email || profile.name}) — click to manage Cloud Sync or QR Code`;
+      } else {
+        headerLbl.textContent = 'Sign In / Sync';
+        headerBtn.title = 'Sign in with Google, Apple, Facebook/Meta, Amazon, or Microsoft to auto-sync across devices — or use Zero-Login QR Code';
+      }
+    }
+
+    // 2. Cloud Sign-In tab inside modal
+    const setupNotice = $('auth-setup-notice');
+    if (setupNotice) {
+      setupNotice.classList.toggle('hidden', cfg.enabled);
+    }
+
+    const signedOutWrap = $('auth-signed-out-view');
+    const signedInCard = $('auth-signed-in-card');
+    if (signedOutWrap) signedOutWrap.classList.toggle('hidden', isSignedIn);
+    if (signedInCard) signedInCard.classList.toggle('hidden', !isSignedIn);
+
+    if (isSignedIn && profile) {
+      const nameEl = $('auth-user-name');
+      const emailEl = $('auth-user-email');
+      const provEl = $('auth-user-provider');
+      if (nameEl) nameEl.textContent = profile.name;
+      if (emailEl) emailEl.textContent = profile.email || 'Email hidden by provider';
+      if (provEl) provEl.textContent = `Signed in with ${profile.providerLabel}`;
+      const meta = loadSyncMeta();
+      setCloudLiveStatus(formatLastSynced(meta.lastSyncedAt));
+    }
+
+    // Toggle individual provider buttons if disabled in sync-config.js
+    const providerBtnMap = {
+      Google: 'btn-oauth-google',
+      SignInWithApple: 'btn-oauth-apple',
+      Facebook: 'btn-oauth-facebook',
+      LoginWithAmazon: 'btn-oauth-amazon',
+      Microsoft: 'btn-oauth-microsoft'
+    };
+    Object.keys(providerBtnMap).forEach((provKey) => {
+      const btn = $(providerBtnMap[provKey]);
+      if (btn) btn.classList.toggle('hidden', cfg.providers[provKey] === false);
+    });
+
+    // 3. Keep QR display up-to-date
+    refreshQrDisplay();
+  }
+
+  function openSyncModal(keepFeedback = false, preferredTab = null) {
     const modal = $('modal-auth');
     if (!modal) return;
     const fb = $('auth-modal-feedback');
@@ -853,6 +1359,7 @@
     const resumeBtn = $('btn-resume-synced-session');
     if (resumeBtn && !keepFeedback) resumeBtn.classList.add('hidden');
     renderSyncUI();
+    switchAuthTab(preferredTab || syncState.activeTab || 'cloud');
     modal.classList.remove('hidden');
   }
 
@@ -862,38 +1369,49 @@
   }
 
   function handleIncomingSyncUrl() {
-    // 1. Check #qr=1.<token> (Zero-Setup QR Code / 1-Tap Sync Link)
     const hash = window.location.hash || '';
     const qrMatch = hash.match(/#qr=([A-Za-z0-9._-]+)/);
     if (qrMatch) {
       const token = qrMatch[1];
       window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-      openSyncModal(true);
+      openSyncModal(true, 'qr');
       try {
         applyQrSyncFromString(token, 'QR Code');
       } catch (err) {
         showModalMessage(`Could not read QR Sync Link: ${err.message}`, 'error');
       }
-      return;
+      return true;
     }
-
-    // 2. Check optional ?sync=XXXX-XXXX (if AWS backend is enabled)
-    const url = new URL(window.location.href);
-    const syncParam = url.searchParams.get('sync');
-    if (syncParam && getConfig().enabled) {
-      url.searchParams.delete('sync');
-      window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
-      const formatted = formatPairInputValue(syncParam);
-      openSyncModal(true);
-      const inputEl = $('pair-code-input');
-      if (inputEl) inputEl.value = formatted;
-      redeemShortPairCode(formatted);
-    }
+    return false;
   }
 
   function bindSyncUI() {
     const headerSyncBtn = $('btn-header-auth');
-    if (headerSyncBtn) headerSyncBtn.addEventListener('click', () => openSyncModal(false));
+    if (headerSyncBtn) headerSyncBtn.addEventListener('click', () => openSyncModal(false, 'cloud'));
+
+    const cloudTab = $('auth-tab-cloud');
+    const qrTab = $('auth-tab-qr');
+    if (cloudTab) cloudTab.addEventListener('click', () => switchAuthTab('cloud'));
+    if (qrTab) qrTab.addEventListener('click', () => switchAuthTab('qr'));
+
+    // 5 Universal OAuth Sign-In buttons
+    const oauthBindings = [
+      ['btn-oauth-google', 'Google'],
+      ['btn-oauth-apple', 'SignInWithApple'],
+      ['btn-oauth-facebook', 'Facebook'],
+      ['btn-oauth-amazon', 'LoginWithAmazon'],
+      ['btn-oauth-microsoft', 'Microsoft']
+    ];
+    oauthBindings.forEach(([id, provider]) => {
+      const btn = $(id);
+      if (btn) btn.addEventListener('click', () => startOAuthLogin(provider));
+    });
+
+    const syncNowBtn = $('btn-cloud-sync-now');
+    if (syncNowBtn) syncNowBtn.addEventListener('click', () => syncWithCloud({ interactive: true }));
+
+    const signOutBtn = $('btn-cloud-sign-out');
+    if (signOutBtn) signOutBtn.addEventListener('click', signOutCloud);
 
     const incSessCb = $('sync-include-session-cb');
     if (incSessCb) {
@@ -934,7 +1452,7 @@
     const shareQrBtn = $('btn-share-qr-link');
     if (shareQrBtn) shareQrBtn.addEventListener('click', shareQrLinkNative);
 
-    // Paste a Sync Link directly to merge (handy for Mac <-> PC or local preview)
+    // Paste a Sync Link directly (handy for Mac <-> PC or local preview)
     const pasteInput = $('qr-paste-input');
     const applyPasteBtn = $('btn-apply-qr-paste');
     if (applyPasteBtn) {
@@ -954,48 +1472,6 @@
           if (applyPasteBtn) applyPasteBtn.click();
         }
       });
-    }
-
-    // Optional AWS 8-char code listeners
-    const genCodeBtn = $('btn-generate-pair-code');
-    if (genCodeBtn) genCodeBtn.addEventListener('click', generateShortPairCode);
-
-    const emailCodeBtn = $('btn-email-pair-code');
-    if (emailCodeBtn) {
-      emailCodeBtn.addEventListener('click', () => {
-        if (!syncState.pairCode) return;
-        const subject = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode}`);
-        const body = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode}\n\n${LIVE_EXAM_URL}?sync=${encodeURIComponent(syncState.pairCode)}`);
-        window.location.href = `mailto:?subject=${subject}&body=${body}`;
-      });
-    }
-
-    const textCodeBtn = $('btn-text-pair-code');
-    if (textCodeBtn) {
-      textCodeBtn.addEventListener('click', () => {
-        if (!syncState.pairCode) return;
-        const body = encodeURIComponent(`AWS AIP-C01 Sync Code: ${syncState.pairCode} — ${LIVE_EXAM_URL}?sync=${encodeURIComponent(syncState.pairCode)}`);
-        const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
-        window.location.href = isApple ? `sms:?&body=${body}` : `sms:?body=${body}`;
-      });
-    }
-
-    const copyCodeBtn = $('btn-copy-pair-code');
-    if (copyCodeBtn) {
-      copyCodeBtn.addEventListener('click', async () => {
-        if (!syncState.pairCode) return;
-        try { await navigator.clipboard.writeText(syncState.pairCode); } catch (_) {}
-        showModalMessage(`Copied ${syncState.pairCode} to clipboard.`, 'success');
-      });
-    }
-
-    const pairInput = $('pair-code-input');
-    if (pairInput) {
-      pairInput.addEventListener('input', () => { pairInput.value = formatPairInputValue(pairInput.value); });
-    }
-    const redeemBtn = $('btn-redeem-pair-code');
-    if (redeemBtn) {
-      redeemBtn.addEventListener('click', () => redeemShortPairCode(pairInput ? pairInput.value : ''));
     }
 
     // Offline JSON backup listeners
@@ -1024,27 +1500,45 @@
     }
 
     window.addEventListener('hashchange', handleIncomingSyncUrl);
+    window.addEventListener('online', () => scheduleAutoCloudSync(true));
   }
 
   function notifyLocalChange(metaOpts = {}) {
     if (metaOpts.wasReset) {
       saveSyncMeta({ resetAt: Date.now() });
     }
+    if (metaOpts.sessionCleared) {
+      saveSyncMeta({ sessionClearedAt: Date.now() });
+    }
+    const immediate = Boolean(metaOpts.wasReset || metaOpts.sessionCleared || metaOpts.immediate);
+    scheduleAutoCloudSync(immediate);
   }
 
-  function init(userHooks) {
+  async function init(userHooks) {
     hooks = Object.assign(hooks, userHooks || {});
     bindSyncUI();
     renderSyncUI();
-    handleIncomingSyncUrl();
+
+    const handledOAuth = await handleOAuthCallbackIfPresent();
+    if (!handledOAuth) {
+      const handledQr = handleIncomingSyncUrl();
+      if (!handledQr && getConfig().enabled && loadAuthTokens()) {
+        // Silent background cloud sync on page open when already signed in
+        syncWithCloud({ interactive: false });
+      }
+    }
   }
 
   window.AipCloudSync = {
     init,
-    openModal: () => openSyncModal(false),
+    openModal: (tab) => openSyncModal(false, tab || 'cloud'),
     notifyLocalChange,
+    syncNow: () => syncWithCloud({ interactive: true }),
     encodeQrMasteryToken,
     decodeQrMasteryToken,
-    getResetAt: () => Number(loadSyncMeta().resetAt) || 0
+    mergeSnapshots,
+    mergeCloudSnapshots,
+    getResetAt: () => Number(loadSyncMeta().resetAt) || 0,
+    getSessionClearedAt: () => Number(loadSyncMeta().sessionClearedAt) || 0
   };
 })();

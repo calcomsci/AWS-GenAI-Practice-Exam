@@ -905,7 +905,49 @@ body.in-exam-session .site-footer {
 .auth-modal-card {
   max-width: 580px;
   width: min(580px, calc(100vw - 1.5rem));
+  max-height: 92vh;
+  overflow-y: auto;
   overflow-x: hidden;
+}
+.auth-modal-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+  padding: 0.25rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.auth-modal-tab {
+  padding: 0.48rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.auth-modal-tab:hover {
+  color: var(--text);
+}
+.auth-modal-tab.active {
+  background: var(--pv-blue);
+  color: #ffffff;
+  border-color: var(--pv-blue-border);
+}
+.auth-tab-panel {
+  min-width: 0;
+}
+.auth-privacy-note {
+  margin: 0.85rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
 }
 .qr-sync-card {
   display: flex;
@@ -1058,6 +1100,11 @@ body.in-exam-session .site-footer {
   font-weight: 600;
   line-height: 1.45;
 }
+.auth-feedback-banner.info {
+  background: var(--fact-bg);
+  color: var(--accent);
+  border: 1px solid var(--fact-border);
+}
 .auth-feedback-banner.success {
   background: var(--green-bg);
   color: var(--green);
@@ -1103,6 +1150,9 @@ body.in-exam-session .site-footer {
 }
 .oauth-btn.oauth-amazon {
   border-color: rgba(255, 153, 0, 0.55);
+}
+.oauth-btn.oauth-microsoft {
+  border-color: rgba(0, 164, 239, 0.45);
 }
 .oauth-svg {
   width: 19px;

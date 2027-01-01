@@ -16,9 +16,9 @@
   <header class="site-header" id="site-header">
     <div class="header-shell">
       <div class="header-top-actions">
-        <button type="button" id="btn-header-auth" class="header-auth-btn" title="Sync your 300-question Mastery Bank across devices with an 8-character Sync Code">
+        <button type="button" id="btn-header-auth" class="header-auth-btn" title="Sign in with Google, Apple, Facebook/Meta, Amazon, or Microsoft to auto-sync across devices — or use Zero-Login QR Code">
           <span class="auth-status-dot" aria-hidden="true"></span>
-          <span id="header-auth-label">Sync Devices</span>
+          <span id="header-auth-label">Sign In / Sync</span>
         </button>
         <a href="https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/" target="_blank" rel="noopener noreferrer" class="header-nav-link" title="Open the AWS AIP-C01 Master Study Guide">
           Study Guide ↗
@@ -809,100 +809,163 @@
     </div>
   </div>
 
-  <!-- Cross-Device Instant QR Code & 1-Tap Link Mastery Sync Modal -->
+  <!-- Cross-Device Universal Sign-In (Cloud Auto-Sync) & Instant QR Code Sync Modal -->
   <div id="modal-auth" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-auth-title">
     <div class="modal-card auth-modal-card pv-modal-card">
       <div class="pv-window-bar">
-        <span class="pv-window-title" id="modal-auth-title">Sync Mastery Across Devices (Instant QR Code)</span>
-        <button type="button" id="btn-close-auth" class="pv-mini-btn" aria-label="Close device sync dialog">✕</button>
+        <span class="pv-window-title" id="modal-auth-title">Sign In &amp; Sync Progress Across Devices</span>
+        <button type="button" id="btn-close-auth" class="pv-mini-btn" aria-label="Close sign in and sync dialog">✕</button>
       </div>
       <div class="pv-modal-body">
         <div id="auth-modal-feedback" class="auth-feedback-banner hidden" role="status"></div>
         <button type="button" id="btn-resume-synced-session" class="btn btn-primary btn-sm btn-block hidden" style="margin-bottom:0.75rem;">Resume Synced Session →</button>
 
-        <p class="auth-lead">
-          Sync your <strong>300-question Mastery Bank</strong> (plus any <strong>Study or Timed Exam session in progress</strong>) across your own devices with <strong>zero setup or login</strong>. <em>(Keep this link private—use <strong>Save Mastery Snapshot</strong> in the Mastery Progress tab to export a read-only image.)</em>
-        </p>
+        <!-- 2-Tab Switcher: Universal Cloud Sign-In vs. Zero-Login QR Code -->
+        <div class="auth-modal-tabs" role="tablist" aria-label="Sync method">
+          <button type="button" id="auth-tab-cloud" class="auth-modal-tab active" role="tab" aria-selected="true" aria-controls="auth-panel-cloud">
+            Cloud Sign-In (Auto-Sync)
+          </button>
+          <button type="button" id="auth-tab-qr" class="auth-modal-tab" role="tab" aria-selected="false" aria-controls="auth-panel-qr">
+            QR Code (No Login)
+          </button>
+        </div>
 
-        <!-- Primary Zero-Setup QR Code & 1-Tap Link -->
-        <div class="qr-sync-card">
-          <div class="qr-canvas-shell">
-            <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="240" height="240" aria-label="QR code containing your mastery and session progress"></canvas>
+        <!-- TAB 1: UNIVERSAL CLOUD SIGN-IN (AWS Cognito + API Gateway + DynamoDB) -->
+        <div id="auth-panel-cloud" class="auth-tab-panel" role="tabpanel" aria-labelledby="auth-tab-cloud">
+          <p class="auth-lead">
+            Sign in once to automatically sync your <strong>300-question Mastery Bank</strong>, <strong>active Study/Exam session</strong>, and <strong>Past Attempts</strong> across all your browsers and devices. Completely free — your account stays private and unshareable.
+          </p>
+
+          <div id="auth-setup-notice" class="auth-setup-notice">
+            <strong>AWS Backend Setup Pending:</strong> Deploy <code>cloud-sync/template.yaml</code> with AWS SAM and paste the 3 public Cognito/API values into <code>sync-config.js</code> to activate live sign-in. You can still use the <strong>QR Code (No Login)</strong> tab right now with zero setup.
+            <br />
+            <a href="https://github.com/calcomsci/AWS-GenAI-Practice-Exam/blob/main/cloud-sync/SETUP.md" target="_blank" rel="noopener noreferrer">Open Step-by-Step AWS Setup Guide (SETUP.md) ↗</a>
           </div>
-          <div class="qr-sync-details">
-            <div class="auth-portable-title">1. Scan QR Code or Send 1-Tap Sync Link</div>
+
+          <!-- Signed-Out Provider Stack (5 Providers) -->
+          <div id="auth-signed-out-view" class="oauth-buttons-stack">
+            <button type="button" id="btn-oauth-google" class="oauth-btn oauth-google">
+              <svg class="oauth-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+                <path fill="#FBBC05" d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.79.14-1.56.38-2.29v-3.1H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l4-3.1z"/>
+                <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <button type="button" id="btn-oauth-apple" class="oauth-btn oauth-apple">
+              <svg class="oauth-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+              </svg>
+              <span>Continue with Apple</span>
+            </button>
+
+            <button type="button" id="btn-oauth-facebook" class="oauth-btn oauth-facebook">
+              <svg class="oauth-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#1877F2" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07c0 6.02 4.39 11.01 10.13 11.93v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.95.93-1.95 1.88v2.27h3.33l-.53 3.49h-2.8V24C19.61 23.08 24 18.09 24 12.07z"/>
+              </svg>
+              <span>Continue with Facebook / Meta</span>
+            </button>
+
+            <button type="button" id="btn-oauth-amazon" class="oauth-btn oauth-amazon">
+              <svg class="oauth-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#FF9900" d="M18.92 17.34c-3.54 2.62-8.68 4.01-13.1 4.01-6.2 0-11.78-2.3-16-6.12-.33-.3-.04-.71.36-.48 4.56 2.65 10.2 4.25 16.02 4.25 3.93 0 8.25-.81 12.22-2.5.6-.25 1.1.4.5.84zm1.48-1.69c-.45-.58-2.99-.27-4.13-.14-.35.04-.4-.26-.09-.48 2.02-1.42 5.34-1.01 5.73-.53.39.48-.1 3.81-1.99 5.4-.29.24-.57.11-.44-.21.43-1.07 1.38-3.47.92-4.04z" transform="translate(2.2 -1.2) scale(0.92)"/>
+                <path fill="currentColor" d="M14.3 11.4c0 1.18.03 2.16-.56 3.21-.48.85-1.24 1.37-2.09 1.37-1.16 0-1.83-.89-1.83-2.2 0-2.58 2.31-3.05 4.48-3.05v.67zm3.04 7.36c-.2.18-.49.19-.71.07-1-.83-1.18-1.22-1.73-2.01-1.65 1.69-2.82 2.19-4.96 2.19-2.53 0-4.5-1.56-4.5-4.69 0-2.44 1.32-4.1 3.21-4.92 1.63-.72 3.91-.85 5.65-1.05v-.39c0-.72.06-1.57-.36-2.19-.37-.56-1.08-.79-1.71-.79-1.16 0-2.2.6-2.45 1.84-.05.28-.25.55-.53.56l-2.94-.32c-.25-.05-.52-.25-.45-.63C6.54 2.75 9.75 1.8 12.63 1.8c1.48 0 3.41.39 4.58 1.51 1.48 1.38 1.34 3.22 1.34 5.23v4.74c0 1.43.59 2.05 1.15 2.82.19.28.24.61-.01.81-.62.52-1.73 1.49-2.35 2.04z" transform="translate(2.5 0.5) scale(0.75)"/>
+              </svg>
+              <span>Continue with Amazon</span>
+            </button>
+
+            <button type="button" id="btn-oauth-microsoft" class="oauth-btn oauth-microsoft">
+              <svg class="oauth-svg" viewBox="0 0 21 21" aria-hidden="true">
+                <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+                <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+                <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+                <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+              </svg>
+              <span>Continue with Microsoft</span>
+            </button>
+          </div>
+
+          <!-- Signed-In Profile Card -->
+          <div id="auth-signed-in-card" class="auth-signed-in-card hidden">
+            <div class="auth-user-meta">
+              <strong id="auth-user-name" class="auth-user-name">Candidate</strong>
+              <span id="auth-user-email" class="auth-user-email">user@example.com</span>
+              <span id="auth-user-provider" class="auth-user-provider">Signed in with Google</span>
+            </div>
+            <div id="auth-sync-live-status" class="auth-sync-live-status">Auto-synced with AWS Cloud</div>
+            <div class="auth-signed-in-actions">
+              <button type="button" id="btn-cloud-sync-now" class="btn btn-primary btn-sm">Sync Now</button>
+              <button type="button" id="btn-cloud-sign-out" class="btn btn-outline btn-sm">Sign Out</button>
+            </div>
+          </div>
+
+          <p class="auth-privacy-note">
+            Prefer not to sign in with Big Tech? Switch to the <strong>QR Code (No Login)</strong> tab above for instant offline device-to-device syncing.
+          </p>
+        </div>
+
+        <!-- TAB 2: ZERO-LOGIN QR CODE & 1-TAP SYNC LINK -->
+        <div id="auth-panel-qr" class="auth-tab-panel hidden" role="tabpanel" aria-labelledby="auth-tab-qr">
+          <p class="auth-lead">
+            Sync your <strong>300-question Mastery Bank</strong> (plus any <strong>Study or Timed Exam session in progress</strong>) across your own devices with <strong>zero setup or login</strong>. <em>(Keep this link private—use <strong>Save Mastery Snapshot</strong> in the Mastery Progress tab to export a read-only image.)</em>
+          </p>
+
+          <!-- Primary Zero-Setup QR Code & 1-Tap Link -->
+          <div class="qr-sync-card">
+            <div class="qr-canvas-shell">
+              <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="240" height="240" aria-label="QR code containing your mastery and session progress"></canvas>
+            </div>
+            <div class="qr-sync-details">
+              <div class="auth-portable-title">1. Scan QR Code or Send 1-Tap Sync Link</div>
+              <p class="auth-portable-desc">
+                Point your phone camera at this QR code and tap the banner to pick up right where you left off—or copy, text, or email the 1-tap link to your other device.
+              </p>
+              <div id="sync-qr-meta" class="sync-qr-meta">Generating QR code…</div>
+              <label id="sync-include-session-wrap" class="sync-session-toggle hidden">
+                <input type="checkbox" id="sync-include-session-cb" checked />
+                <span id="sync-include-session-label">Include active session in progress</span>
+              </label>
+              <div class="pair-send-actions">
+                <button type="button" id="btn-copy-qr-link" class="btn btn-primary btn-xs">Copy 1-Tap Link</button>
+                <a id="btn-text-qr-link" class="btn btn-outline btn-xs" href="#">Text Link (SMS)</a>
+                <a id="btn-email-qr-link" class="btn btn-outline btn-xs" href="#">Email Link</a>
+                <button type="button" id="btn-download-qr-png" class="btn btn-outline btn-xs">Save QR Image</button>
+                <button type="button" id="btn-share-qr-link" class="btn btn-accent btn-xs hidden">Share…</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paste a Sync Link directly (for Mac <-> PC or local preview) -->
+          <div class="auth-portable-section">
+            <div class="auth-portable-title">2. Or Paste a Sync Link From Another Device</div>
             <p class="auth-portable-desc">
-              Point your phone camera at this QR code and tap the banner to pick up right where you left off—or copy, text, or email the 1-tap link to your other device.
+              Paste a 1-tap sync link from another device below to update this browser's mastery progress.
             </p>
-            <div id="sync-qr-meta" class="sync-qr-meta">Generating QR code…</div>
-            <label id="sync-include-session-wrap" class="sync-session-toggle hidden">
-              <input type="checkbox" id="sync-include-session-cb" checked />
-              <span id="sync-include-session-label">Include active session in progress</span>
-            </label>
-            <div class="pair-send-actions">
-              <button type="button" id="btn-copy-qr-link" class="btn btn-primary btn-xs">Copy 1-Tap Link</button>
-              <a id="btn-text-qr-link" class="btn btn-outline btn-xs" href="#">Text Link (SMS)</a>
-              <a id="btn-email-qr-link" class="btn btn-outline btn-xs" href="#">Email Link</a>
-              <button type="button" id="btn-download-qr-png" class="btn btn-outline btn-xs">Save QR Image</button>
-              <button type="button" id="btn-share-qr-link" class="btn btn-accent btn-xs hidden">Share…</button>
+            <div class="sync-mode-radios" role="radiogroup" aria-label="Sync mode">
+              <label class="sync-mode-option">
+                <input type="radio" name="sync-apply-mode" value="replace" checked />
+                <span><strong>Exact Mirror</strong> (match incoming link exactly)</span>
+              </label>
+              <label class="sync-mode-option">
+                <input type="radio" name="sync-apply-mode" value="combine" />
+                <span><strong>Combine Both</strong> (keep questions from both devices)</span>
+              </label>
+            </div>
+            <div class="auth-sync-code-row">
+              <input type="text" id="qr-paste-input" class="auth-sync-code-input qr-paste-input" autocomplete="off" spellcheck="false" placeholder="Paste Sync Link (https://…#qr=1.…)" aria-label="Paste Sync Link" />
+              <button type="button" id="btn-apply-qr-paste" class="btn btn-accent btn-sm">Sync Mastery</button>
             </div>
           </div>
-        </div>
 
-        <!-- Paste a Sync Link directly (for Mac <-> PC or local preview) -->
-        <div class="auth-portable-section">
-          <div class="auth-portable-title">2. Or Paste a Sync Link From Another Device</div>
-          <p class="auth-portable-desc">
-            Paste a 1-tap sync link from another device below to update this browser's mastery progress.
-          </p>
-          <div class="sync-mode-radios" role="radiogroup" aria-label="Sync mode">
-            <label class="sync-mode-option">
-              <input type="radio" name="sync-apply-mode" value="replace" checked />
-              <span><strong>Exact Mirror</strong> (match incoming link exactly)</span>
-            </label>
-            <label class="sync-mode-option">
-              <input type="radio" name="sync-apply-mode" value="combine" />
-              <span><strong>Combine Both</strong> (keep questions from both devices)</span>
-            </label>
+          <!-- Full Timestamped File Backup -->
+          <div class="auth-backup-row">
+            <span class="auth-backup-label">Full timestamped archive:</span>
+            <button type="button" id="btn-export-progress-file" class="btn btn-ghost btn-xs">Export Mastery (.json)</button>
+            <button type="button" id="btn-import-progress-file" class="btn btn-ghost btn-xs">Import Mastery (.json)</button>
+            <input type="file" id="input-import-progress-file" accept=".json,application/json" class="hidden" />
           </div>
-          <div class="auth-sync-code-row">
-            <input type="text" id="qr-paste-input" class="auth-sync-code-input qr-paste-input" autocomplete="off" spellcheck="false" placeholder="Paste Sync Link (https://…#qr=1.…)" aria-label="Paste Sync Link" />
-            <button type="button" id="btn-apply-qr-paste" class="btn btn-accent btn-sm">Sync Mastery</button>
-          </div>
-        </div>
-
-        <!-- Optional AWS 8-Character Code Section (auto-hidden unless sync-config.js enabled: true) -->
-        <div id="sync-aws-pair-section" class="auth-portable-section hidden">
-          <div class="auth-portable-title">Optional: 8-Character Sync Code (AWS Backend)</div>
-          <p class="auth-portable-desc">
-            Generate a short 8-character code like <code>A7CF-9B2Z</code>. Remember the 8-character code, email it, or text it to yourself.
-          </p>
-          <div class="pair-generate-row">
-            <button type="button" id="btn-generate-pair-code" class="btn btn-primary btn-sm">Generate 8-Char Code</button>
-          </div>
-          <div id="pair-code-display-wrap" class="pair-code-display-wrap">
-            <div class="pair-code-top-row">
-              <span id="pair-code-value" class="pair-code-value is-placeholder">---- ----</span>
-              <span id="pair-code-expiry" class="pair-code-expiry">Generate a code above</span>
-            </div>
-            <div class="pair-send-actions">
-              <button type="button" id="btn-email-pair-code" class="btn btn-outline btn-xs" disabled>Email the Code</button>
-              <button type="button" id="btn-text-pair-code" class="btn btn-outline btn-xs" disabled>Text the Code</button>
-              <button type="button" id="btn-copy-pair-code" class="btn btn-outline btn-xs" disabled>Copy Code</button>
-            </div>
-          </div>
-          <div class="auth-sync-code-row">
-            <input type="text" id="pair-code-input" class="auth-sync-code-input pair-code-input" maxlength="9" autocomplete="off" spellcheck="false" placeholder="Enter code (e.g. A7CF-9B2Z)" aria-label="Enter 8-character Sync Code" />
-            <button type="button" id="btn-redeem-pair-code" class="btn btn-accent btn-sm">Sync Code</button>
-          </div>
-        </div>
-
-        <!-- Full Timestamped File Backup -->
-        <div class="auth-backup-row">
-          <span class="auth-backup-label">Full timestamped archive:</span>
-          <button type="button" id="btn-export-progress-file" class="btn btn-ghost btn-xs">Export Mastery (.json)</button>
-          <button type="button" id="btn-import-progress-file" class="btn btn-ghost btn-xs">Import Mastery (.json)</button>
-          <input type="file" id="input-import-progress-file" accept=".json,application/json" class="hidden" />
         </div>
       </div>
     </div>
