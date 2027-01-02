@@ -1940,7 +1940,7 @@
     const isPaused = Boolean(state.session && state.session.paused);
     const pauseBtn = $('btn-pause-timer');
     if (pauseBtn) {
-      pauseBtn.textContent = isPaused ? '▶ Resume' : 'Pause';
+      pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
       pauseBtn.classList.toggle('is-paused', isPaused);
       pauseBtn.setAttribute('aria-pressed', String(isPaused));
       pauseBtn.title = isPaused ? 'Resume timer' : 'Pause timer (question stays visible)';

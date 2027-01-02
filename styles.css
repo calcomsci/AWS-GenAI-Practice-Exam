@@ -2147,15 +2147,20 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
 }
 .pv-timer-vis-btn:hover { opacity: 0.9; text-decoration: underline; }
 .pv-pause-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
   background: rgba(255, 255, 255, 0.15);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 2px;
-  padding: 0.08rem 0.4rem;
+  padding: 0.08rem 0;
   font-family: inherit;
   font-size: 0.7rem;
   font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
 }
 .pv-pause-btn:hover { background: rgba(255, 255, 255, 0.28); }
 .pv-pause-btn.is-paused {
