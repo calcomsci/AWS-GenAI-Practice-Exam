@@ -111,6 +111,9 @@
         <button type="button" class="pv-home-tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="home-tab-history" data-home-tab="history">
           Past Attempts <span class="pv-tab-pill" id="tab-pill-history">0</span>
         </button>
+        <button type="button" class="pv-home-tab" id="tab-btn-review" role="tab" aria-selected="false" aria-controls="home-tab-review" data-home-tab="review">
+          Review Queue <span class="pv-tab-pill" id="tab-pill-review">0</span>
+        </button>
       </nav>
 
       <!-- TAB 1: LAUNCH EXAM & STUDY (Calm, Uncluttered First-Visit Landing View) -->
@@ -363,6 +366,31 @@
           </div>
           <div class="pv-window-body">
             <div id="history-list" class="history-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 4: REVIEW QUEUE (Flagged, Incorrect, or > 2:00 Pace Questions) -->
+      <div id="home-tab-review" class="pv-home-panel hidden" role="tabpanel" aria-labelledby="tab-btn-review">
+        <section id="review-queue-panel" class="pv-window">
+          <div class="pv-window-bar">
+            <span class="pv-window-title">Review Queue — Flagged &amp; Problem Questions</span>
+            <span class="pv-window-meta" id="review-queue-summary">0 items to review</span>
+          </div>
+          <div class="pv-window-body">
+            <div class="review-queue-toolbar">
+              <div class="review-filter-pills" role="group" aria-label="Filter review queue">
+                <button type="button" class="rq-filter-btn active" data-rq-filter="all">All (<span id="rq-count-all">0</span>)</button>
+                <button type="button" class="rq-filter-btn" data-rq-filter="flagged">⚑ Flagged (<span id="rq-count-flagged">0</span>)</button>
+                <button type="button" class="rq-filter-btn" data-rq-filter="incorrect">✕ Incorrect (<span id="rq-count-incorrect">0</span>)</button>
+                <button type="button" class="rq-filter-btn" data-rq-filter="slow">⏱ Over 2:00 (<span id="rq-count-slow">0</span>)</button>
+              </div>
+              <button type="button" id="btn-drill-review-queue" class="btn btn-accent btn-sm" disabled>
+                Drill Filtered (0) →
+              </button>
+            </div>
+
+            <div id="review-queue-list" class="review-queue-list"></div>
           </div>
         </section>
       </div>

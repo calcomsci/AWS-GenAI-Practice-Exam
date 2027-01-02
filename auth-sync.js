@@ -340,19 +340,30 @@
     allIds.forEach((qId) => {
       const a = loc.mastery && loc.mastery[qId];
       const b = rem.mastery && rem.mastery[qId];
-      const aValid = Boolean(a && a.attempts && (a.lastSeenAt || 0) > effectiveResetAt);
-      const bValid = Boolean(b && b.attempts && (b.lastSeenAt || 0) > effectiveResetAt);
+      const aTsMax = a ? Math.max(a.lastSeenAt || 0, a.flaggedAt || 0, a.slowAt || 0) : 0;
+      const bTsMax = b ? Math.max(b.lastSeenAt || 0, b.flaggedAt || 0, b.slowAt || 0) : 0;
+      const aValid = Boolean(a && (a.attempts || a.flagged || a.slow) && aTsMax > effectiveResetAt);
+      const bValid = Boolean(b && (b.attempts || b.flagged || b.slow) && bTsMax > effectiveResetAt);
       if (!aValid && !bValid) return;
       if (aValid && !bValid) {
         mergedMastery[qId] = a;
       } else if (!aValid && bValid) {
         mergedMastery[qId] = b;
       } else {
-        const aTs = a.lastSeenAt || 0;
-        const bTs = b.lastSeenAt || 0;
-        if (aTs > bTs) mergedMastery[qId] = a;
-        else if (bTs > aTs) mergedMastery[qId] = b;
-        else mergedMastery[qId] = (a.attempts || 0) >= (b.attempts || 0) ? a : b;
+        const aAnsTs = Math.max(a.lastSeenAt || 0, a.slowAt || 0);
+        const bAnsTs = Math.max(b.lastSeenAt || 0, b.slowAt || 0);
+        const base = (aAnsTs > bAnsTs)
+          ? a
+          : (bAnsTs > aAnsTs ? b : ((a.attempts || 0) >= (b.attempts || 0) ? a : b));
+        const aFlagTs = a.flaggedAt || (a.flagged ? aTsMax : 0);
+        const bFlagTs = b.flaggedAt || (b.flagged ? bTsMax : 0);
+        const useAFlag = aFlagTs >= bFlagTs;
+        mergedMastery[qId] = Object.assign({}, base, {
+          flagged: useAFlag ? !!a.flagged : !!b.flagged,
+          flaggedAt: Math.max(aFlagTs, bFlagTs),
+          lastSeenAt: Math.max(a.lastSeenAt || 0, b.lastSeenAt || 0),
+          maxDurationSec: Math.max(a.maxDurationSec || 0, b.maxDurationSec || 0)
+        });
       }
     });
 

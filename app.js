@@ -25,6 +25,7 @@
   ];
 
   const BLUEPRINT_PER_EXAM = { 1: 23, 2: 20, 3: 15, 4: 9, 5: 8 };
+  const SLOW_THRESHOLD_SEC = 120; // 2:00 max pace target (75 Qs in 150 min + 30 min review buffer)
 
   const DOMAIN_META = {
     1: { name: 'Domain 1: FM Integration, Data Management & Compliance', weight: 31 },
@@ -45,6 +46,7 @@
     shareState: null, // { blob, previewUrl, filename, caption }
     session: null,
     navFilter: 'all',
+    queueFilter: 'all',
     reviewFilter: 'all',
     reviewDomain: 'all',
     activeTool: null, // null | 'highlight' | 'strike'
@@ -348,16 +350,29 @@
     return `${datePart}, ${timePart}`;
   }
 
-  function recordQuestionMastery(qId, isCorrect, modeLabel) {
+  function recordQuestionMastery(qId, isCorrect, modeLabel, durationSec = 0) {
     if (!qId) return;
     const now = Date.now();
     const prev = state.mastery[qId] || { attempts: 0, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: 0 };
+    const dur = Math.max(0, Math.floor(Number(durationSec) || 0));
+    const wasSlow = !!prev.slow;
+    const isNowSlow = dur >= SLOW_THRESHOLD_SEC
+      ? true
+      : (isCorrect && dur > 0 && dur < SLOW_THRESHOLD_SEC ? false : wasSlow);
+
     const next = {
       attempts: (prev.attempts || 0) + 1,
       correct: (prev.correct || 0) + (isCorrect ? 1 : 0),
       streak: isCorrect ? (prev.streak || 0) + 1 : 0,
       lastCorrect: !!isCorrect,
-      lastSeenAt: now
+      lastSeenAt: now,
+      flagged: !!prev.flagged,
+      flaggedAt: prev.flaggedAt || 0,
+      lastIncorrectAt: !isCorrect ? now : (prev.lastIncorrectAt || 0),
+      slow: isNowSlow,
+      slowAt: dur >= SLOW_THRESHOLD_SEC ? now : (isNowSlow ? (prev.slowAt || 0) : 0),
+      lastDurationSec: dur > 0 ? dur : (prev.lastDurationSec || 0),
+      maxDurationSec: Math.max(prev.maxDurationSec || 0, dur)
     };
     state.mastery[qId] = next;
     saveMastery();
@@ -369,11 +384,54 @@
       domain: q ? q.domain : 0,
       topic: q ? q.topic : qId,
       correct: !!isCorrect,
+      durationSec: dur,
       mode: modeLabel || (state.session ? state.session.mode : 'study')
     });
     state.masteryLog = state.masteryLog.slice(0, 40);
     saveMasteryLog();
     if (window.AipCloudSync) window.AipCloudSync.notifyLocalChange();
+  }
+
+  function setPersistentFlag(qId, isFlagged) {
+    if (!qId) return;
+    const now = Date.now();
+    const prev = state.mastery[qId] || { attempts: 0, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: 0 };
+    state.mastery[qId] = Object.assign({}, prev, {
+      flagged: !!isFlagged,
+      flaggedAt: isFlagged ? now : 0,
+      lastSeenAt: Math.max(prev.lastSeenAt || 0, now)
+    });
+    saveMastery();
+    if (window.AipCloudSync) window.AipCloudSync.notifyLocalChange();
+  }
+
+  function clearPersistentSlow(qId) {
+    if (!qId || !state.mastery[qId]) return;
+    state.mastery[qId].slow = false;
+    state.mastery[qId].slowAt = 0;
+    state.mastery[qId].lastSeenAt = Math.max(state.mastery[qId].lastSeenAt || 0, Date.now());
+    saveMastery();
+    if (window.AipCloudSync) window.AipCloudSync.notifyLocalChange();
+  }
+
+  function syncSavedSessionFlagsIntoMastery() {
+    const saved = state.session || loadSavedSession();
+    if (!saved || !saved.flagged) return;
+    let changed = false;
+    const now = Date.now();
+    Object.keys(saved.flagged).forEach((qId) => {
+      if (!saved.flagged[qId]) return;
+      const prev = state.mastery[qId];
+      if (!prev || !prev.flagged) {
+        state.mastery[qId] = Object.assign(
+          { attempts: 0, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: 0 },
+          prev || {},
+          { flagged: true, flaggedAt: now, lastSeenAt: Math.max((prev && prev.lastSeenAt) || 0, now) }
+        );
+        changed = true;
+      }
+    });
+    if (changed) saveMastery();
   }
 
   function getQuestionMasteryStatus(qId) {
@@ -639,6 +697,7 @@
   // ---------- Home Setup ----------
   function renderHome() {
     stopTimer();
+    syncSavedSessionFlagsIntoMastery();
     updatePackControlsUI();
     renderMasterySummary();
 
@@ -655,6 +714,7 @@
 
     updateStudyMatchCount();
     renderHistory();
+    renderReviewQueue();
     showView('view-home');
   }
 
@@ -710,19 +770,148 @@
   }
 
   function setActiveHomeTab(tabName) {
-    const valid = ['launch', 'mastery', 'history'].includes(tabName) ? tabName : 'launch';
+    const valid = ['launch', 'mastery', 'history', 'review'].includes(tabName) ? tabName : 'launch';
     document.querySelectorAll('.pv-home-tab').forEach((btn) => {
       const isMatch = btn.dataset.homeTab === valid;
       btn.classList.toggle('active', isMatch);
       btn.setAttribute('aria-selected', String(isMatch));
     });
-    ['launch', 'mastery', 'history'].forEach((name) => {
+    ['launch', 'mastery', 'history', 'review'].forEach((name) => {
       const panel = $(`home-tab-${name}`);
       if (panel) {
         panel.classList.toggle('active', name === valid);
         panel.classList.toggle('hidden', name !== valid);
       }
     });
+  }
+
+  function getReviewQueueEntries() {
+    const items = [];
+    state.bank.forEach((q) => {
+      const rec = state.mastery[q.id];
+      if (!rec) return;
+      const isFlagged = !!rec.flagged;
+      const isIncorrect = (rec.attempts || 0) > 0 && !rec.lastCorrect;
+      const isSlow = !!rec.slow;
+      if (!isFlagged && !isIncorrect && !isSlow) return;
+
+      const sortTs = Math.max(
+        rec.flaggedAt || 0,
+        rec.lastIncorrectAt || 0,
+        rec.slowAt || 0,
+        rec.lastSeenAt || 0
+      );
+      items.push({
+        q,
+        rec,
+        isFlagged,
+        isIncorrect,
+        isSlow,
+        slowSec: rec.lastDurationSec >= SLOW_THRESHOLD_SEC
+          ? rec.lastDurationSec
+          : (rec.maxDurationSec || 0),
+        sortTs
+      });
+    });
+    items.sort((a, b) => b.sortTs - a.sortTs);
+    return items;
+  }
+
+  function renderReviewQueue() {
+    const allItems = getReviewQueueEntries();
+    const flaggedCount = allItems.filter((it) => it.isFlagged).length;
+    const incorrectCount = allItems.filter((it) => it.isIncorrect).length;
+    const slowCount = allItems.filter((it) => it.isSlow).length;
+
+    const tabPill = $('tab-pill-review');
+    if (tabPill) tabPill.textContent = String(allItems.length);
+    const sumEl = $('review-queue-summary');
+    if (sumEl) {
+      sumEl.textContent = allItems.length
+        ? `${allItems.length} item${allItems.length === 1 ? '' : 's'} (${flaggedCount} flagged • ${incorrectCount} incorrect • ${slowCount} >2:00)`
+        : 'All clear — 0 items to review';
+    }
+
+    const cAll = $('rq-count-all');
+    const cFlg = $('rq-count-flagged');
+    const cInc = $('rq-count-incorrect');
+    const cSlw = $('rq-count-slow');
+    if (cAll) cAll.textContent = String(allItems.length);
+    if (cFlg) cFlg.textContent = String(flaggedCount);
+    if (cInc) cInc.textContent = String(incorrectCount);
+    if (cSlw) cSlw.textContent = String(slowCount);
+
+    document.querySelectorAll('.rq-filter-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.rqFilter === state.queueFilter);
+    });
+
+    const filtered = allItems.filter((it) => {
+      if (state.queueFilter === 'flagged') return it.isFlagged;
+      if (state.queueFilter === 'incorrect') return it.isIncorrect;
+      if (state.queueFilter === 'slow') return it.isSlow;
+      return true;
+    });
+
+    const drillBtn = $('btn-drill-review-queue');
+    if (drillBtn) {
+      drillBtn.disabled = filtered.length === 0;
+      drillBtn.textContent = `Drill Filtered (${filtered.length}) →`;
+    }
+
+    const listEl = $('review-queue-list');
+    if (!listEl) return;
+
+    if (!filtered.length) {
+      const emptyMsg = allItems.length
+        ? 'No questions match this filter.'
+        : 'No flagged, incorrect, or slow (>2:00) questions yet. Questions you flag, miss, or spend over 2 minutes on appear here automatically.';
+      listEl.innerHTML = `<p class="muted-note" style="margin:0;">${emptyMsg}</p>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((it) => {
+      const tags = [];
+      if (it.isFlagged) tags.push('<span class="rq-tag rq-tag-flagged">⚑ Flagged</span>');
+      if (it.isIncorrect) tags.push('<span class="rq-tag rq-tag-incorrect">✕ Incorrect</span>');
+      if (it.isSlow) {
+        const durLabel = it.slowSec >= SLOW_THRESHOLD_SEC ? formatTime(it.slowSec) : '>2:00';
+        tags.push(`<span class="rq-tag rq-tag-slow">⏱ ${escapeHtml(durLabel)}</span>`);
+      }
+
+      const rowCls = [
+        'rq-row',
+        it.isIncorrect ? 'has-incorrect' : '',
+        it.isFlagged ? 'has-flagged' : '',
+        it.isSlow ? 'has-slow' : ''
+      ].filter(Boolean).join(' ');
+
+      const stemSnippet = String(it.q.stem || '').replace(/\s+/g, ' ').trim();
+      const unflagBtn = it.isFlagged
+        ? `<button type="button" class="btn btn-ghost btn-xs" data-rq-unflag="${escapeHtml(it.q.id)}">Unflag</button>`
+        : '';
+      const clearSlowBtn = it.isSlow
+        ? `<button type="button" class="btn btn-ghost btn-xs" data-rq-clear-slow="${escapeHtml(it.q.id)}" title="Dismiss Over 2:00 pace warning">Clear &gt;2:00</button>`
+        : '';
+
+      return `
+        <div class="${rowCls}">
+          <div class="rq-main">
+            <div class="rq-head">
+              <span class="rq-qid">${escapeHtml(it.q.id)}</span>
+              <span class="rq-domain">Domain ${it.q.domain}</span>
+              ${tags.join('')}
+            </div>
+            <div class="rq-topic">${escapeHtml(it.q.topic || it.q.id)}</div>
+            <div class="rq-stem-preview">${escapeHtml(stemSnippet)}</div>
+          </div>
+          <div class="rq-actions">
+            <button type="button" class="btn btn-accent btn-xs" data-rq-practice="${escapeHtml(it.q.id)}">Practice →</button>
+            ${unflagBtn}
+            ${clearSlowBtn}
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function renderHistory() {
@@ -1703,6 +1892,7 @@
       remainingSec: mode === 'exam' ? 180 * 60 : 0,
       elapsedSec: 0,
       questionElapsedSec: 0,
+      questionTimeSpent: {},
       questionTimerStopped: false,
       startedAt: Date.now(),
       paused: false
@@ -1758,7 +1948,10 @@
     s.currentIndex = nextIndex;
     const nextId = s.questionIds[nextIndex];
     const alreadyChecked = s.mode === 'study' && !!s.checked[nextId];
-    resetQuestionTimer(alreadyChecked);
+    s.questionTimeSpent = s.questionTimeSpent || {};
+    s.questionElapsedSec = s.questionTimeSpent[nextId] || 0;
+    s.questionTimerStopped = alreadyChecked;
+    updateTimerDisplay();
     saveSession();
     renderCurrentQuestion();
     renderNavigator();
@@ -1771,7 +1964,11 @@
       if (!state.session || state.session.paused) return;
       state.session.elapsedSec += 1;
       if (!state.session.questionTimerStopped) {
-        state.session.questionElapsedSec = (state.session.questionElapsedSec || 0) + 1;
+        const curId = state.session.questionIds[state.session.currentIndex];
+        state.session.questionTimeSpent = state.session.questionTimeSpent || {};
+        const nextQSec = (state.session.questionTimeSpent[curId] || state.session.questionElapsedSec || 0) + 1;
+        state.session.questionTimeSpent[curId] = nextQSec;
+        state.session.questionElapsedSec = nextQSec;
       }
       if (state.session.mode === 'exam') {
         state.session.remainingSec -= 1;
@@ -2403,7 +2600,8 @@
 
     s.checked[q.id] = true;
     s.revealed[q.id] = true;
-    recordQuestionMastery(q.id, false);
+    const qDur = (s.questionTimeSpent && s.questionTimeSpent[q.id]) || s.questionElapsedSec || 0;
+    recordQuestionMastery(q.id, false, s.mode, qDur);
     resetQuestionTimer(true);
     saveSession();
     renderCurrentQuestion();
@@ -2719,7 +2917,8 @@
       const userAns = s.answers[id] || [];
       const correct = !(s.revealed && s.revealed[id]) && isCorrectAnswer(q, userAns);
       if (!(s.mode === 'study' && s.checked[id]) && userAns.length > 0) {
-        recordQuestionMastery(id, correct, s.mode);
+        const qDur = (s.questionTimeSpent && s.questionTimeSpent[id]) || 0;
+        recordQuestionMastery(id, correct, s.mode, qDur);
       }
       return { index: idx + 1, q, userAns, correct, flagged: !!s.flagged[id] };
     });
@@ -2881,6 +3080,73 @@
       openMasteryTabBtn.addEventListener('click', () => setActiveHomeTab('mastery'));
     }
 
+    // Review Queue filter pills, Drill Filtered, and per-row actions
+    document.querySelectorAll('.rq-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.queueFilter = btn.dataset.rqFilter || 'all';
+        renderReviewQueue();
+      });
+    });
+
+    const drillQueueBtn = $('btn-drill-review-queue');
+    if (drillQueueBtn) {
+      drillQueueBtn.addEventListener('click', () => {
+        const allItems = getReviewQueueEntries();
+        const filtered = allItems.filter((it) => {
+          if (state.queueFilter === 'flagged') return it.isFlagged;
+          if (state.queueFilter === 'incorrect') return it.isIncorrect;
+          if (state.queueFilter === 'slow') return it.isSlow;
+          return true;
+        });
+        if (!filtered.length) return;
+        startSession({
+          mode: 'study',
+          questions: filtered.map((it) => it.q),
+          shuffle: false,
+          shuffleOptions: true,
+          showHints: $('study-hints') ? $('study-hints').checked : true
+        });
+      });
+    }
+
+    const rqListEl = $('review-queue-list');
+    if (rqListEl) {
+      rqListEl.addEventListener('click', (e) => {
+        const practiceBtn = e.target.closest('[data-rq-practice]');
+        if (practiceBtn) {
+          const qId = practiceBtn.dataset.rqPractice;
+          const q = state.bankById[qId];
+          if (!q) return;
+          startSession({
+            mode: 'study',
+            questions: [q],
+            shuffle: false,
+            shuffleOptions: true,
+            showHints: $('study-hints') ? $('study-hints').checked : true
+          });
+          return;
+        }
+        const unflagBtn = e.target.closest('[data-rq-unflag]');
+        if (unflagBtn) {
+          const qId = unflagBtn.dataset.rqUnflag;
+          setPersistentFlag(qId, false);
+          // Also unflag inside saved session if present so it doesn't re-flag on next renderHome
+          const saved = loadSavedSession();
+          if (saved && saved.flagged && saved.flagged[qId]) {
+            saved.flagged[qId] = false;
+            try { localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(saved)); } catch (_) {}
+          }
+          renderReviewQueue();
+          return;
+        }
+        const clearSlowBtn = e.target.closest('[data-rq-clear-slow]');
+        if (clearSlowBtn) {
+          clearPersistentSlow(clearSlowBtn.dataset.rqClearSlow);
+          renderReviewQueue();
+        }
+      });
+    }
+
     const toggleExamOptsBtn = $('btn-toggle-exam-opts');
     if (toggleExamOptsBtn) {
       toggleExamOptsBtn.addEventListener('click', () => {
@@ -2921,6 +3187,7 @@
       saveMasteryLog();
       if (window.AipCloudSync) window.AipCloudSync.notifyLocalChange({ wasReset: true });
       renderMasterySummary();
+      renderReviewQueue();
       updateStudyMatchCount();
     });
 
@@ -3064,7 +3331,9 @@
 
     $('btn-flag').addEventListener('click', () => {
       const qId = state.session.questionIds[state.session.currentIndex];
-      state.session.flagged[qId] = !state.session.flagged[qId];
+      const nextFlagged = !state.session.flagged[qId];
+      state.session.flagged[qId] = nextFlagged;
+      setPersistentFlag(qId, nextFlagged);
       saveSession();
       renderCurrentQuestion();
       renderNavigator();
@@ -3073,8 +3342,10 @@
     $('btn-check-answer').addEventListener('click', () => {
       const qId = state.session.questionIds[state.session.currentIndex];
       const q = state.bankById[qId];
-      state.session.checked[qId] = true;
-      recordQuestionMastery(qId, isCorrectAnswer(q, state.session.answers[qId]));
+      const s = state.session;
+      s.checked[qId] = true;
+      const qDur = (s.questionTimeSpent && s.questionTimeSpent[qId]) || s.questionElapsedSec || 0;
+      recordQuestionMastery(qId, isCorrectAnswer(q, s.answers[qId]), s.mode, qDur);
       resetQuestionTimer(true);
       saveSession();
       renderCurrentQuestion();
@@ -3446,6 +3717,7 @@
     if (added) {
       updatePackControlsUI();
       renderMasterySummary();
+      renderReviewQueue();
       if ($('view-home').classList.contains('active')) {
         renderHome();
       }
@@ -3525,6 +3797,7 @@
             saveMastery();
             saveMasteryLog();
             renderMasterySummary();
+            renderReviewQueue();
             updateStudyMatchCount();
             if ($('view-home').classList.contains('active')) {
               renderHome();
