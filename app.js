@@ -51,7 +51,8 @@
     reviewDomain: 'all',
     activeTool: null, // null | 'highlight' | 'strike'
     lastResults: null,
-    timerId: null
+    timerId: null,
+    stampTimerId: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -2608,6 +2609,31 @@
     updateEmergencyRevealVisibility();
   }
 
+  function triggerFatalMistakeStamp() {
+    const overlay = $('fatal-stamp-overlay');
+    const card = $('question-card');
+    if (!overlay) return;
+
+    if (state.stampTimerId) {
+      clearTimeout(state.stampTimerId);
+      state.stampTimerId = null;
+    }
+
+    overlay.classList.remove('hidden', 'is-stamping');
+    if (card) card.classList.remove('stamp-impact');
+    void overlay.offsetWidth; // force reflow so repeated wrong answers slam cleanly
+
+    overlay.classList.add('is-stamping');
+    if (card) card.classList.add('stamp-impact');
+
+    state.stampTimerId = setTimeout(() => {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('is-stamping');
+      if (card) card.classList.remove('stamp-impact');
+      state.stampTimerId = null;
+    }, 2300);
+  }
+
   function triggerEmergencyReveal() {
     const s = state.session;
     if (!s || s.mode !== 'study') return;
@@ -2624,6 +2650,7 @@
     saveSession();
     renderCurrentQuestion();
     renderNavigator();
+    triggerFatalMistakeStamp();
   }
 
   function revealNextHint() {
@@ -3363,12 +3390,14 @@
       const q = state.bankById[qId];
       const s = state.session;
       s.checked[qId] = true;
+      const correct = isCorrectAnswer(q, s.answers[qId]);
       const qDur = (s.questionTimeSpent && s.questionTimeSpent[qId]) || s.questionElapsedSec || 0;
-      recordQuestionMastery(qId, isCorrectAnswer(q, s.answers[qId]), s.mode, qDur);
+      recordQuestionMastery(qId, correct, s.mode, qDur);
       resetQuestionTimer(true);
       saveSession();
       renderCurrentQuestion();
       renderNavigator();
+      if (!correct) triggerFatalMistakeStamp();
     });
 
     $('btn-prev').addEventListener('click', () => {
