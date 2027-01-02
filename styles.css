@@ -1,10 +1,10 @@
 /* ==========================================================================
-   AWS AIP-C01 Practice Exam — Authentic Pearson VUE Delivery Platform UI
-   Supports 3 Pearson VUE Color Schemes: Black on White, Black on Cream, White on Dark
+   AWS AIP-C01 Practice Exam — Proctored Exam Delivery Platform UI
+   Supports 3 Proctored Exam Color Schemes: Black on White, Black on Cream, White on Dark
    ========================================================================== */
 
 :root {
-  /* Pearson VUE Delivery Chrome */
+  /* Proctored Exam Delivery Chrome */
   --pv-blue: #006699;
   --pv-blue-dark: #004e75;
   --pv-blue-border: #003e5e;
@@ -16,7 +16,7 @@
   --pv-highlight: #fff066;
   --pv-highlight-text: #111111;
 
-  /* Base Surface Tokens (Black on White — Classic Pearson VUE + Vibrant AWS Accents) */
+  /* Base Surface Tokens (Black on White — Classic Exam + Vibrant AWS Accents) */
   --bg: #e7ecef;
   --panel: #ffffff;
   --card-bg: #f8fafc;
@@ -58,7 +58,7 @@
   --code-text: #b45309;
 }
 
-/* Pearson VUE Low-Glare Accessibility Preset: Black on Cream */
+/* Proctored Exam Low-Glare Accessibility Preset: Black on Cream */
 body[data-theme="cream"] {
   --bg: #ece3c8;
   --panel: #fdf7e2;
@@ -90,7 +90,7 @@ body[data-theme="cream"] {
   --purple-border: rgba(79, 70, 229, 0.32);
 }
 
-/* Pearson VUE High-Contrast Preset: White on Dark */
+/* Proctored Exam High-Contrast Preset: White on Dark */
 body[data-theme="dark"] {
   --pv-blue: #0b5a82;
   --pv-blue-dark: #084463;
@@ -525,7 +525,7 @@ body.in-exam-session .site-footer {
 .view.pv-exam-shell.active { display: flex !important; }
 
 /* ==========================================================================
-   Pearson VUE Window / Panel Primitives
+   Proctored Exam Window / Panel Primitives
    ========================================================================== */
 .pv-window,
 .panel,
@@ -634,7 +634,7 @@ body.in-exam-session .site-footer {
 .stat-pill:nth-child(4) { border-left-color: var(--purple); background: var(--purple-bg); }
 .stat-pill strong { color: var(--heading); }
 
-/* Pearson VUE Home Portal Navigation Tabs (Directly Below Resume Bar) */
+/* Proctored Exam Home Portal Navigation Tabs (Directly Below Resume Bar) */
 .pv-home-tabs {
   display: flex;
   align-items: flex-end;
@@ -756,7 +756,7 @@ body.in-exam-session .site-footer {
   gap: 0.55rem;
 }
 
-/* Pearson VUE Tabular Mastery Breakdown (Tab 2) */
+/* Proctored Exam Tabular Mastery Breakdown (Tab 2) */
 .pv-mastery-table-wrap {
   margin-top: 0.85rem;
   border: 1px solid var(--border);
@@ -1698,7 +1698,7 @@ body[data-theme="dark"] .rq-tag-slow {
 }
 
 /* ==========================================================================
-   Buttons (Crisp Pearson VUE Rectangular Controls)
+   Buttons (Crisp Proctored Exam Rectangular Controls)
    ========================================================================== */
 .btn {
   display: inline-flex;
@@ -1758,7 +1758,7 @@ body[data-theme="dark"] .btn-accent { color: #05070b; }
   color: var(--text);
 }
 
-/* Pearson VUE Bottom Blue Bar Buttons */
+/* Proctored Exam Bottom Blue Bar Buttons */
 .pv-bar-btn {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
@@ -1978,7 +1978,7 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
 .pill-fail { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
 
 /* ==========================================================================
-   Welcome / Pearson VUE Pre-Exam Instructions Screen
+   Welcome / Proctored Exam Pre-Exam Instructions Screen
    ========================================================================== */
 .welcome-card {
   max-width: 960px;
@@ -2069,7 +2069,7 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
 .timer-sample-caption { font-size: 0.78rem; color: var(--muted); line-height: 1.42; }
 
 /* ==========================================================================
-   AUTHENTIC PEARSON VUE ACTIVE EXAM / STUDY SHELL
+   PROCTORED EXAM ACTIVE EXAM / STUDY SHELL
    ========================================================================== */
 .pv-exam-shell {
   min-height: auto;
@@ -2088,7 +2088,7 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
-/* Row 1: Solid Pearson VUE Blue Top Bar */
+/* Row 1: Solid Proctored Exam Blue Top Bar */
 .pv-top-bluebar {
   background: var(--pv-blue);
   color: #ffffff;
@@ -2247,7 +2247,7 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
   white-space: nowrap;
 }
 
-/* Row 2: Authentic Pearson VUE Secondary Utility Bar */
+/* Row 2: Proctored Exam Secondary Utility Bar */
 .pv-utility-bar {
   background: var(--pv-toolbar-bg);
   border-bottom: 1px solid var(--pv-toolbar-border);
@@ -2420,7 +2420,7 @@ body[data-theme="dark"] .pv-tool-status-bar.mode-hl {
   border-radius: 3px;
 }
 
-/* Upper-Right Authentic Pearson VUE "Flag for Review" Button */
+/* Upper-Right Proctored Exam "Flag for Review" Button */
 .pv-flag-btn {
   display: inline-flex;
   align-items: center;
@@ -2611,7 +2611,7 @@ body[data-theme="dark"] .nav-filter-btn.active { color: #05070b; }
 }
 
 /* ==========================================================================
-   Row 4: High-Contrast Pearson VUE Question Canvas
+   Row 4: High-Contrast Proctored Exam Question Canvas
    ========================================================================== */
 .pv-exam-workspace {
   flex: 1;
@@ -2753,7 +2753,7 @@ body[data-theme="dark"] .nav-filter-btn.active { color: #05070b; }
   padding-bottom: 1px;
 }
 
-/* Candidate-Applied Pearson VUE Yellow Highlight & Text Strikethrough */
+/* Candidate-Applied Proctored Exam Yellow Highlight & Text Strikethrough */
 mark.pv-highlight {
   background: var(--pv-highlight);
   color: var(--pv-highlight-text);
@@ -2788,7 +2788,7 @@ span.pv-text-strike {
 .strikethrough-tip { font-size: 0.78rem; color: var(--muted); }
 
 /* ==========================================================================
-   Authentic Pearson VUE Radio Buttons & Checkboxes (Flat Classic Rows)
+   Proctored Exam Radio Buttons & Checkboxes (Flat Classic Rows)
    ========================================================================== */
 .options-container {
   display: flex;
@@ -2848,7 +2848,7 @@ span.pv-text-strike {
   box-shadow: inset 4px 0 0 var(--red);
 }
 
-/* Classic Pearson VUE Radio Circle (Single Select) & Square Checkbox (Multi Select) */
+/* Classic Exam Radio Circle (Single Select) & Square Checkbox (Multi Select) */
 .pv-control-indicator {
   width: 18px;
   height: 18px;
@@ -3267,7 +3267,7 @@ span.pv-text-strike {
 }
 
 /* ==========================================================================
-   Row 5: Fixed Authentic Pearson VUE Bottom Blue Navigation Bar
+   Row 5: Fixed Proctored Exam Bottom Blue Navigation Bar
    ========================================================================== */
 .pv-bottom-bluebar {
   position: fixed;
@@ -3294,7 +3294,7 @@ span.pv-text-strike {
 }
 
 /* ==========================================================================
-   Pearson VUE Item Review Screen
+   Proctored Exam Item Review Screen
    ========================================================================== */
 .pv-review-summary-text {
   font-size: 0.84rem;
@@ -3356,7 +3356,7 @@ span.pv-text-strike {
 }
 
 /* ==========================================================================
-   OnVUE-Style Floating Scratchpad / Whiteboard
+   Digital Floating Scratchpad / Whiteboard
    ========================================================================== */
 .pv-scratchpad {
   position: fixed;
@@ -3549,7 +3549,7 @@ span.pv-text-strike {
 .review-stem { margin: 0.45rem 0 0.75rem; font-size: 0.95rem; white-space: pre-line; }
 
 /* ==========================================================================
-   Modals (Pearson VUE Dialog Chrome) & Social Share Modal
+   Modals (Proctored Exam Dialog Chrome) & Social Share Modal
    ========================================================================== */
 .modal-backdrop {
   position: fixed;

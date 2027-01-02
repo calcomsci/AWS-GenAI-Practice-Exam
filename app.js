@@ -202,7 +202,7 @@
     return Math.round(100 + (correctCount / totalCount) * 900);
   }
 
-  // ---------- Theme (Pearson VUE Color Schemes: light / cream / dark) ----------
+  // ---------- Theme (Exam Color Schemes: light / cream / dark) ----------
   function initTheme() {
     const saved = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
     applyTheme(saved);
@@ -603,7 +603,7 @@
     const tabPillMastery = $('tab-pill-mastery');
     if (tabPillMastery) tabPillMastery.textContent = `${mastered} / ${total}`;
 
-    // Render Pearson VUE Tabular Domain Breakdown (Tab 2)
+    // Render Tabular Domain Breakdown (Tab 2)
     const domTbody = $('mastery-domains-tbody');
     if (domTbody) {
       domTbody.innerHTML = Object.keys(DOMAIN_META).map((d) => {
@@ -1058,7 +1058,7 @@
       : `${count}-Question Study Session`;
 
     $('welcome-subtitle').textContent = isExam
-      ? 'Mirrors the proctored Pearson VUE AIP-C01 exam environment.'
+      ? 'Closely emulates the real proctored AIP-C01 exam interface.'
       : 'Self-paced drills with pause, hints, dissections, and quick copy/screenshot.';
 
     const pills = isExam
@@ -1840,7 +1840,7 @@
     ctx.lineWidth = 1.5;
     ctx.strokeRect(16, 16, W - 32, H - 32);
 
-    // Top Pearson VUE blue + AWS orange bar
+    // Top exam blue + AWS orange bar
     ctx.fillStyle = '#006699';
     ctx.fillRect(16, 16, W - 32, 6);
     ctx.fillStyle = '#ff9900';
@@ -2165,7 +2165,7 @@
     }
   }
 
-  // ---------- Pearson VUE Text Highlight & Inline Strikethrough ----------
+  // ---------- Text Highlight & Inline Strikethrough ----------
   function setActiveTool(mode) {
     state.activeTool = (mode === 'highlight' || mode === 'strike') ? mode : null;
     const hlBtn = $('btn-pv-highlight');
@@ -2350,7 +2350,7 @@
     }
   }
 
-  // ---------- Pearson VUE Item Review Screen ----------
+  // ---------- Item Review Screen ----------
   function openItemReview() {
     const s = state.session;
     if (!s) return;
@@ -2429,7 +2429,7 @@
     $('answered-counter').textContent = `${answeredCount} / ${total} complete`;
     $('progress-fill').style.width = `${(answeredCount / total) * 100}%`;
 
-    // Authentic Pearson VUE: hide Q-ID, Domain, Topic, and Study tools during Timed Exam Mode
+    // Hide Q-ID, Domain, Topic, and Study tools during Timed Exam Mode to match the real test
     const studyMetaEl = $('question-study-meta');
     const topicEl = $('q-topic');
     if (studyMetaEl) studyMetaEl.classList.toggle('hidden', s.mode !== 'study');
@@ -2476,7 +2476,7 @@
     $('q-type-pill').textContent = typeText;
     $('q-instruction').textContent = instrText;
 
-    // Flag state (Pearson VUE upper-right Flag for Review)
+    // Flag state (upper-right Flag for Review)
     const isFlagged = !!s.flagged[q.id];
     const flagBtn = $('btn-flag');
     flagBtn.classList.toggle('flagged', isFlagged);
@@ -2524,7 +2524,7 @@
       dissectionEl.innerHTML = '';
     }
 
-    // Bottom Pearson VUE navigation buttons
+    // Bottom exam navigation buttons
     $('btn-prev').disabled = s.currentIndex === 0;
     const isLast = s.currentIndex === total - 1;
     $('btn-next').textContent = isLast ? 'Item Review →' : 'Next →';
@@ -3215,7 +3215,7 @@
     $('study-type').addEventListener('change', updateStudyMatchCount);
     $('study-count').addEventListener('change', updateStudyMatchCount);
 
-    // Home Pearson VUE portal tabs & collapsible filter drawers
+    // Home portal tabs & collapsible filter drawers
     document.querySelectorAll('.pv-home-tab').forEach((btn) => {
       btn.addEventListener('click', () => setActiveHomeTab(btn.dataset.homeTab));
     });
@@ -3574,7 +3574,7 @@
     $('btn-cancel-submit').addEventListener('click', () => $('modal-submit').classList.add('hidden'));
     $('btn-confirm-submit').addEventListener('click', finishSession);
 
-    // Pearson VUE Candidate Toolbar Actions
+    // Candidate Toolbar Actions
     $('btn-toggle-timer-vis').addEventListener('click', () => {
       if (!state.session) return;
       state.session.timerHidden = !state.session.timerHidden;
@@ -3668,7 +3668,7 @@
       renderReviewList();
     });
 
-    // Official Pearson VUE Keyboard Shortcuts while in active exam
+    // Exam Interface Keyboard Shortcuts while in active exam
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const stampOverlay = $('fatal-stamp-overlay');

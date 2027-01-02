@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#006699" />
-  <title>AWS Certified Generative AI Developer (AIP-C01) — Pearson VUE Exam Simulator</title>
+  <title>AWS Certified Generative AI Developer (AIP-C01) — Practice Exam Simulator</title>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Top Site Header (Visible on Setup, Pre-Exam Briefing, and Results; Hidden During Active Exam for Full Pearson VUE Immersion) -->
+  <!-- Top Site Header (Visible on Setup, Pre-Exam Briefing, and Results; Hidden During Active Exam for Full Testing Immersion) -->
   <header class="site-header" id="site-header">
     <div class="header-shell">
       <div class="header-top-actions">
@@ -44,7 +44,7 @@
 
       <div class="last-updated-bar">
         <span class="last-updated-badge">Last Updated</span>
-        <span class="last-updated-text" id="lastUpdatedText"><strong id="lastUpdatedDate">December 23, 2026</strong> • <span id="lastUpdatedSummary">Overhauled interface to closely emulate the official Pearson VUE AWS exam delivery platform</span></span>
+        <span class="last-updated-text" id="lastUpdatedText"><strong id="lastUpdatedDate">December 23, 2026</strong> • <span id="lastUpdatedSummary">Overhauled interface to closely emulate the real proctored AWS exam delivery experience</span></span>
         <div class="update-history-wrap" id="updateHistoryWrap">
           <button type="button" class="update-history-btn" id="updateHistoryBtn" aria-expanded="false" title="View the 10 most recent updates to this practice exam">
             Update History ▾
@@ -57,7 +57,7 @@
             <ol class="update-history-list" id="updateHistoryList">
               <li class="update-history-item">
                 <div class="update-history-meta"><span class="update-history-date">December 23, 2026</span><span class="update-history-sha">latest</span></div>
-                <div class="update-history-msg">Overhauled UI to emulate the Pearson VUE AWS certification exam delivery platform.</div>
+                <div class="update-history-msg">Overhauled UI to closely emulate the real proctored AWS certification exam interface.</div>
               </li>
             </ol>
             <div class="update-history-footer">
@@ -74,7 +74,7 @@
     <section id="view-loading" class="view active">
       <div class="panel loading-panel">
         <div class="spinner" aria-hidden="true"></div>
-        <p>Initializing Pearson VUE Exam Delivery Simulator (75 AIP-C01 questions)…</p>
+        <p>Initializing Exam Delivery Simulator (75 AIP-C01 questions)…</p>
       </div>
     </section>
 
@@ -86,12 +86,12 @@
       </div>
     </section>
 
-    <!-- HOME / PEARSON VUE PRE-EXAM LAUNCH PORTAL -->
+    <!-- HOME / PRE-EXAM LAUNCH PORTAL -->
     <section id="view-home" class="view">
       <!-- Independent Session-in-Progress Bars (Timed Exam, Study Mode, Review Drill) -->
       <div id="resume-banners-stack" class="resume-banners-stack hidden" aria-label="Sessions in progress"></div>
 
-      <!-- Pearson VUE Portal Navigation Tabs (Directly Below Session Resume Bar) -->
+      <!-- Portal Navigation Tabs (Directly Below Session Resume Bar) -->
       <nav class="pv-home-tabs" role="tablist" aria-label="Exam Simulator Sections">
         <button type="button" class="pv-home-tab active" id="tab-btn-launch" role="tab" aria-selected="true" aria-controls="home-tab-launch" data-home-tab="launch">
           Launch Exam &amp; Study
@@ -109,16 +109,16 @@
 
       <!-- TAB 1: LAUNCH EXAM & STUDY (Calm, Uncluttered First-Visit Landing View) -->
       <div id="home-tab-launch" class="pv-home-panel active" role="tabpanel" aria-labelledby="tab-btn-launch">
-        <!-- Compact Pearson VUE Exam Delivery Launch Header Window -->
+        <!-- Compact Exam Delivery Launch Header Window -->
         <div class="pv-window pv-launch-compact">
           <div class="pv-window-bar">
             <span class="pv-window-title">AWS AIP-C01 Exam Delivery Launch</span>
             <span class="pv-window-meta" id="pack-status-badge">Loading Exam Sets…</span>
           </div>
           <div class="pv-window-body">
-            <h1 class="pv-launch-heading">AWS AIP-C01 Pearson VUE Simulator</h1>
+            <h1 class="pv-launch-heading">AWS AIP-C01 Proctored Exam Simulator</h1>
             <p class="hero-desc">
-              <strong>300 blueprint-weighted scenarios</strong> in a realistic Pearson VUE testing shell.
+              <strong>300 blueprint-weighted scenarios</strong> in an interface closely modeled after the real proctored testing experience.
             </p>
             <div class="hero-stats" id="hero-stats">
               <div class="stat-pill"><strong id="stat-total">75</strong> Questions</div>
@@ -153,7 +153,7 @@
             <div class="mode-card-body">
               <h2>Timed Exam Mode</h2>
               <p class="mode-desc">
-                75 questions, <code>03:00:00</code> clock, Pearson VUE tools, Item Review, and 100–1000 scoring.
+                75 questions, <code>03:00:00</code> clock, proctored exam tools, Item Review, and 100–1000 scoring.
               </p>
               <div class="mode-controls">
                 <div class="form-group" style="margin-bottom: 0.55rem;">
@@ -285,7 +285,7 @@
         </div>
       </div>
 
-      <!-- TAB 2: MASTERY PROGRESS (Dedicated Pearson VUE Tabular View) -->
+      <!-- TAB 2: MASTERY PROGRESS (Dedicated Tabular View) -->
       <div id="home-tab-mastery" class="pv-home-panel hidden" role="tabpanel" aria-labelledby="tab-btn-mastery">
         <div class="pv-window">
           <div class="pv-window-bar">
@@ -315,7 +315,7 @@
               <div id="mastery-fill-review" class="mastery-fill-review"></div>
             </div>
 
-            <!-- Pearson VUE Tabular Domain Breakdown -->
+            <!-- Tabular Domain Breakdown -->
             <div class="table-wrap pv-mastery-table-wrap">
               <table class="pv-mastery-table" aria-label="Mastery breakdown by AWS AIP-C01 exam domain">
                 <thead>
@@ -387,7 +387,7 @@
       </div>
     </section>
 
-    <!-- PRE-SESSION PEARSON VUE CANDIDATE INSTRUCTIONS & INTERFACE TUTORIAL -->
+    <!-- PRE-SESSION CANDIDATE INSTRUCTIONS & INTERFACE TUTORIAL -->
     <section id="view-welcome" class="view">
       <div class="pv-window welcome-card" id="welcome-card">
         <div class="pv-window-bar">
@@ -407,7 +407,7 @@
           </div>
 
           <div class="welcome-checklist-wrap pv-tutorial-box">
-            <div class="welcome-checklist-heading">Pearson VUE Shortcuts</div>
+            <div class="welcome-checklist-heading">Exam Interface Shortcuts</div>
             <ul class="pv-shortcuts-list">
               <li><strong>Next / Previous:</strong> <kbd>Alt+N</kbd> / <kbd>Alt+P</kbd> (or <kbd>→</kbd> / <kbd>←</kbd>)</li>
               <li><strong>Flag for Review:</strong> <kbd>Alt+F</kbd> (or <kbd>F</kbd>)</li>
@@ -429,11 +429,11 @@
       </div>
     </section>
 
-    <!-- ACTIVE PEARSON VUE EXAM / STUDY SHELL -->
+    <!-- ACTIVE PROCTORED EXAM / STUDY SHELL -->
     <section id="view-exam" class="view pv-exam-shell">
-      <!-- ROW 1 & 2 & 3: Fixed/Sticky Pearson VUE Top Chrome + Utility Toolbar + Always-Visible Navigator -->
+      <!-- ROW 1 & 2 & 3: Fixed/Sticky Top Chrome + Utility Toolbar + Always-Visible Navigator -->
       <div class="exam-topbar pv-top-chrome">
-        <!-- ROW 1: Authentic Pearson VUE Solid Blue Top Bar -->
+        <!-- ROW 1: Solid Blue Top Bar -->
         <div class="pv-top-bluebar">
           <div class="pv-top-left">
             <span class="pv-exam-title">AWS Certified Generative AI Developer - Professional (AIP-C01)</span>
@@ -446,7 +446,7 @@
               <span id="q-timer-display">00:00</span>
             </div>
 
-            <div class="timer-box pv-main-timer" id="timer-box" title="Click clock text to hide or show timer (just like Pearson VUE)">
+            <div class="timer-box pv-main-timer" id="timer-box" title="Click clock text to hide or show timer">
               <button type="button" id="btn-toggle-timer-vis" class="pv-timer-vis-btn" aria-pressed="false" title="Hide or show remaining time">
                 <span class="timer-tag" id="timer-label-tag">Time Remaining</span>
                 <span id="timer-display">03:00:00</span>
@@ -490,7 +490,7 @@
           <div id="nav-grid" class="nav-grid"></div>
         </aside>
 
-        <!-- ROW 3: Authentic Pearson VUE Candidate Utility Bar (Directly On Top of the Question Canvas) -->
+        <!-- ROW 3: Candidate Utility Bar (Directly On Top of the Question Canvas) -->
         <div class="pv-utility-bar">
           <div class="pv-utility-left">
             <button type="button" id="btn-pv-highlight" class="pv-tool-btn" title="Select text in the question or options, then click Highlight (Alt+H)">
@@ -502,11 +502,11 @@
             <button type="button" id="btn-pv-clear-marks" class="pv-tool-btn" title="Clear manual yellow highlights, text strikethroughs, and crossed-out options on this question">
               Clear Marks
             </button>
-            <button type="button" id="btn-pv-scratchpad" class="pv-tool-btn" aria-pressed="false" title="Open OnVUE-style Digital Scratchpad / Whiteboard (Alt+W)">
+            <button type="button" id="btn-pv-scratchpad" class="pv-tool-btn" aria-pressed="false" title="Open Digital Scratchpad / Whiteboard (Alt+W)">
               Scratchpad
             </button>
 
-            <label class="pv-scheme-wrap" title="Pearson VUE Color Scheme Accessibility Presets">
+            <label class="pv-scheme-wrap" title="Color Scheme Accessibility Presets">
               <span class="pv-scheme-label">Color:</span>
               <select id="pv-color-scheme" class="pv-scheme-select" aria-label="Exam color scheme">
                 <option value="light">Black on White</option>
@@ -524,11 +524,11 @@
         </div>
       </div>
 
-      <!-- ROW 4: Stark, High-Contrast Pearson VUE Question Canvas -->
+      <!-- ROW 4: High-Contrast Question Canvas -->
       <div class="exam-layout pv-exam-workspace">
         <div class="exam-main">
           <article class="question-card pv-question-canvas" id="question-card">
-            <!-- Study Mode Header Bar ("Training Wheels" — Hidden in Timed Exam Mode to mirror real Pearson VUE) -->
+            <!-- Study Mode Header Bar (Hidden in Timed Exam Mode to mirror the real proctored exam) -->
             <div class="question-meta pv-study-meta" id="question-study-meta">
               <div class="meta-tags">
                 <span id="q-id-pill" class="q-id-pill">Q01</span>
@@ -564,7 +564,7 @@
               <span class="strikethrough-tip">Right-click / <strong>✕</strong> to strikethrough • <strong>Highlight</strong> (<kbd>Alt+H</kbd>)</span>
             </div>
 
-            <!-- Options Container (Authentic Pearson VUE Radio / Checkbox / Ordering) -->
+            <!-- Options Container (Radio / Checkbox / Ordering) -->
             <div id="options-container" class="options-container pv-mark-zone"></div>
 
             <!-- Study Mode On-Demand Progressive Hint Ladder (Below Options; Hint Button on Far Right Away from Check Answer on Left) -->
@@ -598,7 +598,7 @@
         </div>
       </div>
 
-      <!-- ROW 5: Fixed Authentic Pearson VUE Bottom Blue Navigation Bar -->
+      <!-- ROW 5: Fixed Bottom Blue Navigation Bar -->
       <div class="pv-bottom-bluebar" role="navigation" aria-label="Exam Navigation">
         <div class="pv-bottom-left">
           <button type="button" id="btn-finish-exam" class="btn pv-bar-btn pv-bar-btn-end">End Exam</button>
@@ -606,7 +606,7 @@
         </div>
 
         <div class="pv-bottom-center">
-          <button type="button" id="btn-open-item-review" class="btn pv-bar-btn" title="Open Pearson VUE Item Review Table (Complete / Incomplete / Unseen / Flagged)">
+          <button type="button" id="btn-open-item-review" class="btn pv-bar-btn" title="Open Item Review Table (Complete / Incomplete / Unseen / Flagged)">
             Navigator / Item Review
           </button>
         </div>
@@ -618,7 +618,7 @@
       </div>
     </section>
 
-    <!-- PEARSON VUE ITEM REVIEW SCREEN (End-of-Exam / Navigator Table View) -->
+    <!-- ITEM REVIEW SCREEN (End-of-Exam / Navigator Table View) -->
     <section id="view-item-review" class="view pv-exam-shell">
       <div class="pv-top-chrome">
         <div class="pv-top-bluebar">
@@ -756,7 +756,7 @@
     </section>
   </main>
 
-  <!-- OnVUE-Style Floating Scratchpad / Whiteboard Panel -->
+  <!-- Floating Digital Scratchpad / Whiteboard Panel -->
   <div id="pv-scratchpad-panel" class="pv-scratchpad hidden" role="dialog" aria-label="Exam Scratchpad">
     <div class="pv-scratchpad-header" id="pv-scratchpad-header">
       <span>Scratchpad</span>
@@ -769,7 +769,7 @@
     <div class="pv-scratchpad-footer">Auto-saved • <kbd>Alt+W</kbd> or <kbd>Esc</kbd> to hide</div>
   </div>
 
-  <!-- Pearson VUE Final End-Exam Confirmation Modal -->
+  <!-- Final End-Exam Confirmation Modal -->
   <div id="modal-submit" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-submit-title">
     <div class="modal-card pv-modal-card">
       <div class="pv-window-bar">
