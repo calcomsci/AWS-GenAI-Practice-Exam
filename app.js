@@ -698,6 +698,7 @@
   // ---------- Home Setup ----------
   function renderHome() {
     stopTimer();
+    dismissFatalMistakeStamp();
     syncSavedSessionFlagsIntoMastery();
     updatePackControlsUI();
     renderMasterySummary();
@@ -1963,6 +1964,7 @@
   }
 
   function navigateToQuestion(nextIndex) {
+    dismissFatalMistakeStamp();
     const s = state.session;
     s.currentIndex = nextIndex;
     const nextId = s.questionIds[nextIndex];
@@ -2609,15 +2611,20 @@
     updateEmergencyRevealVisibility();
   }
 
+  function dismissFatalMistakeStamp() {
+    const overlay = $('fatal-stamp-overlay');
+    const card = $('question-card');
+    if (overlay) {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('is-stamping');
+    }
+    if (card) card.classList.remove('stamp-impact');
+  }
+
   function triggerFatalMistakeStamp() {
     const overlay = $('fatal-stamp-overlay');
     const card = $('question-card');
     if (!overlay) return;
-
-    if (state.stampTimerId) {
-      clearTimeout(state.stampTimerId);
-      state.stampTimerId = null;
-    }
 
     overlay.classList.remove('hidden', 'is-stamping');
     if (card) card.classList.remove('stamp-impact');
@@ -2625,13 +2632,6 @@
 
     overlay.classList.add('is-stamping');
     if (card) card.classList.add('stamp-impact');
-
-    state.stampTimerId = setTimeout(() => {
-      overlay.classList.add('hidden');
-      overlay.classList.remove('is-stamping');
-      if (card) card.classList.remove('stamp-impact');
-      state.stampTimerId = null;
-    }, 2300);
   }
 
   function triggerEmergencyReveal() {
@@ -2953,6 +2953,7 @@
 
   function finishSession() {
     stopTimer();
+    dismissFatalMistakeStamp();
     $('modal-submit').classList.add('hidden');
     const pauseBanner = $('pv-pause-banner');
     if (pauseBanner) pauseBanner.classList.add('hidden');
@@ -3499,6 +3500,11 @@
       renderHome();
     });
 
+    const dismissStampBtn = $('btn-dismiss-fatal-stamp');
+    if (dismissStampBtn) {
+      dismissStampBtn.addEventListener('click', dismissFatalMistakeStamp);
+    }
+
     $('btn-pause-timer').addEventListener('click', () => {
       if (!state.session) return;
       state.session.paused = !state.session.paused;
@@ -3549,6 +3555,11 @@
     // Official Pearson VUE Keyboard Shortcuts while in active exam
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const stampOverlay = $('fatal-stamp-overlay');
+        if (stampOverlay && !stampOverlay.classList.contains('hidden')) {
+          dismissFatalMistakeStamp();
+          return;
+        }
         if (!$('modal-share').classList.contains('hidden')) { closeShareModal(); return; }
         if (!$('modal-submit').classList.contains('hidden')) { $('modal-submit').classList.add('hidden'); return; }
         if (!$('pv-scratchpad-panel').classList.contains('hidden')) { toggleScratchpad(false); return; }
