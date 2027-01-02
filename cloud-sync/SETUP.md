@@ -1,6 +1,6 @@
 # AWS-Native Universal Sign-In & Cloud Sync Setup (Google, Apple, Meta, Amazon, Microsoft)
 
-This folder deploys a **100% AWS-native, free-tier eligible** backend using **Amazon Cognito (OAuth 2.0 + PKCE)**, **API Gateway HTTP API (Cognito JWT Authorizer)**, **AWS Lambda (Node 20)**, and **Amazon DynamoDB (On-Demand)** to automatically synchronize:
+This folder deploys a **100% AWS-native, free-tier eligible** backend using **Amazon Cognito (OAuth 2.0 + PKCE)**, **API Gateway HTTP API (Cognito JWT Authorizer)**, **AWS Lambda (Node 24)**, and **Amazon DynamoDB (On-Demand)** to automatically synchronize:
 
 - Your **300-question Mastery Bank** & **Activity Timeline**
 - Your **Past Attempts History**

@@ -3,7 +3,7 @@ Transform: AWS::Serverless-2016-10-31
 Description: >
   AWS-native Universal Sign-In & Cross-Device Cloud Sync for AWS AIP-C01 Practice Exam Simulator.
   Amazon Cognito (Google, Apple, Facebook/Meta, Login with Amazon, Microsoft OIDC via PKCE)
-  + API Gateway HTTP API (Cognito JWT Authorizer) + Lambda (Node 20) + DynamoDB (On-Demand).
+  + API Gateway HTTP API (Cognito JWT Authorizer) + Lambda (Node 24) + DynamoDB (On-Demand).
 
 Parameters:
   CognitoDomainPrefix:
@@ -252,7 +252,7 @@ Resources:
         SSEEnabled: true
 
   # ---------------------------------------------------------------------------
-  # 3. API Gateway HTTP API with Native Cognito JWT Authorizer + Node 20 Lambda
+  # 3. API Gateway HTTP API with Native Cognito JWT Authorizer + Node 24 Lambda
   # ---------------------------------------------------------------------------
   SyncHttpApi:
     Type: AWS::Serverless::HttpApi
@@ -286,7 +286,7 @@ Resources:
   ProgressSyncFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: nodejs20.x
+      Runtime: nodejs24.x
       Handler: handler.handler
       CodeUri: src/
       MemorySize: 256
