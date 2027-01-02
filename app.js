@@ -3,12 +3,23 @@
 
   const STORAGE_KEYS = {
     THEME: 'aip_c01_theme',
-    SESSION: 'aip_c01_active_session_v1',
+    SESSION: 'aip_c01_active_session_v1', // legacy single-slot key (migrated automatically)
+    SESSION_SLOTS: {
+      exam: 'aip_c01_session_exam_v1',
+      study: 'aip_c01_session_study_v1',
+      review: 'aip_c01_session_review_v1'
+    },
     HISTORY: 'aip_c01_attempt_history_v1',
     MASTERY: 'aip_c01_mastery_v1',
     MASTERY_LOG: 'aip_c01_mastery_log_v1',
     CANDIDATE_NAME: 'aip_c01_candidate_name_v1',
     PACK_CACHE: 'aip_c01_pack_cache_v5'
+  };
+
+  const SESSION_SLOT_META = {
+    exam: { label: 'Timed Exam', cls: 'resume-banner-exam', btnCls: 'btn-primary' },
+    study: { label: 'Study Mode', cls: 'resume-banner-study', btnCls: 'btn-accent' },
+    review: { label: 'Review Drill', cls: 'resume-banner-review', btnCls: 'btn-outline' }
   };
 
   const STUDY_GUIDE_URL = 'https://calcomsci.github.io/AWS-GenAI-Study-Guide-WIP/';
@@ -247,34 +258,92 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  // ---------- Storage ----------
+  // ---------- Storage (3 Independent Session Slots: exam, study, review) ----------
+  function getSessionSlot(sess) {
+    if (!sess || typeof sess !== 'object') return 'study';
+    if (sess.sessionSlot && STORAGE_KEYS.SESSION_SLOTS[sess.sessionSlot]) return sess.sessionSlot;
+    return sess.mode === 'exam' ? 'exam' : 'study';
+  }
+
+  function migrateLegacySessionIfNeeded() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.questionIds) && parsed.questionIds.length) {
+        const slot = getSessionSlot(parsed);
+        const slotKey = STORAGE_KEYS.SESSION_SLOTS[slot];
+        if (!localStorage.getItem(slotKey)) {
+          parsed.sessionSlot = slot;
+          localStorage.setItem(slotKey, JSON.stringify(parsed));
+        }
+      }
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+    } catch (_) {}
+  }
+
   function saveSession(opts) {
     if (!state.session) return;
+    const slot = getSessionSlot(state.session);
+    state.session.sessionSlot = slot;
     state.session.updatedAt = Date.now();
     try {
-      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(state.session));
+      localStorage.setItem(STORAGE_KEYS.SESSION_SLOTS[slot], JSON.stringify(state.session));
     } catch (_) {}
     if ((!opts || !opts.skipCloud) && window.AipCloudSync) {
       window.AipCloudSync.notifyLocalChange();
     }
   }
 
-  function clearSavedSession() {
+  function clearSavedSession(slot) {
+    if (slot === 'all') {
+      Object.values(STORAGE_KEYS.SESSION_SLOTS).forEach((k) => localStorage.removeItem(k));
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      return;
+    }
+    const targetSlot = (slot && STORAGE_KEYS.SESSION_SLOTS[slot])
+      ? slot
+      : (state.session ? getSessionSlot(state.session) : null);
+    if (targetSlot) {
+      localStorage.removeItem(STORAGE_KEYS.SESSION_SLOTS[targetSlot]);
+    }
     localStorage.removeItem(STORAGE_KEYS.SESSION);
   }
 
-  function loadSavedSession() {
+  function loadSessionSlot(slot) {
+    const key = STORAGE_KEYS.SESSION_SLOTS[slot];
+    if (!key) return null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
+      const raw = localStorage.getItem(key);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.questionIds) || !parsed.questionIds.length) return null;
-      // Ensure every saved ID still exists in bank
       if (!parsed.questionIds.every((id) => state.bankById[id])) return null;
+      parsed.sessionSlot = slot;
       return parsed;
     } catch (_) {
       return null;
     }
+  }
+
+  function loadAllSavedSessions() {
+    migrateLegacySessionIfNeeded();
+    return {
+      exam: loadSessionSlot('exam'),
+      study: loadSessionSlot('study'),
+      review: loadSessionSlot('review')
+    };
+  }
+
+  function loadSavedSession(slot) {
+    migrateLegacySessionIfNeeded();
+    if (slot && STORAGE_KEYS.SESSION_SLOTS[slot]) {
+      return loadSessionSlot(slot);
+    }
+    const all = [loadSessionSlot('exam'), loadSessionSlot('study'), loadSessionSlot('review')].filter(Boolean);
+    if (!all.length) return null;
+    all.sort((a, b) => (b.updatedAt || b.startedAt || 0) - (a.updatedAt || a.startedAt || 0));
+    return all[0];
   }
 
   function loadHistory() {
@@ -416,21 +485,24 @@
   }
 
   function syncSavedSessionFlagsIntoMastery() {
-    const saved = state.session || loadSavedSession();
-    if (!saved || !saved.flagged) return;
+    const all = loadAllSavedSessions();
+    const candidates = [state.session, all.exam, all.study, all.review].filter(Boolean);
     let changed = false;
     const now = Date.now();
-    Object.keys(saved.flagged).forEach((qId) => {
-      if (!saved.flagged[qId]) return;
-      const prev = state.mastery[qId];
-      if (!prev || !prev.flagged) {
-        state.mastery[qId] = Object.assign(
-          { attempts: 0, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: 0 },
-          prev || {},
-          { flagged: true, flaggedAt: now, lastSeenAt: Math.max((prev && prev.lastSeenAt) || 0, now) }
-        );
-        changed = true;
-      }
+    candidates.forEach((saved) => {
+      if (!saved || !saved.flagged) return;
+      Object.keys(saved.flagged).forEach((qId) => {
+        if (!saved.flagged[qId]) return;
+        const prev = state.mastery[qId];
+        if (!prev || !prev.flagged) {
+          state.mastery[qId] = Object.assign(
+            { attempts: 0, correct: 0, streak: 0, lastCorrect: false, lastSeenAt: 0 },
+            prev || {},
+            { flagged: true, flaggedAt: now, lastSeenAt: Math.max((prev && prev.lastSeenAt) || 0, now) }
+          );
+          changed = true;
+        }
+      });
     });
     if (changed) saveMastery();
   }
@@ -703,15 +775,34 @@
     updatePackControlsUI();
     renderMasterySummary();
 
-    // Resume banner
-    const saved = loadSavedSession();
-    if (saved) {
-      const modeLabel = saved.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
-      const answeredCount = saved.questionIds.filter((id) => isAnswered(state.bankById[id], saved.answers[id])).length;
-      $('resume-summary').textContent = `${modeLabel} — ${answeredCount} / ${saved.questionIds.length} answered (Question ${saved.currentIndex + 1})`;
-      $('resume-banner').classList.remove('hidden');
-    } else {
-      $('resume-banner').classList.add('hidden');
+    // Independent Resume Banners (Timed Exam, Study Mode, Review Drill)
+    const stackEl = $('resume-banners-stack');
+    if (stackEl) {
+      const slots = loadAllSavedSessions();
+      const activeSlots = ['study', 'exam', 'review'].filter((slot) => !!slots[slot]);
+      if (activeSlots.length) {
+        stackEl.innerHTML = activeSlots.map((slot) => {
+          const saved = slots[slot];
+          const meta = SESSION_SLOT_META[slot];
+          const answeredCount = saved.questionIds.filter((id) => isAnswered(state.bankById[id], saved.answers[id])).length;
+          return `
+            <div class="resume-banner ${meta.cls}" data-slot="${slot}">
+              <div class="resume-info">
+                <strong>${escapeHtml(meta.label)} in progress:</strong>
+                <span>${answeredCount} / ${saved.questionIds.length} answered (Q${(saved.currentIndex || 0) + 1})</span>
+              </div>
+              <div class="resume-actions">
+                <button type="button" class="btn ${meta.btnCls} btn-sm" data-resume-slot="${slot}">Resume ${escapeHtml(meta.label)}</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-discard-slot="${slot}">Discard</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        stackEl.classList.remove('hidden');
+      } else {
+        stackEl.innerHTML = '';
+        stackEl.classList.add('hidden');
+      }
     }
 
     updateStudyMatchCount();
@@ -1864,7 +1955,10 @@
   }
 
   // ---------- Start Session ----------
-  function startSession({ mode, questions, shuffle, shuffleOptions = true, showHints }) {
+  function startSession({ mode, sessionSlot, questions, shuffle, shuffleOptions = true, showHints }) {
+    const resolvedSlot = (sessionSlot && STORAGE_KEYS.SESSION_SLOTS[sessionSlot])
+      ? sessionSlot
+      : (mode === 'exam' ? 'exam' : 'study');
     const ordered = shuffle ? shuffleArray(questions) : questions.slice();
     const optionOrders = {};
     if (shuffleOptions) {
@@ -1876,6 +1970,7 @@
     }
     state.session = {
       mode,
+      sessionSlot: resolvedSlot,
       questionIds: ordered.map((q) => q.id),
       optionOrders,
       currentIndex: 0,
@@ -1925,9 +2020,11 @@
       const curId = s.questionIds[s.currentIndex];
       s.questionTimerStopped = s.mode === 'study' && !!s.checked[curId];
     }
+    const slot = getSessionSlot(s);
     const badge = $('active-mode-badge');
-    badge.textContent = s.mode === 'exam' ? 'Timed Exam' : 'Study Mode';
-    badge.classList.toggle('study', s.mode === 'study');
+    badge.textContent = slot === 'review' ? 'Review Drill' : (s.mode === 'exam' ? 'Timed Exam' : 'Study Mode');
+    badge.classList.toggle('study', s.mode === 'study' && slot !== 'review');
+    badge.classList.toggle('review', slot === 'review');
     $('btn-finish-exam').textContent = s.mode === 'exam' ? 'End Exam' : 'Finish & Score';
     const tLabel = $('timer-label-tag');
     if (tLabel) tLabel.textContent = s.mode === 'exam' ? 'Time Remaining' : 'Total Time';
@@ -3001,10 +3098,11 @@
       timeUsedSec
     });
 
-    clearSavedSession();
+    clearSavedSession(getSessionSlot(s));
     state.session = null;
     if (window.AipCloudSync) {
-      window.AipCloudSync.notifyLocalChange({ sessionCleared: true, immediate: true });
+      const remaining = loadSavedSession();
+      window.AipCloudSync.notifyLocalChange({ sessionCleared: !remaining, immediate: true });
     }
     renderResults();
   }
@@ -3148,6 +3246,7 @@
         if (!filtered.length) return;
         startSession({
           mode: 'study',
+          sessionSlot: 'review',
           questions: filtered.map((it) => it.q),
           shuffle: false,
           shuffleOptions: true,
@@ -3166,6 +3265,7 @@
           if (!q) return;
           startSession({
             mode: 'study',
+            sessionSlot: 'review',
             questions: [q],
             shuffle: false,
             shuffleOptions: true,
@@ -3177,12 +3277,15 @@
         if (unflagBtn) {
           const qId = unflagBtn.dataset.rqUnflag;
           setPersistentFlag(qId, false);
-          // Also unflag inside saved session if present so it doesn't re-flag on next renderHome
-          const saved = loadSavedSession();
-          if (saved && saved.flagged && saved.flagged[qId]) {
-            saved.flagged[qId] = false;
-            try { localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(saved)); } catch (_) {}
-          }
+          // Also unflag inside any saved session slot so it doesn't re-flag on next renderHome
+          const allSlots = loadAllSavedSessions();
+          Object.keys(allSlots).forEach((slotName) => {
+            const saved = allSlots[slotName];
+            if (saved && saved.flagged && saved.flagged[qId]) {
+              saved.flagged[qId] = false;
+              try { localStorage.setItem(STORAGE_KEYS.SESSION_SLOTS[slotName], JSON.stringify(saved)); } catch (_) {}
+            }
+          });
           renderReviewQueue();
           return;
         }
@@ -3283,21 +3386,34 @@
       startSession(cfg);
     });
 
-    $('btn-resume').addEventListener('click', () => {
-      const saved = loadSavedSession();
-      if (!saved) return;
-      saved.paused = false;
-      state.session = saved;
-      openActiveSession();
-    });
-
-    $('btn-discard-saved').addEventListener('click', () => {
-      clearSavedSession();
-      if (window.AipCloudSync) {
-        window.AipCloudSync.notifyLocalChange({ sessionCleared: true, immediate: true });
-      }
-      renderHome();
-    });
+    const resumeStack = $('resume-banners-stack');
+    if (resumeStack) {
+      resumeStack.addEventListener('click', (e) => {
+        const resumeBtn = e.target.closest('[data-resume-slot]');
+        if (resumeBtn) {
+          const slot = resumeBtn.dataset.resumeSlot;
+          const saved = loadSavedSession(slot);
+          if (!saved) return;
+          saved.paused = false;
+          state.session = saved;
+          openActiveSession();
+          return;
+        }
+        const discardBtn = e.target.closest('[data-discard-slot]');
+        if (discardBtn) {
+          const slot = discardBtn.dataset.discardSlot;
+          clearSavedSession(slot);
+          if (state.session && getSessionSlot(state.session) === slot) {
+            state.session = null;
+          }
+          if (window.AipCloudSync) {
+            const remaining = loadSavedSession();
+            window.AipCloudSync.notifyLocalChange({ sessionCleared: !remaining, immediate: true });
+          }
+          renderHome();
+        }
+      });
+    }
 
     $('btn-clear-history').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEYS.HISTORY);
@@ -3532,11 +3648,11 @@
     $('btn-back-home').addEventListener('click', renderHome);
     $('btn-retry-missed').addEventListener('click', () => {
       const missed = state.lastResults.items.filter((i) => !i.correct).map((i) => i.q);
-      if (missed.length) startSession({ mode: 'study', questions: missed, shuffle: true });
+      if (missed.length) startSession({ mode: 'study', sessionSlot: 'review', questions: missed, shuffle: true });
     });
     $('btn-retry-flagged').addEventListener('click', () => {
       const flagged = state.lastResults.items.filter((i) => i.flagged).map((i) => i.q);
-      if (flagged.length) startSession({ mode: 'study', questions: flagged, shuffle: false });
+      if (flagged.length) startSession({ mode: 'study', sessionSlot: 'review', questions: flagged, shuffle: false });
     });
 
     document.querySelectorAll('#review-tabs .tab-btn').forEach((btn) => {
@@ -3827,13 +3943,7 @@
             if (state.session && Array.isArray(state.session.questionIds) && state.session.questionIds.length) {
               return state.session;
             }
-            try {
-              const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
-              const parsed = raw ? JSON.parse(raw) : null;
-              return (parsed && Array.isArray(parsed.questionIds) && parsed.questionIds.length) ? parsed : null;
-            } catch (_) {
-              return null;
-            }
+            return loadSavedSession();
           },
           getQuestionMetaById: (qId) => state.bankById[qId] || null,
           getHistory: () => loadHistory(),
@@ -3845,7 +3955,7 @@
             renderHistory();
           },
           clearLocalSession: () => {
-            clearSavedSession();
+            clearSavedSession('all');
             if ($('view-home').classList.contains('active')) {
               renderHome();
             }
@@ -3865,8 +3975,10 @@
           },
           applySyncedSession: (syncedSession) => {
             if (!syncedSession || !Array.isArray(syncedSession.questionIds) || !syncedSession.questionIds.length) return;
+            const slot = getSessionSlot(syncedSession);
+            syncedSession.sessionSlot = slot;
             try {
-              localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(syncedSession));
+              localStorage.setItem(STORAGE_KEYS.SESSION_SLOTS[slot], JSON.stringify(syncedSession));
             } catch (_) {}
             if ($('view-home').classList.contains('active')) {
               renderHome();

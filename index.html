@@ -88,17 +88,8 @@
 
     <!-- HOME / PEARSON VUE PRE-EXAM LAUNCH PORTAL -->
     <section id="view-home" class="view">
-      <!-- Resume Banner -->
-      <div id="resume-banner" class="resume-banner hidden">
-        <div class="resume-info">
-          <strong>Session in progress:</strong>
-          <span id="resume-summary">Timed Exam — Question 1 of 75</span>
-        </div>
-        <div class="resume-actions">
-          <button type="button" id="btn-resume" class="btn btn-primary btn-sm">Resume Session</button>
-          <button type="button" id="btn-discard-saved" class="btn btn-ghost btn-sm">Discard</button>
-        </div>
-      </div>
+      <!-- Independent Session-in-Progress Bars (Timed Exam, Study Mode, Review Drill) -->
+      <div id="resume-banners-stack" class="resume-banners-stack hidden" aria-label="Sessions in progress"></div>
 
       <!-- Pearson VUE Portal Navigation Tabs (Directly Below Session Resume Bar) -->
       <nav class="pv-home-tabs" role="tablist" aria-label="Exam Simulator Sections">
