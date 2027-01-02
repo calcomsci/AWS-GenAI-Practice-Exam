@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aip-c01-exam-v79';
+const CACHE_NAME = 'aip-c01-exam-v80';
 const ASSETS = [
   './',
   './index.html',

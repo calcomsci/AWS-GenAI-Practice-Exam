@@ -557,6 +557,11 @@
               </div>
             </div>
 
+            <div id="pv-pause-banner" class="pv-pause-banner hidden" role="status" aria-live="polite">
+              <span>⏸ <strong>Timer paused</strong> — progress auto-saved</span>
+              <button type="button" id="btn-resume-timer" class="btn btn-primary btn-xs">▶ Resume</button>
+            </div>
+
             <div id="pv-tool-status-bar" class="pv-tool-status-bar hidden" role="status" aria-live="polite"></div>
 
             <div id="q-topic" class="q-topic"></div>
@@ -786,21 +791,6 @@
           <button type="button" id="btn-open-review-from-modal" class="btn btn-outline">Item Review</button>
           <button type="button" id="btn-cancel-submit" class="btn btn-outline">Cancel</button>
           <button type="button" id="btn-confirm-submit" class="btn btn-primary">End &amp; Score</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Pause Overlay Modal -->
-  <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pause-title">
-    <div class="modal-card pv-modal-card">
-      <div class="pv-window-bar">
-        <span class="pv-window-title" id="modal-pause-title">Timer Paused</span>
-      </div>
-      <div class="pv-modal-body">
-        <p class="muted-note">Progress is auto-saved.</p>
-        <div class="modal-actions">
-          <button type="button" id="btn-resume-timer" class="btn btn-primary btn-block">Resume</button>
         </div>
       </div>
     </div>

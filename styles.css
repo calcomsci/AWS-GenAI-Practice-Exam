@@ -2158,6 +2158,15 @@ select:focus { outline: 2px solid var(--pv-blue); outline-offset: 1px; }
   cursor: pointer;
 }
 .pv-pause-btn:hover { background: rgba(255, 255, 255, 0.28); }
+.pv-pause-btn.is-paused {
+  background: var(--accent-bright);
+  color: #111111;
+  border-color: #c45500;
+}
+.timer-box.is-paused {
+  opacity: 0.82;
+  border-style: dashed;
+}
 
 .timer-box.warning {
   background: #b91c1c;
@@ -2291,6 +2300,21 @@ body.pv-mode-highlight .pv-mark-zone {
 }
 body.pv-mode-strike .pv-mark-zone .option-btn {
   cursor: crosshair;
+}
+.pv-pause-banner {
+  margin-bottom: 0.7rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: 3px;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-left: 4px solid var(--accent-bright);
+  color: var(--text);
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 .pv-tool-status-bar {
   margin-bottom: 0.75rem;

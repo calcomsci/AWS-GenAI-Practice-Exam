@@ -1930,9 +1930,27 @@
     const tLabel = $('timer-label-tag');
     if (tLabel) tLabel.textContent = s.mode === 'exam' ? 'Time Remaining' : 'Total Time';
     showView('view-exam');
+    updatePauseUI();
     renderCurrentQuestion();
     renderNavigator();
     startTimer();
+  }
+
+  function updatePauseUI() {
+    const isPaused = Boolean(state.session && state.session.paused);
+    const pauseBtn = $('btn-pause-timer');
+    if (pauseBtn) {
+      pauseBtn.textContent = isPaused ? '▶ Resume' : 'Pause';
+      pauseBtn.classList.toggle('is-paused', isPaused);
+      pauseBtn.setAttribute('aria-pressed', String(isPaused));
+      pauseBtn.title = isPaused ? 'Resume timer' : 'Pause timer (question stays visible)';
+    }
+    const timerBox = $('timer-box');
+    const qTimerBox = $('q-timer-box');
+    if (timerBox) timerBox.classList.toggle('is-paused', isPaused);
+    if (qTimerBox) qTimerBox.classList.toggle('is-paused', isPaused);
+    const banner = $('pv-pause-banner');
+    if (banner) banner.classList.toggle('hidden', !isPaused);
   }
 
   // ---------- Timer ----------
@@ -2909,7 +2927,8 @@
   function finishSession() {
     stopTimer();
     $('modal-submit').classList.add('hidden');
-    $('modal-pause').classList.add('hidden');
+    const pauseBanner = $('pv-pause-banner');
+    if (pauseBanner) pauseBanner.classList.add('hidden');
 
     const s = state.session;
     const items = s.questionIds.map((id, idx) => {
@@ -3453,15 +3472,16 @@
 
     $('btn-pause-timer').addEventListener('click', () => {
       if (!state.session) return;
-      state.session.paused = true;
+      state.session.paused = !state.session.paused;
       saveSession();
-      $('modal-pause').classList.remove('hidden');
+      updatePauseUI();
     });
 
     $('btn-resume-timer').addEventListener('click', () => {
       if (!state.session) return;
       state.session.paused = false;
-      $('modal-pause').classList.add('hidden');
+      saveSession();
+      updatePauseUI();
     });
 
     document.querySelectorAll('.nav-filter-btn').forEach((btn) => {
@@ -3506,7 +3526,7 @@
         if (state.activeTool) { setActiveTool(null); return; }
       }
       if (!$('view-exam').classList.contains('active')) return;
-      if (!$('modal-submit').classList.contains('hidden') || !$('modal-pause').classList.contains('hidden') || !$('modal-share').classList.contains('hidden')) return;
+      if (!$('modal-submit').classList.contains('hidden') || !$('modal-share').classList.contains('hidden')) return;
 
       const key = e.key.toLowerCase();
       // Alt+W toggles Scratchpad even while focused in Scratchpad
